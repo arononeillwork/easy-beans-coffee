@@ -21,6 +21,7 @@ import { formatEuros, formatMenuPrice } from '@/features/order/lib/price';
 import { PREP_TIME_MIN } from '@/features/order/lib/pickupTimes';
 import { normalizeName } from '@/features/shop/retail';
 import { brand, motion, radius, shadow } from '@/theme/brand';
+import { HEADER_HEIGHT } from '@/theme/layout';
 import {
   availableTemps,
   composePrice,
@@ -278,7 +279,7 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
 
       {/* The crumb trail: drinks or food first, then which part of that half.
           Both rows centred, the second changing with the first. */}
-      <Box sx={{ gridColumn: { md: '1 / -1' }, pt: { xs: 2, md: 3 } }}>
+      <Box sx={{ gridColumn: { md: '1 / -1' }, pt: { xs: 2, md: 1.5 } }}>
         <Box sx={{ width: 'fit-content', mx: 'auto', px: 2.5 }}>
           <SegmentedChoice
             label={labels.groupLabel}
@@ -310,15 +311,17 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
           overflow: { md: 'hidden' },
           position: { md: 'sticky' },
           // Clear of the pinned banner + header.
-          top: { md: 136 },
+          top: { md: HEADER_HEIGHT.md },
           // Sized to the window, not to its contents: title, cup and rail are
           // stacked in a column and the cup takes whatever height is left, so
           // on a laptop the whole drink fits on screen instead of being cut
           // off at the fold and reading as "zoomed in".
           display: { md: 'flex' },
           flexDirection: { md: 'column' },
-          height: { md: 'calc(100dvh - 152px)' },
-          minHeight: { md: 440 },
+          // Header, the two crumb rows above (~112px) and a little air: the
+          // whole panel, rail included, is on the first screen.
+          height: { md: `calc(100dvh - ${HEADER_HEIGHT.md + 112 + 24}px)` },
+          minHeight: { md: 340 },
           maxHeight: { md: 740 },
         }}
       >

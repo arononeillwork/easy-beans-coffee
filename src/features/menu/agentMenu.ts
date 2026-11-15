@@ -240,12 +240,12 @@ const FAMILY: Record<Section, Family> = {
 };
 
 const SERVES: Record<Section, Serve[]> = {
-  coffee: ['takeaway', 'sitIn'],
-  speciality: ['takeaway', 'sitIn'],
-  smoothies: ['takeaway', 'sitIn'],
+  coffee: ['takeaway'],
+  speciality: ['takeaway'],
+  smoothies: ['takeaway'],
   cold: ['takeaway'],
-  bakery: ['sitIn'],
-  food: ['sitIn'],
+  bakery: ['takeaway'],
+  food: ['takeaway'],
 };
 
 const same = (value: string): Bilingual => ({ en: value, es: value });
@@ -292,7 +292,7 @@ function drinkFromAgent(item: PricedItem & { listing: Listing }, id: string): Dr
     tagline: blurb ?? same(''),
     description: same(item.listing.description ?? ''),
     variations,
-    serves: variations.by === 'serve' ? ['takeaway', 'sitIn'] : SERVES[section],
+    serves: SERVES[section],
     options,
     madeToOrder: section !== 'bakery' && section !== 'cold',
   };

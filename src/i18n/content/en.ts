@@ -47,7 +47,7 @@ export const en = {
     headline: 'Fresh. Sealed. Yours.',
     /** The headline as it is set: one phrase per line. */
     lines: ['Fresh.', 'Sealed.', 'Yours.'],
-    sub: 'Specialty coffee, matcha and healthy drinks — made exactly the same way every time.',
+    sub: 'Order online, skip the queue and collect at the counter.',
     ctaOrder: 'Order for collection',
     ctaMenu: 'See the menu',
     ctaFind: 'Find the café',
@@ -70,7 +70,7 @@ export const en = {
   },
   story: {
     title: 'About us',
-    headline: 'An idea born in Ireland and served on the Costa del Sol.',
+    headline: 'An idea born in Ireland, and brought to life in San Pedro.',
     body: 'Irish-owned specialty café in San Pedro de Alcántara.',
     paragraphs: [
       'We opened our doors in April 2026 with one promise: your coffee, matcha or ube should taste just as good on your tenth visit as on your first.',

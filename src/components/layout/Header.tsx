@@ -70,7 +70,11 @@ export function Header() {
           width: '100%',
           mx: 'auto',
           gap: { xs: 0.5, md: 2 },
-          minHeight: { xs: 72, md: 84 },
+          // Kept slim: the roundel is the tallest thing on the bar, so the bar
+          // is the roundel plus a little air. Pages that size themselves to the
+          // screen subtract this (see HEADER_HEIGHT in theme/layout).
+          minHeight: { xs: 60, md: 68 },
+          py: 0,
         }}
       >
         <Box
@@ -86,7 +90,7 @@ export function Header() {
             // The roundel carries the wordmark, so it is drawn large enough to
             // read the type inside — the phone bar has room now the menu and
             // account live behind the button on the right.
-            '& img': { height: { xs: 54, md: 60 }, width: 'auto' },
+            '& img': { height: { xs: 46, md: 52 }, width: 'auto' },
           }}
         >
           <Image src={logo} alt="" width={60} height={60} priority />

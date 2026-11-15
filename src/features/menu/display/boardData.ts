@@ -115,7 +115,7 @@ function rowArt(drink: Drink): string | null {
   const v = drink.variations;
   const temp: Temp | null =
     v.by === 'temp' ? (v.hot ? 'hot' : 'iced') : (v.by === 'pick' ? null : v.temp ?? null);
-  return resolveArt(baseArt(drink), temp, drink.serves[0] ?? 'sitIn');
+  return resolveArt(baseArt(drink), temp, drink.serves[0] ?? 'takeaway');
 }
 
 function toRow(drink: Drink, item: PricedItem | undefined): DisplayRow {

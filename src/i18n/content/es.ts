@@ -43,7 +43,7 @@ export const es: SiteContent = {
     headline: 'Fresco. Sellado. Tuyo.',
     /** The headline as it is set: one phrase per line. */
     lines: ['Fresco.', 'Sellado.', 'Tuyo.'],
-    sub: 'Café de especialidad, matcha y bebidas saludables — hecho igual todas las veces.',
+    sub: 'Pide online, sáltate la cola y recoge en el mostrador.',
     ctaOrder: 'Pide para recoger',
     ctaMenu: 'Ver el menú',
     ctaFind: 'Encuentra el café',
@@ -63,7 +63,7 @@ export const es: SiteContent = {
   },
   story: {
     title: 'Nosotros',
-    headline: 'Una idea nacida en Irlanda y servida en la Costa del Sol.',
+    headline: 'Una idea nacida en Irlanda, y hecha realidad en San Pedro.',
     body: 'Cafetería de especialidad de dueños irlandeses en San Pedro de Alcántara.',
     paragraphs: [
       'Abrimos en abril de 2026 con una promesa: tu café, matcha o ube debe saber igual de bien en tu décima visita que en la primera.',
