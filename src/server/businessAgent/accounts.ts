@@ -21,8 +21,11 @@ const TIMEOUT_MS = 4000;
 const JOIN_TIMEOUT_MS = 10_000;
 
 type Outcome = 'off' | 'no_key' | `http_${number}` | 'unreachable';
-/** `error`: the agent's own word for why it said no ("already_a_member"), when it gave one. */
-type Result<T> = { ok: true; body: T } | { ok: false; outcome: Outcome; error?: string };
+/**
+ * `error`: the agent's own word for why it said no ("already_a_member"), when it gave one; `payUrl`: the page it gave
+ * to pay a declined month ("payment_failed"), when it's Square's over https.
+ */
+type Result<T> = { ok: true; body: T } | { ok: false; outcome: Outcome; error?: string; payUrl?: string | null };
 
 async function post<T>(
   path: 'account/summary' | 'account/sync' | 'account/club/join',
@@ -42,9 +45,10 @@ async function post<T>(
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) {
-      const answer = (await response.json().catch(() => null)) as { error?: unknown } | null;
+      const answer = (await response.json().catch(() => null)) as { error?: unknown; pay_url?: unknown } | null;
       const error = typeof answer?.error === 'string' ? answer.error : undefined;
-      return { ok: false, outcome: `http_${response.status}`, error };
+      const payUrl = typeof answer?.pay_url === 'string' && answer.pay_url.startsWith('https://') ? answer.pay_url : null;
+      return { ok: false, outcome: `http_${response.status}`, error, payUrl };
     }
     return { ok: true, body: (await response.json()) as T };
   } catch {
@@ -98,7 +102,11 @@ export async function clubFor(person: ClubPerson): Promise<AccountClub | null> {
   return summary.body.club ?? null;
 }
 
-export type JoinClubResult = { url: string } | { error: 'already_a_member' | 'not_taking_members' | 'unavailable' };
+export type JoinClubResult =
+  | { url: string }
+  | { error: 'already_a_member' | 'not_taking_members' | 'unavailable' }
+  /** Signed up already, the first payment declined: Square's page to pay it, rather than a second sign-up. */
+  | { error: 'payment_failed'; pay_url: string | null };
 
 /**
  * Square's checkout page for this person to join the club: their email filled
@@ -121,6 +129,7 @@ export async function joinClub(email: string, redirectUrl: string): Promise<Join
   if (result.outcome === 'http_409' && (result.error === 'already_a_member' || result.error === 'not_taking_members')) {
     return { error: result.error };
   }
+  if (result.outcome === 'http_409' && result.error === 'payment_failed') return { error: 'payment_failed', pay_url: result.payUrl ?? null };
   report(result.outcome, 'join');
   return { error: 'unavailable' };
 }

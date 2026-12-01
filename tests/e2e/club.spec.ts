@@ -158,6 +158,16 @@ test.describe('joining', () => {
     await expect(page.getByRole('link', { name: 'See your pass' })).toHaveAttribute('href', '/en/account');
   });
 
+  test('signed up but the first payment didn’t go through: Try again pays that one, no second sign-up', async ({ page }) => {
+    await answerJoin(page, 409, { error: 'payment_failed', pay_url: 'https://app.squareup.com/pay-invoice/e2e' });
+    await open(page, '/en/club');
+
+    await page.getByTestId('club-join').click();
+    await expect(page.getByText('Your first payment didn’t go through, so you’re not in the club yet.')).toBeVisible();
+    await expect(page.getByTestId('club-try-again')).toHaveAttribute('href', 'https://app.squareup.com/pay-invoice/e2e');
+    await expect(page.getByTestId('club-join')).toHaveCount(0);
+  });
+
   test('when the checkout can’t be opened, says so and lets them try again', async ({ page }) => {
     await answerJoin(page, 503, { error: 'unavailable' });
     await open(page, '/en/club');
@@ -238,6 +248,67 @@ test.describe('the account page', () => {
     const done = reads.count;
     await page.clock.runFor(60_000);
     expect(reads.count).toBe(done);
+  });
+
+  const PAY = 'https://app.squareup.com/pay-invoice/e2e';
+  /** Signed up, the card declined: not a member, so no pass, and the agent no longer offers to join. */
+  const declined = { ...offer, join_url: null, pass: null, payment_failed: { first_month: true, pay_url: PAY } };
+
+  test('a sign-up whose payment didn’t go through: no pass or barcode, and Try again on Square’s page', async ({ page }) => {
+    await signedIn(page, [declined]);
+    await open(page, '/en/account');
+
+    const failed = page.getByTestId('club-payment-failed');
+    await expect(failed).toContainText('Your payment didn’t go through');
+    await expect(failed).toContainText('Try again, with the same card or another one.');
+    await expect(page.getByTestId('club-try-again')).toHaveAttribute('href', PAY);
+    await expect(page.getByRole('img', { name: /Barcode/ })).toHaveCount(0);
+    await expect(page.getByText('Member code')).toHaveCount(0);
+    await expect(page.getByTestId('club-join')).toHaveCount(0);
+  });
+
+  test('back from the checkout with the card declined: told so straight away, not welcomed, no more asking', async ({ page }) => {
+    await page.clock.install();
+    const reads = await signedIn(page, [declined]);
+    await open(page, '/en/account?club=joined');
+
+    await expect(page.getByTestId('club-try-again')).toHaveAttribute('href', PAY);
+    await expect(page.getByTestId('club-welcome')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/en\/account$/);
+    const done = reads.count;
+    await page.clock.runFor(60_000);
+    expect(reads.count).toBe(done);
+  });
+
+  test('a member whose month didn’t go through: no barcode (even with a code), and Pay now', async ({ page }) => {
+    const owed = {
+      ...member,
+      pass: { ...member.pass, standing: 'payment_failed', left_this_week: 0 },
+      payment_failed: { first_month: false, pay_url: PAY },
+    };
+    await signedIn(page, [owed]);
+    await open(page, '/en/account');
+
+    await expect(page.getByText('Your last payment didn’t go through, so your coffees are on hold.')).toBeVisible();
+    await expect(page.getByTestId('club-pay-now')).toHaveAttribute('href', PAY);
+    await expect(page.getByRole('img', { name: /Barcode/ })).toHaveCount(0);
+    await expect(page.getByText('Show this at the counter when you order.')).toHaveCount(0);
+  });
+
+  test('a payment owed without Square’s page: where to find it instead', async ({ page }) => {
+    await signedIn(page, [{ ...declined, payment_failed: { first_month: true, pay_url: null } }]);
+    await open(page, '/en/account');
+
+    await expect(page.getByTestId('club-payment-failed')).toContainText('Use the payment link in Square’s email');
+    await expect(page.getByTestId('club-try-again')).toHaveCount(0);
+  });
+
+  test('a member who is paid up still gets the barcode', async ({ page }) => {
+    await signedIn(page, [member]);
+    await open(page, '/en/account');
+
+    await expect(page.getByRole('img', { name: 'Barcode for member code 7Q2K 9XMB' })).toBeVisible();
+    await expect(page.getByTestId('club-pay-now')).toHaveCount(0);
   });
 
   test('after three minutes without a pass, stops asking and says what to do', async ({ page }) => {

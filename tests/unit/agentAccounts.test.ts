@@ -1,6 +1,6 @@
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { clubFor } from '@/server/businessAgent/accounts';
+import { clubFor, joinClub } from '@/server/businessAgent/accounts';
 
 /**
  * The coffee club on the account page, read from the Business Agent
@@ -93,4 +93,23 @@ test('off, no key, accounts not on, or the agent down: no card, nothing thrown, 
 
   assert.ok(logged.length >= 3);
   assert.ok(!JSON.stringify(logged).toLowerCase().includes('lucia@example.com'));
+});
+
+test('a declined first payment: the club as the agent sends it, with the page to pay it', async () => {
+  const failed = { ...club, pass: null, payment_failed: { first_month: true, pay_url: 'https://app.squareup.com/pay-invoice/inv-1' } };
+  answers = [json({ customer: { id: 'c1' }, club: failed })];
+  assert.deepEqual(await clubFor(person), failed);
+});
+
+test('joining again after a declined first payment: told so, with Square’s page to pay it (https only)', async () => {
+  answers = [json({ error: 'payment_failed', pay_url: 'https://app.squareup.com/pay-invoice/inv-1' }, 409)];
+  assert.deepEqual(await joinClub(person.email, 'https://www.easybeanscoffee.com/en/account?club=joined'),
+    { error: 'payment_failed', pay_url: 'https://app.squareup.com/pay-invoice/inv-1' });
+  answers = [json({ error: 'payment_failed', pay_url: 'http://example.com/pay' }, 409)];
+  assert.deepEqual(await joinClub(person.email, 'https://www.easybeanscoffee.com/en/account?club=joined'), { error: 'payment_failed', pay_url: null });
+  answers = [json({ error: 'payment_failed' }, 409)];
+  assert.deepEqual(await joinClub(person.email, 'https://www.easybeanscoffee.com/en/account?club=joined'), { error: 'payment_failed', pay_url: null });
+  // Still a member: as before.
+  answers = [json({ error: 'already_a_member' }, 409)];
+  assert.deepEqual(await joinClub(person.email, 'https://www.easybeanscoffee.com/en/account?club=joined'), { error: 'already_a_member' });
 });

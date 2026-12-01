@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
@@ -30,7 +31,8 @@ export const groupedCode = (code: string) => (code.length > 4 ? `${code.slice(0,
  *
  * Back from the checkout (`?club=joined`) they're welcomed, and the club is
  * re-read until the pass arrives. Until then there's no join button, so nobody
- * pays twice while Square and the agent catch up.
+ * pays twice while Square and the agent catch up. If Square couldn't take the
+ * payment, that's said instead, with the way to try again.
  */
 export function ClubCard({ name }: { name: string | null }) {
   const [club, setClub] = useState<AccountClub | null>(null);
@@ -55,8 +57,8 @@ export function ClubCard({ name }: { name: string | null }) {
       if (cancelled) return;
       setClub(next);
       if (!joined) return;
-      if (next?.pass) {
-        // Welcomed, with their pass: a reload from here is just the account page.
+      if (next?.pass || next?.payment_failed) {
+        // Welcomed with their pass, or told the payment didn't go through: a reload from here is just the account page.
         const url = new URL(window.location.href);
         url.searchParams.delete('club');
         window.history.replaceState(null, '', `${url.pathname}${url.search}`);
@@ -76,6 +78,8 @@ export function ClubCard({ name }: { name: string | null }) {
   }, [joined]);
 
   if (!joined) return club ? <ClubPass club={club} name={name} /> : null;
+  // Back from the checkout, the card declined: no welcome, the way to try again.
+  if (club?.payment_failed && !club.pass) return <ClubPass club={club} name={name} />;
   return (
     <Stack spacing={3}>
       <Welcome waiting={club?.pass ? null : slow ? 'slow' : 'settingUp'} />
@@ -108,12 +112,16 @@ function Welcome({ waiting }: { waiting: 'settingUp' | 'slow' | null }) {
   );
 }
 
-/** The card itself, for a club already read: the member's pass, or how to join; nothing when neither applies. */
+/**
+ * The card itself, for a club already read: the member's pass, the way to pay a payment that didn't go through,
+ * or how to join; nothing when none applies. A payment owed never shows the barcode.
+ */
 export function ClubPass({ club, name }: { club: AccountClub; name: string | null }) {
   const { t, lang } = useLanguage();
   const labels = t.account;
   const pass = club.pass;
-  if (!pass && !club.join_url) return null;
+  const owed = club.payment_failed ?? null;
+  if (!pass && !club.join_url && !owed) return null;
 
   const day = (date: string) =>
     new Intl.DateTimeFormat(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
@@ -161,7 +169,9 @@ export function ClubPass({ club, name }: { club: AccountClub; name: string | nul
             </Typography>
           )}
 
-          {pass.card_code && code128Encodable(pass.card_code) && (
+          {pass.standing === 'payment_failed' && <PayAgain url={owed?.pay_url ?? null} label={labels.clubPayNow} testId="club-pay-now" />}
+
+          {pass.standing !== 'payment_failed' && pass.card_code && code128Encodable(pass.card_code) && (
             <Box sx={{ mt: 3, p: 2, backgroundColor: brand.white, border: `1px solid ${brand.ink06}`, borderRadius: `${radius.lg}px`, textAlign: 'center' }}>
               <Barcode value={pass.card_code} label={labels.clubBarcode.replace('{code}', groupedCode(pass.card_code))} />
               <Typography sx={{ fontSize: '0.75rem', color: brand.ink45, mt: 1 }}>{labels.clubCode}</Typography>
@@ -171,8 +181,19 @@ export function ClubPass({ club, name }: { club: AccountClub; name: string | nul
             </Box>
           )}
 
-          <Typography sx={{ fontSize: '0.75rem', color: brand.ink45, mt: 2 }}>{labels.clubShow}</Typography>
+          {pass.standing !== 'payment_failed' && (
+            <Typography sx={{ fontSize: '0.75rem', color: brand.ink45, mt: 2 }}>{labels.clubShow}</Typography>
+          )}
         </>
+      ) : owed ? (
+        // Signed up, but the first payment didn't go through: not a member yet, so no pass and no second sign-up.
+        <Box data-testid="club-payment-failed">
+          <Typography sx={{ fontWeight: 600, color: brand.rosePinkDeep }}>{labels.clubFirstFailedTitle}</Typography>
+          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+            {labels.clubFirstFailed}
+          </Typography>
+          <PayAgain url={owed.pay_url} label={labels.clubTryAgain} testId="club-try-again" />
+        </Box>
       ) : (
         <>
           <Typography color="text.secondary" sx={{ mb: 3 }}>
@@ -185,6 +206,20 @@ export function ClubPass({ club, name }: { club: AccountClub; name: string | nul
         </>
       )}
     </Box>
+  );
+}
+
+/**
+ * Square's page to pay the month that's owed (the one Square emails them), which takes another card too; without
+ * one, where to find it.
+ */
+function PayAgain({ url, label, testId }: { url: string | null; label: string; testId: string }) {
+  const { t } = useLanguage();
+  if (!url) return <Typography sx={{ color: brand.ink70, mt: 2 }}>{t.account.clubPayByEmail}</Typography>;
+  return (
+    <Button variant="contained" size="large" href={url} data-testid={testId} sx={{ mt: 3 }}>
+      {label}
+    </Button>
   );
 }
 
