@@ -1,6 +1,6 @@
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { clubMoney, clubOfferLine, parseAgentClub } from '@/features/club/agentClub';
+import { clubHoursText, clubMoney, clubOfferLine, parseAgentClub, parseClubHours } from '@/features/club/agentClub';
 import { joinClub } from '@/server/businessAgent/accounts';
 import { getAgentClub } from '@/server/businessAgent/clubFeed';
 import { en } from '@/i18n/content/en';
@@ -122,7 +122,7 @@ const feed = {
 
 test('the club feed is checked: half an offer is no offer, and joining is shut unless said open', () => {
   assert.deepEqual(parseAgentClub(feed)?.club, {
-    name: 'Coffee club', price: 10, currency: 'EUR', coffees_per_week: 1, max_value: 5, taking_members: true,
+    name: 'Coffee club', price: 10, currency: 'EUR', coffees_per_week: 1, unlimited: false, hours: null, max_value: 5, taking_members: true,
   });
   assert.equal(parseAgentClub({ ...feed, club: { ...feed.club, taking_members: undefined } })?.club.taking_members, false);
   assert.equal(parseAgentClub({ ...feed, club: { ...feed.club, max_value: null } })?.club.max_value, null);
@@ -162,4 +162,20 @@ test('the feed keeps the last club while the agent is down, and drops it when th
   // And it stays gone while the agent is then down.
   answers = [down];
   assert.equal(await getAgentClub(), null);
+});
+
+test('unlimited coffees at set times: read from the feed and said in words, in both languages', () => {
+  const morning = { from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5, 6, 7] };
+  const club = parseAgentClub({ ...feed, club: { ...feed.club, unlimited: true, hours: morning } })!.club;
+  assert.equal(club.unlimited, true);
+  assert.deepEqual(club.hours, morning);
+  assert.equal(clubOfferLine(club, en.club, 'en'), 'Unlimited coffees (9:00–11:00) for €10 a month');
+  assert.equal(clubOfferLine(club, es.club, 'es').replace(/\u00a0/g, ' '), 'Cafés ilimitados (9:00–11:00) por 10 € al mes');
+  // Weekdays only, as the agent says them.
+  assert.equal(clubHoursText({ from: '08:30', to: '10:00', days: [1, 2, 3, 4, 5] }, 'en'), '8:30–10:00, Mon–Fri');
+  assert.equal(clubHoursText({ from: '08:30', to: '10:00', days: [6, 7] }, 'es'), '8:30–10:00, sáb, dom');
+  // Times that don't make sense are left out rather than shown wrong.
+  for (const broken of [{ from: '11:00', to: '09:00', days: [1] }, { from: '9', to: '11:00', days: [1] }, { from: '09:00', to: '11:00', days: [] }, 'mornings']) {
+    assert.equal(parseClubHours(broken), null);
+  }
 });
