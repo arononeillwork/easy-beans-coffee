@@ -290,6 +290,7 @@ export const es: SiteContent = {
     clubStarts: 'Empieza el {date}.',
     clubEnds: 'Termina el {date}.',
     clubShow: 'Enséñalo en la barra al pedir.',
+    clubEmail: 'Email (para la caja)',
     clubCode: 'Código de socio',
     clubBarcode: 'Código de barras del código de socio {code}',
     clubOne: 'Un café a la semana',

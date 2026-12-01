@@ -32,7 +32,7 @@ export const groupedCode = (code: string) => (code.length > 4 ? `${code.slice(0,
  * re-read until the pass arrives. Until then there's no join button, so nobody
  * pays twice while Square and the agent catch up.
  */
-export function ClubCard({ name }: { name: string | null }) {
+export function ClubCard({ name, email = null }: { name: string | null; email?: string | null }) {
   const [club, setClub] = useState<AccountClub | null>(null);
   const [joined] = useState(
     () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('club') === 'joined',
@@ -75,11 +75,11 @@ export function ClubCard({ name }: { name: string | null }) {
     };
   }, [joined]);
 
-  if (!joined) return club ? <ClubPass club={club} name={name} /> : null;
+  if (!joined) return club ? <ClubPass club={club} name={name} email={email} /> : null;
   return (
     <Stack spacing={3}>
       <Welcome waiting={club?.pass ? null : slow ? 'slow' : 'settingUp'} />
-      {club?.pass && <ClubPass club={club} name={name} />}
+      {club?.pass && <ClubPass club={club} name={name} email={email} />}
     </Stack>
   );
 }
@@ -109,7 +109,16 @@ function Welcome({ waiting }: { waiting: 'settingUp' | 'slow' | null }) {
 }
 
 /** The card itself, for a club already read: the member's pass, or how to join; nothing when neither applies. */
-export function ClubPass({ club, name }: { club: AccountClub; name: string | null }) {
+export function ClubPass({
+  club,
+  name,
+  email = null,
+}: {
+  club: AccountClub;
+  name: string | null;
+  /** The email on their Square customer record: what the team searches on the till to find them. */
+  email?: string | null;
+}) {
   const { t, lang } = useLanguage();
   const labels = t.account;
   const pass = club.pass;
@@ -136,6 +145,14 @@ export function ClubPass({ club, name }: { club: AccountClub; name: string | nul
           {/* The name, big: what the team reads to find them on the till. */}
           {name && (
             <Typography sx={{ fontSize: { xs: '1.75rem', md: '2rem' }, fontWeight: 600, lineHeight: 1.2, mb: 1 }}>{name}</Typography>
+          )}
+          {email && (
+            <Box data-testid="club-email" sx={{ mb: 1.5 }}>
+              <Typography sx={{ fontSize: '0.75rem', color: brand.ink45 }}>{labels.clubEmail}</Typography>
+              <Typography sx={{ fontSize: { xs: '1.125rem', md: '1.25rem' }, fontWeight: 600, wordBreak: 'break-all' }}>
+                {email}
+              </Typography>
+            </Box>
           )}
           <Status
             ready={pass.left_this_week > 0}

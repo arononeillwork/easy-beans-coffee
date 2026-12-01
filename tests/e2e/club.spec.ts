@@ -206,6 +206,24 @@ test.describe('the account page', () => {
     await expect(page.locator('main')).not.toContainText(/rewards|redeem/i);
   });
 
+  test('a member’s pass shows their email, for the team to find them on the till', async ({ page }) => {
+    await signedIn(page, [member]);
+    await open(page, '/en/account');
+
+    const email = page.getByTestId('club-email');
+    await expect(email).toContainText('Email (for the till)');
+    await expect(email).toContainText(profile.emailAddress);
+    await expect(page.getByText('7Q2K 9XMB')).toBeVisible();
+  });
+
+  test('a non-member sees no email on the club card', async ({ page }) => {
+    await signedIn(page, [notYet]);
+    await open(page, '/es/account');
+
+    await expect(page.getByTestId('club-join')).toBeVisible();
+    await expect(page.getByTestId('club-email')).toHaveCount(0);
+  });
+
   test('a non-member’s join button opens their own checkout, not the generic one', async ({ page, baseURL }) => {
     await signedIn(page, [notYet]);
     const asked = await answerJoin(page, 200, { url: `${baseURL}/en/about?checkout=account` });

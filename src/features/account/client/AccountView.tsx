@@ -300,6 +300,7 @@ export function AccountView() {
           <Stack spacing={3}>
             <ClubCard
               name={[payload.profile.givenName, payload.profile.familyName].filter(Boolean).join(' ') || null}
+              email={payload.profile.emailAddress}
             />
             <OrdersCard />
             <ProfileCard

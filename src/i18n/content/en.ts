@@ -306,6 +306,7 @@ export const en = {
     clubStarts: 'Starts {date}.',
     clubEnds: 'Ends {date}.',
     clubShow: 'Show this at the counter when you order.',
+    clubEmail: 'Email (for the till)',
     clubCode: 'Member code',
     clubBarcode: 'Barcode for member code {code}',
     clubOne: 'A coffee a week',
