@@ -216,6 +216,17 @@ test.describe('the account page', () => {
     await expect(page.getByText('7Q2K 9XMB')).toBeVisible();
   });
 
+  test('a declined payment: says so in red, no coffee, a button to pay', async ({ page }) => {
+    const failed = { ...member, pass: { ...member.pass, standing: 'payment_failed', left_this_week: 0, pay_url: 'https://app.squareup.com/pay-invoice/e2e' } };
+    await signedIn(page, [failed]);
+    await open(page, '/en/account?club=joined');
+
+    await expect(page.getByTestId('club-status')).toContainText('Your payment didn’t go through');
+    await expect(page.getByText('This week’s coffee is ready.')).toHaveCount(0);
+    await expect(page.getByTestId('club-welcome')).toHaveCount(0);
+    await expect(page.getByTestId('club-pay')).toHaveAttribute('href', 'https://app.squareup.com/pay-invoice/e2e');
+  });
+
   test('a non-member sees no email on the club card', async ({ page }) => {
     await signedIn(page, [notYet]);
     await open(page, '/es/account');

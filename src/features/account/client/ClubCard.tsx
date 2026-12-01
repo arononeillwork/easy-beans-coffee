@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
@@ -76,6 +77,8 @@ export function ClubCard({ name, email = null }: { name: string | null; email?: 
   }, [joined]);
 
   if (!joined) return club ? <ClubPass club={club} name={name} email={email} /> : null;
+  // A declined first payment is no welcome: the pass says so, with the way to pay.
+  if (club?.pass?.standing === 'payment_failed') return <ClubPass club={club} name={name} email={email} />;
   return (
     <Stack spacing={3}>
       <Welcome waiting={club?.pass ? null : slow ? 'slow' : 'settingUp'} />
@@ -156,6 +159,7 @@ export function ClubPass({
           )}
           <Status
             ready={pass.left_this_week > 0}
+            failed={pass.standing === 'payment_failed'}
             text={
               pass.standing === 'payment_failed'
                 ? labels.clubPaymentFailed
@@ -172,6 +176,18 @@ export function ClubPass({
                         : labels.clubHadAll.replace('{n}', String(n))
             }
           />
+          {pass.standing === 'payment_failed' && pass.pay_url && (
+            <Button
+              data-testid="club-pay"
+              href={pass.pay_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="contained"
+              sx={{ mt: 2 }}
+            >
+              {labels.clubPayNow}
+            </Button>
+          )}
           {pass.standing === 'ending' && pass.ends_on && (
             <Typography sx={{ fontSize: '0.875rem', color: brand.ink70, mt: 0.5 }}>
               {labels.clubEnds.replace('{date}', day(pass.ends_on))}
@@ -205,15 +221,17 @@ export function ClubPass({
   );
 }
 
-function Status({ ready, text }: { ready: boolean; text: string }) {
+function Status({ ready, failed = false, text }: { ready: boolean; failed?: boolean; text: string }) {
   return (
     <Typography
+      role={failed ? 'alert' : undefined}
+      data-testid="club-status"
       sx={{
         display: 'flex',
         alignItems: 'center',
         gap: 0.75,
         fontWeight: 500,
-        color: ready ? brand.matchaGreenDeep : brand.ink70,
+        color: failed ? 'error.main' : ready ? brand.matchaGreenDeep : brand.ink70,
       }}
     >
       {ready && <CheckCircleOutlineRoundedIcon sx={{ fontSize: '1.2rem' }} aria-hidden />}

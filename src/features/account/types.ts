@@ -83,5 +83,7 @@ export interface AccountClub {
     ends_on: string | null;
     /** Their member code (8 letters and digits), shown as a Code 128 barcode. Null until the agent gives one. */
     card_code?: string | null;
+    /** Square's page to pay a declined month's invoice; set by the site when Square says the money didn't arrive. */
+    pay_url?: string | null;
   } | null;
 }
