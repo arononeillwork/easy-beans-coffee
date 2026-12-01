@@ -81,7 +81,17 @@ export interface AccountClub {
     started_on: string | null;
     /** The last day a cancelled membership runs. */
     ends_on: string | null;
-    /** Their member code (8 letters and digits), shown as a Code 128 barcode. Null until the agent gives one. */
+    /**
+     * Their member code (8 letters and digits), shown as a Code 128 barcode. Null until the agent gives one, and
+     * while a month is owed (`payment_failed`): no barcode then.
+     */
     card_code?: string | null;
   } | null;
+  /**
+   * Square couldn't take a month (their card was declined): `pay_url` is Square's page to pay it, which takes
+   * another card too, the way to try again. `first_month`: they signed up but the first payment never went
+   * through, so they aren't a member and have no pass until it's paid. Null (or missing, from an older agent)
+   * when nothing's owed.
+   */
+  payment_failed?: { first_month: boolean; pay_url: string | null } | null;
 }

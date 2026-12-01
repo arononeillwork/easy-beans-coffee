@@ -8,14 +8,14 @@ import { useLanguage } from '@/i18n/LanguageProvider';
 import { localePath, type Lang } from '@/i18n/config';
 import { brand } from '@/theme/brand';
 
-type State = 'idle' | 'sending' | 'member' | 'closed' | 'failed';
+type State = 'idle' | 'sending' | 'member' | 'closed' | 'failed' | 'owed';
 
 /** The account page, coming back to the club page to carry on joining. */
 const signInUrl = (lang: Lang) =>
   `${localePath(lang, '/account')}?next=${encodeURIComponent(`${localePath(lang, '/club')}?join=1`)}`;
 
-/** Asks the site for this person's checkout: where to go, or why not. */
-async function askToJoin(lang: Lang): Promise<{ url: string } | { error: string }> {
+/** Asks the site for this person's checkout: where to go, or why not (and, for a payment owed, where to pay it). */
+async function askToJoin(lang: Lang): Promise<{ url: string } | { error: string; pay_url?: string | null }> {
   try {
     const res = await fetch('/api/account/club/join', {
       method: 'POST',
@@ -23,8 +23,9 @@ async function askToJoin(lang: Lang): Promise<{ url: string } | { error: string 
       body: JSON.stringify({ lang }),
     });
     if (res.status === 401) return { error: 'not_signed_in' };
-    const body = (await res.json()) as { url?: string; error?: string };
-    return res.ok && body.url ? { url: body.url } : { error: body.error ?? 'unavailable' };
+    const body = (await res.json()) as { url?: string; error?: string; pay_url?: string | null };
+    if (res.ok && body.url) return { url: body.url };
+    return { error: body.error ?? 'unavailable', pay_url: typeof body.pay_url === 'string' && body.pay_url.startsWith('https://') ? body.pay_url : null };
   } catch {
     return { error: 'unavailable' };
   }
@@ -40,6 +41,8 @@ export function JoinClubButton({ resumeAfterSignIn = false }: { resumeAfterSignI
   const { t, lang } = useLanguage();
   const labels = t.club;
   const [state, setState] = useState<State>('idle');
+  /** Square's page to pay a first payment that didn't go through. */
+  const [payUrl, setPayUrl] = useState<string | null>(null);
   const resumed = useRef(false);
 
   const join = useCallback(
@@ -53,6 +56,12 @@ export function JoinClubButton({ resumeAfterSignIn = false }: { resumeAfterSignI
       if (answer.error === 'not_signed_in') {
         if (signInIfNeeded) window.location.assign(signInUrl(lang));
         else setState('idle');
+        return;
+      }
+      if (answer.error === 'payment_failed') {
+        // Signed up already, the card declined: that payment to try again, not a second sign-up.
+        setPayUrl(answer.pay_url ?? null);
+        setState('owed');
         return;
       }
       setState(
@@ -91,6 +100,20 @@ export function JoinClubButton({ resumeAfterSignIn = false }: { resumeAfterSignI
         <Button variant="contained" href={localePath(lang, '/account')}>
           {labels.seePass}
         </Button>
+      </Box>
+    );
+  }
+  if (state === 'owed') {
+    return (
+      <Box role="status">
+        <Typography sx={{ fontWeight: 500, mb: 1.5 }}>{labels.owed}</Typography>
+        {payUrl ? (
+          <Button variant="contained" size="large" href={payUrl} data-testid="club-try-again">
+            {labels.tryAgain}
+          </Button>
+        ) : (
+          <Typography sx={{ color: brand.ink70 }}>{labels.payByEmail}</Typography>
+        )}
       </Box>
     );
   }
