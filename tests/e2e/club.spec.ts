@@ -12,7 +12,7 @@ import { FIXTURE } from './mockFeedsFixture.mjs';
 
 const MOCK_PORT = Number(process.env.MOCK_FEEDS_PORT ?? Number(process.env.PW_PORT ?? 3000) + 89);
 
-async function setClub(request: APIRequestContext, mode: 'open' | 'closed' | 'none') {
+async function setClub(request: APIRequestContext, mode: 'open' | 'closed' | 'none' | 'unlimited') {
   const res = await request.post(`http://localhost:${MOCK_PORT}/control/club?mode=${mode}`);
   expect(res.ok()).toBe(true);
 }
@@ -70,6 +70,17 @@ test.describe('the club page', () => {
     await expect(page).toHaveURL(/\/es\/club$/, { timeout: 30_000 });
     await expect(page.getByTestId('club-offer')).toContainText(/Hasta 4,50\s€ por bebida/);
     await expect(page.getByTestId('club-join')).toHaveText('Únete al club');
+  });
+
+  test('unlimited coffees at set times: the offer and how it works say so, in both languages', async ({ page, request }) => {
+    await setClub(request, 'unlimited');
+    await open(page, '/en/club');
+    const offer = page.getByTestId('club-offer');
+    await expect(offer).toContainText('Unlimited coffees (9:00–11:00) for €12 a month');
+    await expect(page.getByTestId('club-step').last()).toContainText('whenever you come in at those times, one per order');
+    await expect(page.getByTestId('club-join')).toHaveText('Join the club');
+    await open(page, '/es/club');
+    await expect(page.getByTestId('club-offer')).toContainText(/Cafés ilimitados \(9:00–11:00\) por 12\s€ al mes/);
   });
 
   test('while the café isn’t taking members, says so instead of the button', async ({ page, request }) => {
@@ -301,6 +312,22 @@ test.describe('the account page', () => {
 
     await expect(page.getByTestId('club-payment-failed')).toContainText('Use the payment link in Square’s email');
     await expect(page.getByTestId('club-try-again')).toHaveCount(0);
+  });
+
+  test('an unlimited member: their free coffee ready at the times, one per order, with their barcode', async ({ page }) => {
+    const hours = { from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5, 6, 7] };
+    await signedIn(page, [{ ...member, unlimited: true, hours }]);
+    await open(page, '/en/account');
+
+    await expect(page.getByText('Your free coffee is ready (9:00–11:00), one per order.')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Barcode for member code 7Q2K 9XMB' })).toBeVisible();
+  });
+
+  test('not a member of an unlimited club: how to join says unlimited', async ({ page }) => {
+    await signedIn(page, [{ ...notYet, unlimited: true, hours: { from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5] } }]);
+    await open(page, '/en/account');
+
+    await expect(page.getByRole('region', { name: 'E2E Coffee Club' })).toContainText('Unlimited coffees (9:00–11:00, Mon–Fri) for €12.00 a month');
   });
 
   test('a member who is paid up still gets the barcode', async ({ page }) => {

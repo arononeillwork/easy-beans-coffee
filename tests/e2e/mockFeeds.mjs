@@ -124,7 +124,11 @@ function agentClub() {
   return {
     version: 1,
     business: { id: 1, name: 'Easy Beans Coffee' },
-    club: { ...FIXTURE.club, taking_members: clubMode === 'open', signup_url: null },
+    club: {
+      ...FIXTURE.club, taking_members: clubMode === 'open' || clubMode === 'unlimited', signup_url: null,
+      // Unlimited coffees in the mornings (the agent's "unlimited", with its set times).
+      ...(clubMode === 'unlimited' ? { unlimited: true, hours: { from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5, 6, 7] } } : {}),
+    },
     generated_at: new Date().toISOString(),
   };
 }

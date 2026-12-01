@@ -316,6 +316,9 @@ export const en = {
     clubBarcode: 'Barcode for member code {code}',
     clubOne: 'A coffee a week',
     clubMany: '{n} coffees a week',
+    /** Unlimited coffees: "{hours}" is " (9:00–11:00)", or nothing. */
+    clubUnlimited: 'Unlimited coffees{hours}',
+    clubUnlimitedReady: 'Your free coffee is ready{hours}, one per order.',
     clubJoinBody: '{coffees} for {price} a month. Join on Square’s secure checkout, cancel any time.',
     /** Back from the checkout, while the pass is on its way. */
     clubWelcome: 'Welcome to the club',
@@ -346,6 +349,8 @@ export const en = {
     metaDescription: 'A coffee on us every week, for one monthly price. Join the Easy Beans coffee club.',
     offerOne: '1 coffee a week for {price} a month',
     offerMany: '{n} coffees a week for {price} a month',
+    /** As many as they like at the times ("{hours}": " (9:00–11:00)"), one per order. */
+    offerUnlimited: 'Unlimited coffees{hours} for {price} a month',
     lead: 'Join once, then come in and enjoy. We’ll take care of the rest.',
     stepsTitle: 'How it works',
     steps: [
@@ -355,6 +360,7 @@ export const en = {
     ],
     /** Replaces the last step's line when the club is worth more than one a week. */
     freeMany: 'Your coffee’s free, {n} times a week.',
+    freeUnlimited: 'Your coffee’s free whenever you come in at those times, one per order.',
     cap: 'Up to {amount} a drink. Fancy something dearer? Just pay the difference.',
     cancel: 'Cancel any time.',
     join: 'Join the club',

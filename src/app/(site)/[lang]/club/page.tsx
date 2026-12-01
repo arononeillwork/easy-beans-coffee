@@ -59,9 +59,9 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
   }
 
   const n = club.coffees_per_week;
-  const steps = copy.steps.map((step, i) =>
-    i === copy.steps.length - 1 && n > 1 ? { ...step, body: copy.freeMany.replace('{n}', String(n)) } : step,
-  );
+  // The last step says how often the coffee's free: once a week, n times, or whenever they come at the times.
+  const last = club.unlimited ? copy.freeUnlimited : n > 1 ? copy.freeMany.replace('{n}', String(n)) : null;
+  const steps = copy.steps.map((step, i) => (i === copy.steps.length - 1 && last ? { ...step, body: last } : step));
 
   return (
     <Container maxWidth="lg" sx={{ pt: { xs: 4, md: 7 }, pb: { xs: 9, md: 14 } }}>

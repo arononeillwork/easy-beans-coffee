@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { JoinClubButton } from '@/features/club/client/JoinClubButton';
+import { clubHoursText, parseClubHours } from '@/features/club/agentClub';
 import { formatEuros } from '@/features/order/lib/price';
 import { code128Bars, code128Encodable, code128Modules } from '@/shared/lib/code128';
 import { brand, radius, shadow } from '@/theme/brand';
@@ -128,6 +129,9 @@ export function ClubPass({ club, name }: { club: AccountClub; name: string | nul
       new Date(`${date}T12:00:00Z`),
     );
   const n = club.coffees_per_week;
+  // Unlimited coffees: " (9:00–11:00)" where it's said.
+  const hours = parseClubHours(club.hours);
+  const at = hours ? ` (${clubHoursText(hours, lang === 'es' ? 'es' : 'en')})` : '';
 
   return (
     <Box
@@ -154,6 +158,8 @@ export function ClubPass({ club, name }: { club: AccountClub; name: string | nul
                   ? labels.clubPaused
                   : pass.standing === 'pending'
                     ? labels.clubStarts.replace('{date}', pass.started_on ? day(pass.started_on) : '–')
+                    : club.unlimited && pass.left_this_week > 0
+                      ? labels.clubUnlimitedReady.replace('{hours}', at)
                     : pass.left_this_week > 0
                       ? n === 1
                         ? labels.clubReady
@@ -198,7 +204,7 @@ export function ClubPass({ club, name }: { club: AccountClub; name: string | nul
         <>
           <Typography color="text.secondary" sx={{ mb: 3 }}>
             {labels.clubJoinBody
-              .replace('{coffees}', n === 1 ? labels.clubOne : labels.clubMany.replace('{n}', String(n)))
+              .replace('{coffees}', club.unlimited ? labels.clubUnlimited.replace('{hours}', at) : n === 1 ? labels.clubOne : labels.clubMany.replace('{n}', String(n)))
               .replace('{price}', formatEuros(Math.round(club.price * 100), lang))}
           </Typography>
           {/* Their own checkout, with their email filled in; `join_url` only says the café is taking members. */}

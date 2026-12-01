@@ -1,4 +1,5 @@
 import type { PublicOrderStatus } from '@/features/order/types';
+import type { ClubHours } from '@/features/club/agentClub';
 
 /**
  * The account profile as `/api/account` serves it — a client-side mirror of
@@ -68,6 +69,10 @@ export interface AccountClub {
   price: number;
   currency: string;
   coffees_per_week: number;
+  /** As many coffees as they like at `hours`, one per order, rather than `coffees_per_week` (missing from an older agent). */
+  unlimited?: boolean;
+  /** When the free coffee can be had; null: whenever the café is open. */
+  hours?: ClubHours | null;
   /** Square's checkout page to join; null for a member, or while the café isn't taking members. */
   join_url: string | null;
   /** Their membership; null when they aren't a member (or it has ended). */
