@@ -10,8 +10,11 @@
  * - An item the agent lists that this site has no copy or photography for
  *   still appears, in the section its category maps to, with the agent's
  *   name and description and the "photo soon" plate, and can be ordered.
- * - Items the site does know keep everything that makes them look right:
- *   the bilingual copy, the photography, the option rails (`drinks.ts`).
+ * - Items the site does know keep their bilingual copy and option rails
+ *   (`drinks.ts`).
+ * - The photos are the agent's (Square's), carried with the price: change an
+ *   item's photo in Square and the site shows it when it next shows the price.
+ *   See ./livePhoto.
  *
  * - The prices shown are the agent's: change a price on its Menu page and the
  *   site, the screens and Google Maps all show it within minutes. Where the
@@ -51,6 +54,18 @@ export interface AgentMenuItem {
   /** The other ways it is sold, each at its whole price. */
   variants: Array<{ name: string; price: number | null }>;
   square_id: string | null;
+  /**
+   * Whether the owner put it on their website (the agent's Website & SEO →
+   * Menu). False keeps it on the screens and printed menus but off the site;
+   * absent (an agent from before the choice existed) counts as true.
+   */
+  on_website?: boolean;
+}
+
+/** The owner's website settings, as the agent sends them with the menu. */
+export interface AgentWebsiteSettings {
+  /** How long customers' devices keep menu photos, in seconds; null: the site's default. */
+  photo_cache_seconds: number | null;
 }
 
 export interface AgentMenuSection {
@@ -66,6 +81,8 @@ export interface AgentMenu {
   source: 'custom' | 'square';
   generated_at: string;
   sections: AgentMenuSection[];
+  /** Absent from an agent that doesn't send it yet. */
+  website?: AgentWebsiteSettings;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -97,6 +114,7 @@ export function parseAgentMenu(raw: unknown): AgentMenu | null {
           ? item.variants.filter(isObject).flatMap((v) => (text(v.name) ? [{ name: text(v.name)!, price: amount(v.price) }] : []))
           : [],
         square_id: text(item.square_id),
+        ...(typeof item.on_website === 'boolean' ? { on_website: item.on_website } : {}),
       });
     }
     sections.push({ name: text(section.name), extras: section.extras === true, items });
@@ -111,6 +129,31 @@ export function parseAgentMenu(raw: unknown): AgentMenu | null {
     source: raw.source === 'square' ? 'square' : 'custom',
     generated_at: text(raw.generated_at) ?? new Date(0).toISOString(),
     sections,
+    ...(isObject(raw.website) ? { website: { photo_cache_seconds: photoCacheSeconds(raw.website.photo_cache_seconds) } } : {}),
+  };
+}
+
+function photoCacheSeconds(value: unknown): number | null {
+  const seconds = amount(value);
+  return seconds !== null && seconds >= 0 ? Math.min(Math.round(seconds), MAX_PHOTO_CACHE_SECONDS) : null;
+}
+
+/** A year: the longest a device is ever told to keep a photo, whatever the feed says. */
+export const MAX_PHOTO_CACHE_SECONDS = 365 * 24 * 60 * 60;
+
+/**
+ * The agent's menu as the website shows it: without the items the owner left
+ * off their website in the agent. The owner chooses there (Website & SEO →
+ * Menu), and an item new in Square stays off until they tick it — that rule
+ * is the agent's. The in-café screens follow the whole menu, not this.
+ */
+export function forWebsite(menu: AgentMenu | null): AgentMenu | null {
+  if (!menu) return null;
+  return {
+    ...menu,
+    sections: menu.sections.map((section) =>
+      section.extras ? section : { ...section, items: section.items.filter((item) => item.on_website !== false) },
+    ),
   };
 }
 
@@ -189,6 +232,7 @@ export function applyAgentMenu(
       name: entry.name,
       description: entry.description?.trim() || null,
       featured: entry.featured,
+      photo: entry.photo_url?.trim() || null,
     });
     const agent = agentCents(entry, item);
     prices.set(item.id, agent);

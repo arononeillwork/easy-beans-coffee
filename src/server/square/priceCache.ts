@@ -1,5 +1,5 @@
 import 'server-only';
-import { applyAgentMenu } from '@/features/menu/agentMenu';
+import { applyAgentMenu, forWebsite } from '@/features/menu/agentMenu';
 import { cafeDay, toPriceBook, EMPTY_PRICE_BOOK, type PriceBook } from '@/features/menu/priceBook';
 import { getAgentMenu } from '../businessAgent/menuFeed';
 import { getCafeTimezone } from '../env';
@@ -53,7 +53,8 @@ function isFresh(entry: { book: PriceBook; fetchedAtMs: number }, nowMs: number,
  */
 export async function getPriceBook(): Promise<PriceBook> {
   const [book, menu] = await Promise.all([getSquarePriceBook(), getAgentMenu()]);
-  const { book: listed, disagreements } = applyAgentMenu(book, menu);
+  // Only what the owner put on the website in the agent (Website & SEO → Menu).
+  const { book: listed, disagreements } = applyAgentMenu(book, forWebsite(menu));
   reportDisagreements(disagreements);
   return listed;
 }

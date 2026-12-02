@@ -1,12 +1,11 @@
 /**
- * The price book: the only thing the drinks menu still asks Square for.
+ * The price book: what the drinks menu asks Square (and the Business Agent) for.
  *
- * The studio's identity — which drinks exist, what they are called, how they
- * are photographed, which options they take — lives in `drinks.ts` and ships
- * with the site. Square keeps the two things it is actually authoritative
- * about: what a drink costs today, and whether it has run out. That split is
- * why this shape carries no names to display, no descriptions and no image
- * URLs; it is a lookup table, not a menu.
+ * The studio's identity — which drinks exist, what they are called, which
+ * options they take — lives in `drinks.ts` and ships with the site. Square
+ * keeps what it is actually authoritative about: what a drink costs today,
+ * whether it has run out, and what it looks like. The photo rides in the same
+ * snapshot as the price, so the two always change together (see ./livePhoto).
  *
  * Everything here is plain data with no server imports, so the client can hold
  * a snapshot and the checkout path can validate against a fresh one.
@@ -24,6 +23,8 @@ export interface PricedVariation {
   key: string;
   cents: number;
   soldOut: boolean;
+  /** Square's photo for this variation alone, e.g. the "Iced" shot. */
+  photo?: string;
 }
 
 export interface PricedModifier {
@@ -52,6 +53,8 @@ export interface Listing {
   name: string;
   description: string | null;
   featured: boolean;
+  /** The agent's photo for it (Square's, as the agent reads it); null when it has none. */
+  photo: string | null;
 }
 
 export interface PricedItem {
@@ -62,6 +65,8 @@ export interface PricedItem {
   categoryName: string;
   categoryKey: string;
   soldOut: boolean;
+  /** Square's photo for the item. */
+  photo?: string;
   variations: PricedVariation[];
   groups: PricedGroup[];
   /** Set when the Business Agent lists it; absent when the site is not following the agent. */
@@ -119,12 +124,14 @@ export function toPriceBook(menu: MenuResponse, day: string): PriceBook {
         categoryName: category.name,
         categoryKey: normalizeName(category.name),
         soldOut: item.soldOut,
+        photo: item.imageUrl,
         variations: item.variations.map((v) => ({
           id: v.id,
           name: v.name,
           key: normalizeName(v.name),
           cents: v.priceCents,
           soldOut: item.soldOut,
+          photo: v.imageUrl,
         })),
         groups: item.modifierGroups.map((g) => ({
           id: g.id,

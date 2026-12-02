@@ -105,7 +105,9 @@ export const ART_MANIFEST: Record<string, string[]> = {
     "na-takeaway"
   ],
   "flat-white": [
-    "hot-sit-in"
+    "hot-sit-in",
+    "hot-takeaway",
+    "iced-takeaway"
   ],
   "fresh-orange-juice": [
     "iced-can",
@@ -132,6 +134,7 @@ export const ART_MANIFEST: Record<string, string[]> = {
   ],
   "latte": [
     "hot-sit-in",
+    "hot-takeaway",
     "iced-can",
     "iced-sit-in",
     "iced-takeaway"
@@ -202,8 +205,10 @@ export const ART_MANIFEST: Record<string, string[]> = {
     "iced-takeaway"
   ],
   "ube-matcha-latte": [
+    "hot-takeaway",
     "iced-can",
-    "iced-sit-in"
+    "iced-sit-in",
+    "iced-takeaway"
   ],
   "vanilla-matcha": [
     "iced-can",

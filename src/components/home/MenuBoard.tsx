@@ -7,19 +7,20 @@ import Typography from '@mui/material/Typography';
 import { localePath, type Lang } from '@/i18n/config';
 import type { SiteContent } from '@/i18n/content/en';
 import { boardDrinks } from '@/features/menu/agentMenu';
+import { livePhoto, optimized } from '@/features/menu/livePhoto';
 import type { PriceBook } from '@/features/menu/priceBook';
 import { normalizeName } from '@/features/shop/retail';
 import { brand, radius } from '@/theme/brand';
 import { BoardRail } from './BoardRail';
 
 /**
- * A short run of the menu, as a board: each drink's own photograph on its own
- * colour, its name and today's price from Square. Nothing else — the menu page
- * has the descriptions.
+ * A short run of the menu, as a board: each drink's photo, its name and
+ * today's price. Photo and price come from Square in the same snapshot (see
+ * features/menu/livePhoto); `photo` is the site's own shot, shown only while
+ * Square has none for that drink. Nothing else — the menu page has the
+ * descriptions.
  */
 const FEATURED: Array<{ id: string; photo: string }> = [
-  // Takeaway cups, like the menu's default view. The flat white has no
-  // takeaway shot yet, so the cappuccino stands in for the hot coffees.
   { id: 'ube-latte', photo: 'ube-latte/iced-takeaway' },
   { id: 'cappuccino', photo: 'cappuccino/hot-takeaway' },
   { id: 'matcha-latte', photo: 'matcha-latte/iced-takeaway' },
@@ -44,8 +45,12 @@ export function MenuBoard({ t, lang, prices }: { t: SiteContent; lang: Lang; pri
     const drink = listed.get(id);
     if (!drink) return [];
     const cents = fromPrice(prices, drink.square);
-    const variants = new Set(prices.items.find((i) => i.key === normalizeName(drink.square))?.variations.map((v) => v.cents));
-    return [{ id, photo, name: drink.name[lang], cents, many: variants.size > 1 }];
+    const item = prices.items.find((i) => i.key === normalizeName(drink.square));
+    const variants = new Set(item?.variations.map((v) => v.cents));
+    // Square's photo comes already sized, with the device-cache time chosen in the Business Agent.
+    const live = livePhoto(item);
+    const src = live ? optimized(live, 640) : `/media/drinks/${photo}.webp`;
+    return [{ id, src, remote: Boolean(live), name: drink.name[lang], cents, many: variants.size > 1 }];
   });
 
   return (
@@ -86,7 +91,8 @@ export function MenuBoard({ t, lang, prices }: { t: SiteContent; lang: Lang; pri
               >
                 <Image
                   className="board-photo"
-                  src={`/media/drinks/${tile.photo}.webp`}
+                  src={tile.src}
+                  unoptimized={tile.remote}
                   alt=""
                   fill
                   sizes="(max-width: 600px) 64vw, (max-width: 900px) 38vw, 280px"

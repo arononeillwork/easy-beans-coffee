@@ -1,6 +1,7 @@
 import { boardDrinks } from '../agentMenu';
 import { SECTIONS, baseArt } from '../drinks';
 import { resolveArt } from '../drinkArt';
+import { livePhoto, optimized, THUMB_WIDTH } from '../livePhoto';
 import {
   findVariation,
   indexPriceBook,
@@ -110,11 +111,17 @@ function priceFor(drink: Drink, item: PricedItem | undefined): RowPrice {
   }
 }
 
-/** Thumbnail frame for a drink, preferring the temperature it is sold at first. */
-function rowArt(drink: Drink): string | null {
+/**
+ * Thumbnail for a drink, preferring the temperature it is sold at first:
+ * Square's photo when it has one (see ../livePhoto), else the site's own.
+ */
+function rowArt(drink: Drink, item: PricedItem | undefined): string | null {
   const v = drink.variations;
   const temp: Temp | null =
     v.by === 'temp' ? (v.hot ? 'hot' : 'iced') : (v.by === 'pick' ? null : v.temp ?? null);
+  const first = v.by === 'temp' ? (v.hot ?? v.iced) : v.by === 'pick' ? v.picks[0]?.square : undefined;
+  const live = livePhoto(item, first ? findVariation(item, first) : undefined);
+  if (live) return optimized(live, THUMB_WIDTH);
   return resolveArt(baseArt(drink), temp, drink.serves[0] ?? 'takeaway');
 }
 
@@ -132,7 +139,7 @@ function toRow(drink: Drink, item: PricedItem | undefined): DisplayRow {
     name: drink.name,
     tagline: drink.tagline,
     options,
-    art: rowArt(drink),
+    art: rowArt(drink, item),
     price: priceFor(drink, item),
     tempAxis: drink.variations.by === 'temp',
     soldOut: item?.soldOut ?? false,

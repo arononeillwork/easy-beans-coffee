@@ -32,7 +32,8 @@ import {
   tempIsChoice,
   toCartLine,
 } from '../compose';
-import { artFolderFor, displayNameFor, framesToPreload, resolveArt } from '../drinkArt';
+import { displayNameFor, framesToPreload } from '../drinkArt';
+import { livePhotosToPreload, photoFor, THUMB_WIDTH } from '../livePhoto';
 import { boardDrinks } from '../agentMenu';
 import { GROUPS, SECTIONS, groupOf } from '../drinks';
 import { indexPriceBook, lowestCents, type PriceBook } from '../priceBook';
@@ -113,8 +114,8 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
   // ── Derived: what the stage shows and what it costs ───────────────────────
 
   const temps = drink ? availableTemps(drink, item) : [];
-  const art = drink && choice ? artFolderFor(drink, choice) : '';
-  const artSrc = choice ? resolveArt(art, choice.temp, choice.serve) : null;
+  // Square's photo when it has one (it changes with the price), else ours.
+  const artSrc = drink && choice ? photoFor(drink, item, choice) : null;
   const price = drink && choice ? composePrice(drink, item, choice) : null;
   const options = drink ? resolveOptions(drink, item) : [];
   const optionByName = new Map(options.map((entry) => [entry.ref.square, entry]));
@@ -127,7 +128,7 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
    */
   useEffect(() => {
     if (!drink) return;
-    const frames = framesToPreload(drink, temps);
+    const frames = [...livePhotosToPreload(item), ...framesToPreload(drink, temps)];
     const images = frames.map((src) => {
       const img = new Image();
       img.src = src;
@@ -145,10 +146,9 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
     () =>
       sectionDrinks.map((entry) => {
         const entryChoice = choiceFor(entry.id);
-        const folder = entryChoice ? artFolderFor(entry, entryChoice) : entry.id;
         return {
           id: entry.id,
-          src: entryChoice ? resolveArt(folder, entryChoice.temp, entryChoice.serve) : null,
+          src: entryChoice ? photoFor(entry, itemFor(entry.square), entryChoice) : null,
           name: (entryChoice ? displayNameFor(entry, entryChoice) : entry.name)[lang],
           alt: labels.photoAlt
             .replace('{drink}', entry.name[lang])
@@ -156,7 +156,7 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
           palette: paletteForDrink(entry),
         };
       }),
-    [sectionDrinks, choiceFor, labels, lang],
+    [sectionDrinks, choiceFor, itemFor, labels, lang],
   );
 
   const railDrinks: RailDrink[] = useMemo(
@@ -164,13 +164,12 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
       sectionDrinks.map((entry) => {
         const entryItem = itemFor(entry.square);
         const entryChoice = choiceFor(entry.id);
-        const folder = entryChoice ? artFolderFor(entry, entryChoice) : entry.id;
         return {
           id: entry.id,
           name: entry.name[lang],
-          // The thumbnail follows the vessel chosen for that drink, so the
-          // rail matches the stage: takeaway cups unless Sit in is picked.
-          thumb: resolveArt(folder, entryChoice?.temp ?? null, entryChoice?.serve ?? 'takeaway'),
+          // The thumbnail follows the choice made for that drink, so the rail
+          // matches the stage.
+          thumb: entryChoice ? photoFor(entry, entryItem, entryChoice, THUMB_WIDTH) : null,
           fromCents: lowestCents(entryItem),
           soldOut: entryItem?.soldOut ?? false,
         };
