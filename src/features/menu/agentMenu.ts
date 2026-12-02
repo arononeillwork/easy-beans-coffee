@@ -324,6 +324,22 @@ function slug(value: string): string {
 
 const KNOWN = new Map(KNOWN_OPTIONS.map((ref) => [normalizeName(ref.square), ref]));
 
+/** A Square variation name that is a pack size: "250g", "1 kg", "330ml". */
+const SIZE = /^\d+(?:[.,]\d+)?\s?(?:g|kg|ml|cl|l)$/i;
+
+/**
+ * The description, led by the pack size when the item comes in one size only.
+ * With two sizes (a 1kg and a 250g bag) the pick list says it; with one there
+ * is no list, so "250g" in Square would otherwise show nowhere.
+ */
+function withSize(description: string, variations: VariationMap, section: Section): Bilingual {
+  const size = variations.by === 'none' && SIZE.test(variations.name.trim()) ? variations.name.trim() : null;
+  if (!size) return same(description);
+  const join = (lead: string) => (description ? `${lead} ${description}` : lead);
+  if (section !== 'bags') return same(join(`${size}.`));
+  return { en: join(`${size} bag.`), es: join(`Bolsa de ${size}.`) };
+}
+
 /** An item the site has no copy for, dressed from the agent and Square. */
 function drinkFromAgent(item: PricedItem & { listing: Listing }, id: string): Drink {
   const section = sectionFor(item.listing.section);
@@ -337,7 +353,7 @@ function drinkFromAgent(item: PricedItem & { listing: Listing }, id: string): Dr
     family: FAMILY[section],
     name: same(item.listing.name),
     tagline: blurb ?? same(''),
-    description: same(item.listing.description ?? ''),
+    description: withSize(item.listing.description ?? '', variations, section),
     variations,
     serves: SERVES[section],
     options,
