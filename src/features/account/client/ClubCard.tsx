@@ -129,6 +129,8 @@ export function ClubPass({ club, name, email = null }: { club: AccountClub; name
       new Date(`${date}T12:00:00Z`),
     );
   const n = club.coffees_per_week;
+  // One a day: today's coffee (never with unlimited).
+  const daily = club.daily === true && !club.unlimited;
   // Unlimited coffees: " (9:00–11:00)" where it's said.
   const hours = parseClubHours(club.hours);
   const at = hours ? ` (${clubHoursText(hours, lang === 'es' ? 'es' : 'en')})` : '';
@@ -160,6 +162,10 @@ export function ClubPass({ club, name, email = null }: { club: AccountClub; name
                     ? labels.clubStarts.replace('{date}', pass.started_on ? day(pass.started_on) : '–')
                     : club.unlimited && pass.left_this_week > 0
                       ? labels.clubUnlimitedReady.replace('{hours}', at)
+                    : daily
+                      ? pass.left_this_week > 0
+                        ? labels.clubDailyReady.replace('{hours}', at)
+                        : labels.clubDailyHad
                     : pass.left_this_week > 0
                       ? n === 1
                         ? labels.clubReady
@@ -209,7 +215,16 @@ export function ClubPass({ club, name, email = null }: { club: AccountClub; name
         <>
           <Typography color="text.secondary" sx={{ mb: 3 }}>
             {labels.clubJoinBody
-              .replace('{coffees}', club.unlimited ? labels.clubUnlimited.replace('{hours}', at) : n === 1 ? labels.clubOne : labels.clubMany.replace('{n}', String(n)))
+              .replace(
+                '{coffees}',
+                club.unlimited
+                  ? labels.clubUnlimited.replace('{hours}', at)
+                  : daily
+                    ? labels.clubDaily.replace('{hours}', at)
+                    : n === 1
+                      ? labels.clubOne
+                      : labels.clubMany.replace('{n}', String(n)),
+              )
               .replace('{price}', formatEuros(Math.round(club.price * 100), lang))}
           </Typography>
           {/* Their own checkout, with their email filled in; `join_url` only says the café is taking members. */}

@@ -71,6 +71,11 @@ export interface AccountClub {
   coffees_per_week: number;
   /** As many coffees as they like at `hours`, one per order, rather than `coffees_per_week` (missing from an older agent). */
   unlimited?: boolean;
+  /**
+   * One coffee a day rather than so many a week (missing from an older agent): `pass.left_this_week` is then today's,
+   * 1 until it's had and 0 after, back to 1 the next day.
+   */
+  daily?: boolean;
   /** When the free coffee can be had; null: whenever the café is open. */
   hours?: ClubHours | null;
   /** Square's checkout page to join; null for a member, or while the café isn't taking members. */

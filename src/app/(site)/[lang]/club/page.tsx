@@ -22,9 +22,11 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang } = await params;
   if (!isLang(lang)) return {};
   const t = getDictionary(lang);
+  // A club of one a day says so in search results too.
+  const daily = (await getAgentClub())?.club.daily === true;
   return {
     title: t.nav.club,
-    description: t.club.metaDescription,
+    description: daily ? t.club.metaDescriptionDaily : t.club.metaDescription,
     alternates: {
       canonical: `/${lang}/club`,
       languages: { es: '/es/club', en: '/en/club' },
@@ -59,8 +61,14 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
   }
 
   const n = club.coffees_per_week;
-  // The last step says how often the coffee's free: once a week, n times, or whenever they come at the times.
-  const last = club.unlimited ? copy.freeUnlimited : n > 1 ? copy.freeMany.replace('{n}', String(n)) : null;
+  // The last step says how often the coffee's free: once a week, n times, once a day, or whenever they come at the times.
+  const last = club.unlimited
+    ? copy.freeUnlimited
+    : club.daily
+      ? copy.freeDaily
+      : n > 1
+        ? copy.freeMany.replace('{n}', String(n))
+        : null;
   const steps = copy.steps.map((step, i) => (i === copy.steps.length - 1 && last ? { ...step, body: last } : step));
 
   return (
@@ -68,7 +76,7 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' }, gap: { xs: 5, md: 8 }, alignItems: 'center' }}>
         <Stack spacing={{ xs: 2.5, md: 3 }} alignItems="flex-start" data-testid="club-offer">
           <Typography variant="h6" component="p" sx={{ color: brand.rosePinkDeep }}>
-            {copy.eyebrow}
+            {club.daily ? copy.eyebrowDaily : copy.eyebrow}
           </Typography>
           <Typography variant="h1" sx={{ fontSize: { xs: 'clamp(2.5rem, 11vw, 3.75rem)', md: 'clamp(3.5rem, 5.5vw, 5rem)' }, lineHeight: 1, letterSpacing: '-0.035em' }}>
             {club.name}
