@@ -58,7 +58,7 @@ export const es: SiteContent = {
     headline: 'Una idea nacida en Irlanda, y hecha realidad en San Pedro.',
     body: 'Cafetería de especialidad de dueños irlandeses en San Pedro de Alcántara.',
     paragraphs: [
-      'Abrimos en abril de 2026 con una promesa: tu café, matcha o ube debe saber igual de bien en tu décima visita que en la primera.',
+      'Hospitalidad irlandesa, sol andaluz y una carta que te hará volver.',
     ],
     photoAlt: 'La terraza de Easy Beans en Calle Pizarro',
   },

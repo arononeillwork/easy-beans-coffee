@@ -65,7 +65,7 @@ export const en = {
     headline: 'An idea born in Ireland, and brought to life in San Pedro.',
     body: 'Irish-owned specialty café in San Pedro de Alcántara.',
     paragraphs: [
-      'We opened our doors in April 2026 with one promise: your coffee, matcha or ube should taste just as good on your tenth visit as on your first.',
+      'Irish hospitality, Spanish sunshine, and a menu worth coming back for.',
     ],
     photoAlt: 'The Easy Beans terrace on Calle Pizarro',
   },
