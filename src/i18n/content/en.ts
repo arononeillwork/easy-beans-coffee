@@ -20,6 +20,7 @@ export const en = {
     shop: 'Shop',
     story: 'About',
     findUs: 'Visit',
+    club: 'Coffee club',
     orderCta: 'Order for collection',
     account: 'Account',
   },
@@ -245,12 +246,12 @@ export const en = {
     title: 'Account',
     eyebrow: 'Your account',
     signInHeadline: 'Sign in',
-    signInBody: 'Your details, interests and rewards — the same as at the counter.',
+    signInBody: 'Your details and your orders, in one place.',
     emailLabel: 'Your email',
     passwordLabel: 'Password',
     signIn: 'Sign in',
     signUpHeadline: 'Create your account',
-    signUpBody: 'One account for your details, interests and rewards.',
+    signUpBody: 'One account for your details and orders.',
     signUp: 'Create account',
     passwordHint: 'At least 8 characters.',
     google: 'Continue with Google',
@@ -293,20 +294,39 @@ export const en = {
     invalidPhone: 'Enter a valid phone number, or leave it empty.',
     signOut: 'Sign out',
     /**
-     * The rewards section. "Beans" is not hard-coded: the unit name comes
-     * from the Square loyalty programme's own terminology, so the till and
-     * the site always agree on what a point is called.
+     * The coffee club card, from the Business Agent: the member's pass (this
+     * week's coffee and the barcode they show at the counter) or how to join.
      */
-    rewardsHeadline: 'Rewards',
-    rewardsBody: 'Counted by Square — the same balance as at the counter.',
-    rewardsLifetime: '{points} collected all-time',
-    rewardsNone: 'None yet. Your first order at the counter starts the count.',
-    rewardsReady: 'Ready to redeem',
-    rewardsToGo: '{points} to go',
-    rewardsRedeemNote: 'Redeem at the counter — just ask before you pay.',
-    rewardsFailed: 'Could not load your rewards just now.',
+    clubReady: 'This week’s coffee is ready.',
+    clubLeft: '{left} of {n} coffees left this week.',
+    clubHadOne: 'This week’s coffee: had. The next one’s yours on Monday.',
+    clubHadAll: 'All {n} coffees had this week. More on Monday.',
+    clubPaymentFailed: 'Your last payment didn’t go through, so your coffees are on hold. Pay it to keep them coming.',
+    /** A sign-up whose first payment never went through: not a member yet, and the way to try again. */
+    clubFirstFailedTitle: 'Your payment didn’t go through',
+    clubFirstFailed: 'So you’re not in the club yet. Try again, with the same card or another one.',
+    clubTryAgain: 'Try again',
+    clubPayNow: 'Pay now',
+    clubPayByEmail: 'Use the payment link in Square’s email, or ask us at the counter.',
+    clubPaused: 'Your membership is paused.',
+    clubStarts: 'Starts {date}.',
+    clubEnds: 'Ends {date}.',
+    clubShow: 'Show this at the counter when you order.',
+    clubCode: 'Member code',
+    clubBarcode: 'Barcode for member code {code}',
+    clubOne: 'A coffee a week',
+    clubMany: '{n} coffees a week',
+    /** Unlimited coffees: "{hours}" is " (9:00–11:00)", or nothing. */
+    clubUnlimited: 'Unlimited coffees{hours}',
+    clubUnlimitedReady: 'Your free coffee is ready{hours}, one per order.',
+    clubJoinBody: '{coffees} for {price} a month. Join on Square’s secure checkout, cancel any time.',
+    /** Back from the checkout, while the pass is on its way. */
+    clubWelcome: 'Welcome to the club',
+    clubSettingUp: 'Setting up your membership…',
+    clubSlow: 'This is taking longer than usual. Your pass will show here: refresh in a few minutes, or ask us at the counter.',
     /** The order list, and the line above sign-in when the cart sent them here. */
     forOrderHint: 'Sign in or create an account to place your collection order — your cart is waiting.',
+    forClubHint: 'Sign in or create an account to join the coffee club. Then it’s on to checkout.',
     ordersHeadline: 'Your orders',
     ordersNone: 'No orders yet. Collection orders you place online appear here.',
     ordersFailed: 'Could not load your orders just now.',
@@ -320,6 +340,44 @@ export const en = {
     deleteKeep: 'Keep my account',
     deleted: 'All gone. You are signed out — see you at the counter.',
   },
+  /**
+   * Selling the coffee club: its page and the header button. The name, price,
+   * coffees a week and drink limit all come from the Business Agent.
+   */
+  club: {
+    eyebrow: 'Your weekly coffee',
+    metaDescription: 'A coffee on us every week, for one monthly price. Join the Easy Beans coffee club.',
+    offerOne: '1 coffee a week for {price} a month',
+    offerMany: '{n} coffees a week for {price} a month',
+    /** As many as they like at the times ("{hours}": " (9:00–11:00)"), one per order. */
+    offerUnlimited: 'Unlimited coffees{hours} for {price} a month',
+    lead: 'Join once, then come in and enjoy. We’ll take care of the rest.',
+    stepsTitle: 'How it works',
+    steps: [
+      { title: 'Join', body: 'Sign in here and pay on Square’s secure checkout.' },
+      { title: 'Say hello', body: 'At the counter, show your pass or just give your name.' },
+      { title: 'Enjoy', body: 'Your coffee’s free, once a week.' },
+    ],
+    /** Replaces the last step's line when the club is worth more than one a week. */
+    freeMany: 'Your coffee’s free, {n} times a week.',
+    freeUnlimited: 'Your coffee’s free whenever you come in at those times, one per order.',
+    cap: 'Up to {amount} a drink. Fancy something dearer? Just pay the difference.',
+    cancel: 'Cancel any time.',
+    join: 'Join the club',
+    joining: 'Opening checkout…',
+    closed: 'Not taking new members right now.',
+    member: 'You’re already a member.',
+    seePass: 'See your pass',
+    /** Joining again after a first payment that didn't go through: that payment to try again instead. */
+    owed: 'Your first payment didn’t go through, so you’re not in the club yet.',
+    tryAgain: 'Try again',
+    payByEmail: 'Use the payment link in Square’s email, or ask us at the counter.',
+    failed: 'We couldn’t open the checkout just now. Try again in a moment, or ask us at the counter.',
+    unavailable: 'The coffee club isn’t available right now.',
+    unavailableBody: 'Pop in and ask us at the counter.',
+    unavailableCta: 'See the menu',
+    photoAlt: 'A takeaway cappuccino from Easy Beans',
+  },
   footer: {
     hoursTitle: 'Opening hours',
     /** Fallback only: the live hours come from the Business Agent. */
@@ -330,6 +388,8 @@ export const en = {
     ],
     closed: 'Closed',
     closedOn: 'Closed {dates}',
+    /** A break in the day, between two opening times. */
+    breakNote: 'Closed {time}',
     allDay: 'Open 24 h',
     contactTitle: 'Contact',
     rights: '© 2026 Easy Beans Coffee',

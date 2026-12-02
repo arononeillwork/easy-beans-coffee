@@ -1,0 +1,376 @@
+import { expect, test, type APIRequestContext, type Page, type Route } from '@playwright/test';
+import { SitePage } from './builders/pages';
+import { FIXTURE } from './mockFeedsFixture.mjs';
+
+/**
+ * Selling the coffee club: the offer on /club and the home page comes from the
+ * Business Agent's club feed (stood in by tests/e2e/mockFeeds.mjs, with its own
+ * name and price), and the join button signs people in, sends them to checkout,
+ * and welcomes them back. The site's own account routes are answered here, in
+ * the browser: no spec signs anyone in.
+ */
+
+const MOCK_PORT = Number(process.env.MOCK_FEEDS_PORT ?? Number(process.env.PW_PORT ?? 3000) + 89);
+
+async function setClub(request: APIRequestContext, mode: 'open' | 'closed' | 'none' | 'unlimited') {
+  const res = await request.post(`http://localhost:${MOCK_PORT}/control/club?mode=${mode}`);
+  expect(res.ok()).toBe(true);
+}
+
+async function open(page: Page, path: string) {
+  await new SitePage(page).withPopupDismissed();
+  await page.goto(path);
+}
+
+/** Answers the join route as the site would, and keeps what it was asked. */
+async function answerJoin(page: Page, status: number, body: Record<string, unknown>) {
+  const asked: unknown[] = [];
+  await page.route('**/api/account/club/join', (route: Route) => {
+    asked.push(route.request().postDataJSON());
+    return route.fulfill({ status, json: body });
+  });
+  return asked;
+}
+
+// One stand-in club for all of these, switched per test: never two at once.
+test.describe.configure({ mode: 'serial' });
+
+test.beforeEach(async ({ page, request }) => {
+  await setClub(request, 'open');
+  // The dev server keeps a feed for a minute; this has it read the stand-in afresh.
+  await page.setExtraHTTPHeaders({ 'cache-control': 'no-cache' });
+});
+
+test.afterAll(async ({ request }) => {
+  await setClub(request, 'open');
+});
+
+test.describe('the club page', () => {
+  test('shows the offer from the Business Agent, how it works, the limit and cancelling', async ({ page }) => {
+    await open(page, '/en/club');
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(FIXTURE.club.name);
+    const offer = page.getByTestId('club-offer');
+    await expect(offer).toContainText('1 coffee a week for €12 a month');
+    await expect(offer).toContainText('Up to €4.50 a drink');
+    await expect(offer).toContainText('Cancel any time');
+    await expect(page.getByTestId('club-step')).toHaveCount(3);
+    await expect(page.getByTestId('club-join')).toHaveText('Join the club');
+    await expect(page.getByTestId('club-closed')).toHaveCount(0);
+  });
+
+  test('is in Spanish too, linked from the header and the footer', async ({ page }) => {
+    await open(page, '/es');
+
+    const join = page.getByTestId('header-club');
+    await expect(join).toHaveText('Únete al club');
+    await expect(page.locator('footer').getByRole('link', { name: 'Club de café' })).toHaveAttribute('href', '/es/club');
+
+    await join.click();
+    await expect(page).toHaveURL(/\/es\/club$/, { timeout: 30_000 });
+    await expect(page.getByTestId('club-offer')).toContainText(/Hasta 4,50\s€ por bebida/);
+    await expect(page.getByTestId('club-join')).toHaveText('Únete al club');
+  });
+
+  test('unlimited coffees at set times: the offer and how it works say so, in both languages', async ({ page, request }) => {
+    await setClub(request, 'unlimited');
+    await open(page, '/en/club');
+    const offer = page.getByTestId('club-offer');
+    await expect(offer).toContainText('Unlimited coffees (9:00–11:00) for €12 a month');
+    await expect(page.getByTestId('club-step').last()).toContainText('whenever you come in at those times, one per order');
+    await expect(page.getByTestId('club-join')).toHaveText('Join the club');
+    await open(page, '/es/club');
+    await expect(page.getByTestId('club-offer')).toContainText(/Cafés ilimitados \(9:00–11:00\) por 12\s€ al mes/);
+  });
+
+  test('while the café isn’t taking members, says so instead of the button', async ({ page, request }) => {
+    await setClub(request, 'closed');
+    await open(page, '/en/club');
+
+    await expect(page.getByTestId('club-offer')).toContainText('1 coffee a week');
+    await expect(page.getByTestId('club-closed')).toHaveText('Not taking new members right now.');
+    await expect(page.getByTestId('club-join')).toHaveCount(0);
+  });
+
+  test('with no club (404), the header leaves the button out and the page says so', async ({ page, request }) => {
+    await setClub(request, 'none');
+
+    await open(page, '/es');
+    await expect(page.locator('#visit')).toBeVisible();
+    await expect(page.getByTestId('header-club')).toHaveCount(0);
+
+    await page.goto('/en/club');
+    await expect(page.getByTestId('club-unavailable')).toContainText('The coffee club isn’t available right now.');
+    await expect(page.getByTestId('club-join')).toHaveCount(0);
+  });
+});
+
+test.describe('the header on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test('keeps "Join the club" in the bar, beside the cart, without spilling over', async ({ page }) => {
+    await open(page, '/en');
+    const join = page.getByTestId('header-club');
+    await expect(join).toBeVisible();
+    await expect(join).toHaveAttribute('href', '/en/club');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  });
+});
+
+test.describe('joining', () => {
+  test('signed in: asks for their checkout and goes there', async ({ page, baseURL }) => {
+    const asked = await answerJoin(page, 200, { url: `${baseURL}/en/about?checkout=e2e` });
+    await open(page, '/en/club');
+
+    await page.getByTestId('club-join').click();
+    await expect(page).toHaveURL(/checkout=e2e/, { timeout: 30_000 });
+    expect(asked).toEqual([{ lang: 'en' }]);
+  });
+
+  test('signed out: to sign in, with the way back to carry on joining', async ({ page }) => {
+    await answerJoin(page, 401, { error: 'not_signed_in' });
+    await page.route('**/api/account', (route) => route.fulfill({ status: 401, json: { error: 'not_signed_in' } }));
+    await open(page, '/es/club');
+
+    await page.getByTestId('club-join').click();
+    await expect(page).toHaveURL(/\/es\/account\?next=%2Fes%2Fclub%3Fjoin%3D1$/, { timeout: 30_000 });
+    await expect(page.getByTestId('club-sign-in-hint')).toBeVisible();
+    await expect(page.getByTestId('order-sign-in-hint')).toHaveCount(0);
+  });
+
+  test('back from signing in, the join starts by itself, once', async ({ page, baseURL }) => {
+    const asked = await answerJoin(page, 200, { url: `${baseURL}/es/about?checkout=resumed` });
+    await open(page, '/es/club?join=1');
+
+    await expect(page).toHaveURL(/checkout=resumed/, { timeout: 30_000 });
+    expect(asked).toHaveLength(1);
+    // "Back" lands on the plain club page, which doesn't send them off again.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/es\/club$/);
+    await expect(page.getByTestId('club-join')).toBeEnabled();
+    expect(asked).toHaveLength(1);
+  });
+
+  test('back still signed out, it stays put rather than loop to sign-in', async ({ page }) => {
+    const asked = await answerJoin(page, 401, { error: 'not_signed_in' });
+    await open(page, '/es/club?join=1');
+
+    await expect.poll(() => asked.length).toBe(1);
+    await expect(page.getByTestId('club-join')).toBeEnabled();
+    await expect(page).toHaveURL(/\/es\/club$/);
+  });
+
+  test('already a member: a link to their pass', async ({ page }) => {
+    await answerJoin(page, 409, { error: 'already_a_member' });
+    await open(page, '/en/club');
+
+    await page.getByTestId('club-join').click();
+    await expect(page.getByText('You’re already a member.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'See your pass' })).toHaveAttribute('href', '/en/account');
+  });
+
+  test('signed up but the first payment didn’t go through: Try again pays that one, no second sign-up', async ({ page }) => {
+    await answerJoin(page, 409, { error: 'payment_failed', pay_url: 'https://app.squareup.com/pay-invoice/e2e' });
+    await open(page, '/en/club');
+
+    await page.getByTestId('club-join').click();
+    await expect(page.getByText('Your first payment didn’t go through, so you’re not in the club yet.')).toBeVisible();
+    await expect(page.getByTestId('club-try-again')).toHaveAttribute('href', 'https://app.squareup.com/pay-invoice/e2e');
+    await expect(page.getByTestId('club-join')).toHaveCount(0);
+  });
+
+  test('when the checkout can’t be opened, says so and lets them try again', async ({ page }) => {
+    await answerJoin(page, 503, { error: 'unavailable' });
+    await open(page, '/en/club');
+
+    await page.getByTestId('club-join').click();
+    await expect(page.getByTestId('club-offer').getByRole('alert')).toContainText('couldn’t open the checkout');
+    await expect(page.getByTestId('club-join')).toBeEnabled();
+  });
+});
+
+test.describe('the account page', () => {
+  const profile = {
+    id: 'E2E', emailAddress: 'e2e@easybeans.example', givenName: 'Eva', familyName: 'Prueba',
+    phoneNumber: null, birthday: null, address: null,
+  };
+  const offer = { name: 'E2E Coffee Club', price: 12, currency: 'EUR', coffees_per_week: 1 };
+  const notYet = { ...offer, join_url: 'https://square.link/u/generic', pass: null };
+  const member = {
+    ...offer,
+    join_url: null,
+    pass: {
+      standing: 'active', used_this_week: 0, left_this_week: 1, week_start: '2026-11-23',
+      started_on: '2026-11-26', ends_on: null, card_code: '7Q2K9XMB',
+    },
+  };
+
+  /** Signed in, with the club answering `clubs` in turn (the last one from then on). */
+  async function signedIn(page: Page, clubs: unknown[]) {
+    await page.route('**/api/account', (route) => route.fulfill({ json: { profile } }));
+    await page.route('**/api/account/orders', (route) => route.fulfill({ json: { orders: [] } }));
+    const reads = { count: 0 };
+    await page.route('**/api/account/club', (route) => {
+      const club = clubs[Math.min(reads.count, clubs.length - 1)];
+      reads.count += 1;
+      return route.fulfill({ json: { club } });
+    });
+    return reads;
+  }
+
+  test('shows no loyalty points or rewards', async ({ page }) => {
+    await signedIn(page, [notYet]);
+    await open(page, '/en/account');
+
+    await expect(page.getByRole('heading', { name: 'Your orders' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /rewards/i })).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText(/rewards|redeem/i);
+  });
+
+  test('a non-member’s join button opens their own checkout, not the generic one', async ({ page, baseURL }) => {
+    await signedIn(page, [notYet]);
+    const asked = await answerJoin(page, 200, { url: `${baseURL}/en/about?checkout=account` });
+    await open(page, '/en/account');
+
+    await page.getByTestId('club-join').click();
+    await expect(page).toHaveURL(/checkout=account/, { timeout: 30_000 });
+    expect(asked).toEqual([{ lang: 'en' }]);
+  });
+
+  test('back from the checkout: welcomed, and re-read until the pass arrives', async ({ page }) => {
+    await page.clock.install();
+    const reads = await signedIn(page, [notYet, notYet, member]);
+    await open(page, '/en/account?club=joined');
+
+    const welcome = page.getByTestId('club-welcome');
+    await expect(welcome).toContainText('Welcome to the club');
+    await expect(welcome).toContainText('Setting up your membership…');
+    // No second payment while the first catches up.
+    await expect(page.getByTestId('club-join')).toHaveCount(0);
+
+    await expect(async () => {
+      await page.clock.runFor(15_000);
+      await expect(page.getByText('This week’s coffee is ready.')).toBeVisible({ timeout: 500 });
+    }).toPass();
+
+    await expect(welcome).not.toContainText('Setting up');
+    await expect(page).toHaveURL(/\/en\/account$/);
+    // Once the pass is here, no more asking.
+    const done = reads.count;
+    await page.clock.runFor(60_000);
+    expect(reads.count).toBe(done);
+  });
+
+  test('the pass shows their email right above the barcode, for the team to check', async ({ page }) => {
+    await signedIn(page, [member]);
+    await open(page, '/en/account');
+
+    const email = page.getByTestId('club-pass-email');
+    const barcode = page.getByRole('img', { name: /Barcode for member code/ });
+    await expect(email).toHaveText(profile.emailAddress);
+    await expect(barcode).toBeVisible();
+    const [above, bars] = [await email.boundingBox(), await barcode.boundingBox()];
+    expect(above!.y + above!.height).toBeLessThanOrEqual(bars!.y);
+    // Nothing in between: the email sits straight on top of the bars.
+    expect(bars!.y - (above!.y + above!.height)).toBeLessThan(24);
+  });
+
+  const PAY = 'https://app.squareup.com/pay-invoice/e2e';
+  /** Signed up, the card declined: not a member, so no pass, and the agent no longer offers to join. */
+  const declined = { ...offer, join_url: null, pass: null, payment_failed: { first_month: true, pay_url: PAY } };
+
+  test('a sign-up whose payment didn’t go through: no pass or barcode, and Try again on Square’s page', async ({ page }) => {
+    await signedIn(page, [declined]);
+    await open(page, '/en/account');
+
+    const failed = page.getByTestId('club-payment-failed');
+    await expect(failed).toContainText('Your payment didn’t go through');
+    await expect(failed).toContainText('Try again, with the same card or another one.');
+    await expect(page.getByTestId('club-try-again')).toHaveAttribute('href', PAY);
+    await expect(page.getByRole('img', { name: /Barcode/ })).toHaveCount(0);
+    await expect(page.getByText('Member code')).toHaveCount(0);
+    await expect(page.getByTestId('club-join')).toHaveCount(0);
+  });
+
+  test('back from the checkout with the card declined: told so straight away, not welcomed, no more asking', async ({ page }) => {
+    await page.clock.install();
+    const reads = await signedIn(page, [declined]);
+    await open(page, '/en/account?club=joined');
+
+    await expect(page.getByTestId('club-try-again')).toHaveAttribute('href', PAY);
+    await expect(page.getByTestId('club-welcome')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/en\/account$/);
+    const done = reads.count;
+    await page.clock.runFor(60_000);
+    expect(reads.count).toBe(done);
+  });
+
+  test('a member whose month didn’t go through: no barcode (even with a code), and Pay now', async ({ page }) => {
+    const owed = {
+      ...member,
+      pass: { ...member.pass, standing: 'payment_failed', left_this_week: 0 },
+      payment_failed: { first_month: false, pay_url: PAY },
+    };
+    await signedIn(page, [owed]);
+    await open(page, '/en/account');
+
+    await expect(page.getByText('Your last payment didn’t go through, so your coffees are on hold.')).toBeVisible();
+    await expect(page.getByTestId('club-pay-now')).toHaveAttribute('href', PAY);
+    await expect(page.getByRole('img', { name: /Barcode/ })).toHaveCount(0);
+    await expect(page.getByText('Show this at the counter when you order.')).toHaveCount(0);
+  });
+
+  test('a payment owed without Square’s page: where to find it instead', async ({ page }) => {
+    await signedIn(page, [{ ...declined, payment_failed: { first_month: true, pay_url: null } }]);
+    await open(page, '/en/account');
+
+    await expect(page.getByTestId('club-payment-failed')).toContainText('Use the payment link in Square’s email');
+    await expect(page.getByTestId('club-try-again')).toHaveCount(0);
+  });
+
+  test('an unlimited member: their free coffee ready at the times, one per order, with their barcode', async ({ page }) => {
+    const hours = { from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5, 6, 7] };
+    await signedIn(page, [{ ...member, unlimited: true, hours }]);
+    await open(page, '/en/account');
+
+    await expect(page.getByText('Your free coffee is ready (9:00–11:00), one per order.')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Barcode for member code 7Q2K 9XMB' })).toBeVisible();
+  });
+
+  test('not a member of an unlimited club: how to join says unlimited', async ({ page }) => {
+    await signedIn(page, [{ ...notYet, unlimited: true, hours: { from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5] } }]);
+    await open(page, '/en/account');
+
+    await expect(page.getByRole('region', { name: 'E2E Coffee Club' })).toContainText('Unlimited coffees (9:00–11:00, Mon–Fri) for €12.00 a month');
+  });
+
+  test('a member who is paid up still gets the barcode', async ({ page }) => {
+    await signedIn(page, [member]);
+    await open(page, '/en/account');
+
+    await expect(page.getByRole('img', { name: 'Barcode for member code 7Q2K 9XMB' })).toBeVisible();
+    await expect(page.getByTestId('club-pay-now')).toHaveCount(0);
+  });
+
+  test('after three minutes without a pass, stops asking and says what to do', async ({ page }) => {
+    await page.clock.install();
+    const reads = await signedIn(page, [notYet]);
+    await open(page, '/en/account?club=joined');
+    const welcome = page.getByTestId('club-welcome');
+    await expect(welcome).toContainText('Setting up your membership…');
+
+    await expect(async () => {
+      await page.clock.runFor(15_000);
+      await expect(welcome).toContainText('taking longer than usual', { timeout: 500 });
+    }).toPass({ timeout: 40_000 });
+
+    // The first read, then one every 15 s for 3 minutes. (The dev server's
+    // strict mode runs the first one twice.)
+    const done = reads.count;
+    expect(done).toBeGreaterThanOrEqual(13);
+    expect(done).toBeLessThanOrEqual(14);
+    await page.clock.runFor(60_000);
+    expect(reads.count).toBe(done);
+    await expect(page.getByTestId('club-join')).toHaveCount(0);
+  });
+});

@@ -1,4 +1,5 @@
 import type { PublicOrderStatus } from '@/features/order/types';
+import type { ClubHours } from '@/features/club/agentClub';
 
 /**
  * The account profile as `/api/account` serves it — a client-side mirror of
@@ -21,23 +22,6 @@ export interface AccountProfile {
   /** `YYYY-MM-DD`. */
   birthday: string | null;
   address: AccountAddress | null;
-}
-
-/**
- * The rewards snapshot as `/api/account/rewards` serves it — the Square
- * loyalty programme plus the signed-in customer's own balance. `program` is
- * null when the café has no active programme; `balance` is null when the
- * customer has not been enrolled at the till yet.
- */
-export interface AccountRewards {
-  program: {
-    /** Square's name for one point — "Bean" — and for several. */
-    one: string;
-    other: string;
-    tiers: Array<{ id: string; name: string; points: number }>;
-  } | null;
-  balance: number | null;
-  lifetimePoints: number | null;
 }
 
 /**
@@ -72,4 +56,47 @@ export interface AccountUpdate {
     locality?: string;
     postalCode?: string;
   } | null;
+}
+
+/**
+ * The coffee club as `/api/account/club` serves it, from the Business Agent
+ * (its account summary's `club`; docs/WEBSITE.md there). Null when the café
+ * has no club, or the agent couldn't be asked.
+ */
+export interface AccountClub {
+  name: string;
+  /** A month, in `currency`. */
+  price: number;
+  currency: string;
+  coffees_per_week: number;
+  /** As many coffees as they like at `hours`, one per order, rather than `coffees_per_week` (missing from an older agent). */
+  unlimited?: boolean;
+  /** When the free coffee can be had; null: whenever the café is open. */
+  hours?: ClubHours | null;
+  /** Square's checkout page to join; null for a member, or while the café isn't taking members. */
+  join_url: string | null;
+  /** Their membership; null when they aren't a member (or it has ended). */
+  pass: {
+    standing: 'active' | 'ending' | 'pending' | 'paused' | 'payment_failed';
+    used_this_week: number;
+    /** 0 unless the membership is active and paid. */
+    left_this_week: number;
+    /** This week's Monday (`YYYY-MM-DD`): a new week's coffees start then. */
+    week_start: string;
+    started_on: string | null;
+    /** The last day a cancelled membership runs. */
+    ends_on: string | null;
+    /**
+     * Their member code (8 letters and digits), shown as a Code 128 barcode. Null until the agent gives one, and
+     * while a month is owed (`payment_failed`): no barcode then.
+     */
+    card_code?: string | null;
+  } | null;
+  /**
+   * Square couldn't take a month (their card was declined): `pay_url` is Square's page to pay it, which takes
+   * another card too, the way to try again. `first_month`: they signed up but the first payment never went
+   * through, so they aren't a member and have no pass until it's paid. Null (or missing, from an older agent)
+   * when nothing's owed.
+   */
+  payment_failed?: { first_month: boolean; pay_url: string | null } | null;
 }
