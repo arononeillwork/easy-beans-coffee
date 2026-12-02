@@ -10,7 +10,7 @@ import { boardDrinks } from '@/features/menu/agentMenu';
 import { livePhoto, optimized } from '@/features/menu/livePhoto';
 import type { PriceBook } from '@/features/menu/priceBook';
 import { normalizeName } from '@/features/shop/retail';
-import { brand, radius } from '@/theme/brand';
+import { bandGround, brand, radius } from '@/theme/brand';
 import { BoardRail } from './BoardRail';
 
 /**
@@ -26,8 +26,8 @@ import { BoardRail } from './BoardRail';
  * Business Agent stops listing drops out and the next one moves up.
  *
  * The band is white, between the cream hero and the cream sections below, so
- * the page alternates; each photo sits on a cream tile so it still reads as a
- * card on the white.
+ * the page alternates, fading in and out of the cream rather than cutting;
+ * each photo sits on a cream tile so it still reads as a card on the white.
  */
 const FEATURED: Array<{ id: string; photo: string }> = [
   { id: 'acai-bowl', photo: 'acai-bowl/na-sit-in' },
@@ -68,7 +68,7 @@ export function MenuBoard({ t, lang, prices }: { t: SiteContent; lang: Lang; pri
     <Box
       component="section"
       aria-labelledby="board-title"
-      sx={{ backgroundColor: brand.white, pt: { xs: 7, md: 10 }, pb: { xs: 7, md: 10 }, mb: { xs: 9, md: 14 } }}
+      sx={{ background: bandGround(brand.white), pt: { xs: 9, md: 14 }, pb: { xs: 9, md: 14 }, mb: { xs: 5, md: 6 } }}
     >
       <Container maxWidth="lg">
         <Stack direction="row" alignItems="baseline" justifyContent="space-between" sx={{ mb: { xs: 3, md: 4 } }}>

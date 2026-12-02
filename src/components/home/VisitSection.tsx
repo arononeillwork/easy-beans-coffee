@@ -14,7 +14,7 @@ import type { Lang } from '@/i18n/config';
 import type { SiteContent } from '@/i18n/content/en';
 import type { CafeReviews } from '@/features/reviews/agentReviews';
 import type { CafeDetails } from '@/features/details/agentDetails';
-import { brand, radius, shadow } from '@/theme/brand';
+import { bandGround, brand, radius, shadow } from '@/theme/brand';
 import { BELOW_HEADER, HEADER_HEIGHT } from '@/theme/layout';
 import { Stars } from '@/components/marketing/Stars';
 import { OpenNowPill } from './OpenNowPill';
@@ -51,7 +51,7 @@ export function VisitSection({
       aria-labelledby="visit-title"
       sx={{
         scrollMarginTop: HEADER_HEIGHT,
-        backgroundColor: brand.rosePinkTint,
+        background: bandGround(brand.rosePinkTint),
         overflow: 'hidden',
         // On a laptop the section is exactly one screen below the header, with
         // the words and the photo centred in it.
