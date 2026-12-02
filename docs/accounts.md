@@ -125,3 +125,13 @@ signed out, they sign in first and carry on from `/club?join=1`. Square returns 
 has for the café (else it answers 400 and the button says it couldn't open the checkout). That page welcomes them
 and re-reads the pass every 15 s for up to 3 minutes. It needs the website key and **Accounts & rewards on your
 website** on in the agent.
+
+## Cancelling the coffee club, and refunds
+
+A member cancels from their pass on the account page (**Cancel membership**, then **Yes, cancel**). The site posts
+`/api/account/club/cancel`, which asks the agent's `account/club/cancel` (website key, `{ email, email_verified: true }`).
+Square charges them no more and the pass runs to the end of the month they paid for: the agent answers `{ ends_on }`
+and the pass then says "Ends …" in place of the cancel link. `409 not_a_member` means there was nothing to cancel.
+Anything else (the agent down, or an agent without that endpoint yet) says it couldn't cancel and leaves the pass as
+it was. There is no refund on the website: refunds are the café's, on the agent's Coffee club page, where a refund
+pays back the latest month in full through Square and ends the membership that day.

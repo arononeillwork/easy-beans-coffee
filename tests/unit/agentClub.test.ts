@@ -1,7 +1,7 @@
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { clubHoursText, clubMoney, clubOfferLine, parseAgentClub, parseClubHours } from '@/features/club/agentClub';
-import { joinClub } from '@/server/businessAgent/accounts';
+import { cancelClub, joinClub } from '@/server/businessAgent/accounts';
 import { getAgentClub } from '@/server/businessAgent/clubFeed';
 import { en } from '@/i18n/content/en';
 import { es } from '@/i18n/content/es';
@@ -110,6 +110,48 @@ test('anything else is "unavailable": nothing thrown, no address logged', async 
   }
 
   assert.ok(logged.length >= 12);
+  assert.ok(!JSON.stringify(logged).toLowerCase().includes('lucia@example.com'));
+});
+
+const cancel = () => cancelClub('  Lucia@Example.COM ');
+
+test('cancelling: the date the pass runs to, asked with the key and the email in the body only', async () => {
+  answers = [json({ ends_on: '2027-01-02' })];
+  assert.deepEqual(await cancel(), { ends_on: '2027-01-02' });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://agent.test/api/site/1/account/club/cancel');
+  assert.equal(calls[0].method, 'POST');
+  assert.equal(calls[0].auth, 'Bearer nl_test_key');
+  assert.deepEqual(calls[0].body, { email: 'lucia@example.com', email_verified: true });
+});
+
+test('cancelling: "not a member" is passed on; anything else is "unavailable", nothing thrown, no address logged', async () => {
+  answers = [json({ error: 'not_a_member' }, 409)];
+  assert.deepEqual(await cancel(), { error: 'not_a_member' });
+  assert.equal(logged.length, 0);
+
+  process.env.BUSINESS_AGENT_SITE_URL = 'off';
+  assert.deepEqual(await cancel(), { error: 'unavailable' });
+  process.env.BUSINESS_AGENT_SITE_URL = 'https://agent.test/api/site/1';
+  delete process.env.BUSINESS_AGENT_NEWSLETTER_KEY;
+  assert.deepEqual(await cancel(), { error: 'unavailable' });
+  process.env.BUSINESS_AGENT_NEWSLETTER_KEY = 'nl_test_key';
+
+  for (const answer of [
+    json({ error: 'unauthorised' }, 401),
+    json({ error: 'email_not_verified' }, 403),
+    // An agent without the cancel endpoint yet, or accounts switched off.
+    json({ error: 'Not found' }, 404),
+    json({ error: 'something_new' }, 409),
+    json({}, 500),
+    json({}),
+    json({ ends_on: 'next month' }),
+    down,
+  ]) {
+    answers = [answer];
+    assert.deepEqual(await cancel(), { error: 'unavailable' });
+  }
+  assert.ok(logged.length >= 8);
   assert.ok(!JSON.stringify(logged).toLowerCase().includes('lucia@example.com'));
 });
 

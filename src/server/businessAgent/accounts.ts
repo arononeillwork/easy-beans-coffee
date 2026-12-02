@@ -4,8 +4,8 @@ import { agentKey, agentSiteUrl } from './newsletter';
 
 /**
  * The signed-in person's coffee club from the Business Agent: their pass (this
- * week's coffee and their member code, for the barcode) or how to join, and the
- * link to Square's checkout that joins them. The contract lives in the
+ * week's coffee and their member code, for the barcode) or how to join, the
+ * link to Square's checkout that joins them, and cancelling. The contract lives in the
  * business-agent repo, docs/WEBSITE.md → "Accounts & rewards" → "The coffee
  * club".
  *
@@ -28,7 +28,7 @@ type Outcome = 'off' | 'no_key' | `http_${number}` | 'unreachable';
 type Result<T> = { ok: true; body: T } | { ok: false; outcome: Outcome; error?: string; payUrl?: string | null };
 
 async function post<T>(
-  path: 'account/summary' | 'account/sync' | 'account/club/join',
+  path: 'account/summary' | 'account/sync' | 'account/club/join' | 'account/club/cancel',
   body: Record<string, unknown>,
   timeoutMs = TIMEOUT_MS,
 ): Promise<Result<T>> {
@@ -57,7 +57,7 @@ async function post<T>(
 }
 
 /** What happened, never who: no address in the logs. "off" (a laptop, a test run) says nothing. */
-function report(outcome: Outcome, what: 'read' | 'join' = 'read') {
+function report(outcome: Outcome, what: 'read' | 'join' | 'cancel' = 'read') {
   if (outcome === 'off') return;
   // 404: the café hasn't turned on accounts on its website in the agent (Website & SEO).
   if (outcome === 'no_key' || outcome === 'http_404') console.warn('Business Agent coffee club unavailable', { outcome });
@@ -131,5 +131,30 @@ export async function joinClub(email: string, redirectUrl: string): Promise<Join
   }
   if (result.outcome === 'http_409' && result.error === 'payment_failed') return { error: 'payment_failed', pay_url: result.payUrl ?? null };
   report(result.outcome, 'join');
+  return { error: 'unavailable' };
+}
+
+export type CancelClubResult = { ends_on: string } | { error: 'not_a_member' | 'unavailable' };
+
+/**
+ * Cancel this person's membership: Square charges them no more, and the agent
+ * keeps their pass until `ends_on`, the last day of the month they paid for.
+ * Asking twice is harmless (the same `ends_on` back). Never throws: anything but
+ * a date or a clear "not a member" is "unavailable".
+ */
+export async function cancelClub(email: string): Promise<CancelClubResult> {
+  const result = await post<{ ends_on?: unknown } | null>(
+    'account/club/cancel',
+    { email: email.trim().toLowerCase(), email_verified: true },
+    JOIN_TIMEOUT_MS,
+  );
+  if (result.ok) {
+    const endsOn = result.body?.ends_on;
+    if (typeof endsOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(endsOn)) return { ends_on: endsOn };
+    console.error('Business Agent coffee club cancel failed', { outcome: 'no_date' });
+    return { error: 'unavailable' };
+  }
+  if (result.outcome === 'http_409' && result.error === 'not_a_member') return { error: 'not_a_member' };
+  report(result.outcome, 'cancel');
   return { error: 'unavailable' };
 }

@@ -3,6 +3,11 @@
 import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
@@ -34,6 +39,9 @@ export const groupedCode = (code: string) => (code.length > 4 ? `${code.slice(0,
  * re-read until the pass arrives. Until then there's no join button, so nobody
  * pays twice while Square and the agent catch up. If Square couldn't take the
  * payment, that's said instead, with the way to try again.
+ *
+ * A member can cancel from the pass (no more charges; it runs to the end of the
+ * month paid for). Refunds are the café's, in the Business Agent.
  */
 export function ClubCard({ name, email }: { name: string | null; email: string | null }) {
   const [club, setClub] = useState<AccountClub | null>(null);
@@ -41,6 +49,9 @@ export function ClubCard({ name, email }: { name: string | null; email: string |
     () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('club') === 'joined',
   );
   const [slow, setSlow] = useState(false);
+  /** Bumped after a cancel, so the club is read again and the pass says when it ends. */
+  const [version, setVersion] = useState(0);
+  const reread = () => setVersion((v) => v + 1);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,15 +87,15 @@ export function ClubCard({ name, email }: { name: string | null; email: string |
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [joined]);
+  }, [joined, version]);
 
-  if (!joined) return club ? <ClubPass club={club} name={name} email={email} /> : null;
+  if (!joined) return club ? <ClubPass club={club} name={name} email={email} onChanged={reread} /> : null;
   // Back from the checkout, the card declined: no welcome, the way to try again.
-  if (club?.payment_failed && !club.pass) return <ClubPass club={club} name={name} email={email} />;
+  if (club?.payment_failed && !club.pass) return <ClubPass club={club} name={name} email={email} onChanged={reread} />;
   return (
     <Stack spacing={3}>
       <Welcome waiting={club?.pass ? null : slow ? 'slow' : 'settingUp'} />
-      {club?.pass && <ClubPass club={club} name={name} email={email} />}
+      {club?.pass && <ClubPass club={club} name={name} email={email} onChanged={reread} />}
     </Stack>
   );
 }
@@ -117,7 +128,18 @@ function Welcome({ waiting }: { waiting: 'settingUp' | 'slow' | null }) {
  * The card itself, for a club already read: the member's pass, the way to pay a payment that didn't go through,
  * or how to join; nothing when none applies. A payment owed never shows the barcode.
  */
-export function ClubPass({ club, name, email = null }: { club: AccountClub; name: string | null; email?: string | null }) {
+export function ClubPass({
+  club,
+  name,
+  email = null,
+  onChanged,
+}: {
+  club: AccountClub;
+  name: string | null;
+  email?: string | null;
+  /** After a cancel: read the club again. */
+  onChanged?: () => void;
+}) {
   const { t, lang } = useLanguage();
   const labels = t.account;
   const pass = club.pass;
@@ -195,6 +217,9 @@ export function ClubPass({ club, name, email = null }: { club: AccountClub; name
           {pass.standing !== 'payment_failed' && (
             <Typography sx={{ fontSize: '0.75rem', color: brand.ink45, mt: 2 }}>{labels.clubShow}</Typography>
           )}
+
+          {/* Already cancelled: the pass says when it ends instead. */}
+          {pass.standing !== 'ending' && <CancelMembership onCancelled={onChanged} />}
         </>
       ) : owed ? (
         // Signed up, but the first payment didn't go through: not a member yet, so no pass and no second sign-up.
@@ -204,6 +229,8 @@ export function ClubPass({ club, name, email = null }: { club: AccountClub; name
             {labels.clubFirstFailed}
           </Typography>
           <PayAgain url={owed.pay_url} label={labels.clubTryAgain} testId="club-try-again" />
+          {/* Or let it go: the sign-up ends and nothing more is asked. */}
+          <CancelMembership onCancelled={onChanged} />
         </Box>
       ) : (
         <>
@@ -216,6 +243,67 @@ export function ClubPass({ club, name, email = null }: { club: AccountClub; name
           <JoinClubButton />
         </>
       )}
+    </Box>
+  );
+}
+
+/**
+ * "Cancel membership", asked twice: the link, then a dialog to mean it. Square
+ * charges them no more and the pass runs to the end of the month paid for.
+ */
+function CancelMembership({ onCancelled }: { onCancelled?: () => void }) {
+  const { t } = useLanguage();
+  const labels = t.account;
+  const [asking, setAsking] = useState(false);
+  const [state, setState] = useState<'idle' | 'sending' | 'failed'>('idle');
+
+  const cancel = async () => {
+    setState('sending');
+    try {
+      const res = await fetch('/api/account/club/cancel', { method: 'POST' });
+      // 409: not a member any more, so there's nothing to cancel: the pass is read again either way.
+      if (res.ok || res.status === 409) {
+        setAsking(false);
+        setState('idle');
+        onCancelled?.();
+        return;
+      }
+    } catch {
+      // Said below.
+    }
+    setState('failed');
+  };
+
+  return (
+    <Box sx={{ mt: 3, pt: 2, borderTop: `1px solid ${brand.ink06}` }}>
+      <Button variant="text" size="small" data-testid="club-cancel" onClick={() => setAsking(true)} sx={{ color: brand.ink70, px: 0 }}>
+        {labels.clubCancel}
+      </Button>
+      <Dialog
+        open={asking}
+        onClose={() => {
+          if (state !== 'sending') setAsking(false);
+        }}
+        aria-labelledby="club-cancel-title"
+      >
+        <DialogTitle id="club-cancel-title">{labels.clubCancelTitle}</DialogTitle>
+        <DialogContent>
+          <DialogContentText>{labels.clubCancelBody}</DialogContentText>
+          {state === 'failed' && (
+            <Typography role="alert" sx={{ color: brand.rosePinkDeep, fontSize: '0.875rem', mt: 2 }}>
+              {labels.clubCancelFailed}
+            </Typography>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button variant="text" onClick={() => setAsking(false)} disabled={state === 'sending'}>
+            {labels.clubCancelKeep}
+          </Button>
+          <Button variant="contained" data-testid="club-cancel-confirm" onClick={cancel} disabled={state === 'sending'}>
+            {labels.clubCancelConfirm}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

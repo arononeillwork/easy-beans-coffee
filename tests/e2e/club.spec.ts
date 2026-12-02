@@ -261,6 +261,48 @@ test.describe('the account page', () => {
     expect(reads.count).toBe(done);
   });
 
+  test('a member cancels from the pass: asked to mean it, then the pass says when it ends', async ({ page }) => {
+    const ending = { ...member, pass: { ...member.pass, standing: 'ending', ends_on: '2027-01-02' } };
+    await signedIn(page, [member]);
+    // The club reads as ending only once the cancel has been posted (the dev server reads it twice on load).
+    const asked: string[] = [];
+    await page.route('**/api/account/club', (route) =>
+      asked.length ? route.fulfill({ json: { club: ending } }) : route.fallback(),
+    );
+    await page.route('**/api/account/club/cancel', (route) => {
+      asked.push(route.request().method());
+      return route.fulfill({ json: { ends_on: '2027-01-02' } });
+    });
+    await open(page, '/en/account');
+
+    await page.getByTestId('club-cancel').click();
+    const dialog = page.getByRole('dialog', { name: 'Cancel your membership?' });
+    await expect(dialog).toContainText('You won’t be charged again');
+    // Keeping it changes nothing.
+    await dialog.getByRole('button', { name: 'Keep my membership' }).click();
+    await expect(dialog).toBeHidden();
+    expect(asked).toHaveLength(0);
+
+    await page.getByTestId('club-cancel').click();
+    await page.getByTestId('club-cancel-confirm').click();
+    await expect(page.getByText('Ends 2 January.')).toBeVisible();
+    expect(asked).toEqual(['POST']);
+    // Already ending: no cancel link, and the pass still works till then.
+    await expect(page.getByTestId('club-cancel')).toHaveCount(0);
+    await expect(page.getByTestId('club-pass-email')).toBeVisible();
+  });
+
+  test('a cancel that can’t go through says so in the dialog and keeps the pass as it was', async ({ page }) => {
+    await signedIn(page, [member]);
+    await page.route('**/api/account/club/cancel', (route) => route.fulfill({ status: 503, json: { error: 'unavailable' } }));
+    await open(page, '/en/account');
+
+    await page.getByTestId('club-cancel').click();
+    await page.getByTestId('club-cancel-confirm').click();
+    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('couldn’t cancel just now');
+    await expect(page.getByTestId('club-cancel-confirm')).toBeEnabled();
+  });
+
   test('the pass shows their email right above the barcode, for the team to check', async ({ page }) => {
     await signedIn(page, [member]);
     await open(page, '/en/account');

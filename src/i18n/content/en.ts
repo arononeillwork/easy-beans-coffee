@@ -312,6 +312,13 @@ export const en = {
     clubStarts: 'Starts {date}.',
     clubEnds: 'Ends {date}.',
     clubShow: 'Show this at the counter when you order.',
+    /** Cancelling from the pass. No refund here: that's the café's, in the Business Agent. */
+    clubCancel: 'Cancel membership',
+    clubCancelTitle: 'Cancel your membership?',
+    clubCancelBody: 'You won’t be charged again. Your pass keeps working until the end of the month you’ve paid for.',
+    clubCancelConfirm: 'Yes, cancel',
+    clubCancelKeep: 'Keep my membership',
+    clubCancelFailed: 'We couldn’t cancel just now. Try again in a moment, or ask us at the counter.',
     clubCode: 'Member code',
     clubBarcode: 'Barcode for member code {code}',
     clubOne: 'A coffee a week',
