@@ -55,8 +55,8 @@ export interface AgentMenuItem {
   variants: Array<{ name: string; price: number | null }>;
   square_id: string | null;
   /**
-   * Whether the owner put it on their website (the agent's Website & SEO →
-   * Menu). False keeps it on the screens and printed menus but off the site;
+   * Whether the owner put it on their website (the agent's Menu →
+   * Website). False keeps it on the screens and printed menus but off the site;
    * absent (an agent from before the choice existed) counts as true.
    */
   on_website?: boolean;
@@ -143,8 +143,8 @@ export const MAX_PHOTO_CACHE_SECONDS = 365 * 24 * 60 * 60;
 
 /**
  * The agent's menu as the website shows it: without the items the owner left
- * off their website in the agent. The owner chooses there (Website & SEO →
- * Menu), and an item new in Square stays off until they tick it — that rule
+ * off their website in the agent. The owner chooses there (Menu →
+ * Website), and an item new in Square stays off until they tick it — that rule
  * is the agent's. The in-café screens follow the whole menu, not this.
  */
 export function forWebsite(menu: AgentMenu | null): AgentMenu | null {
@@ -267,6 +267,7 @@ const SECTION_OF: Array<[RegExp, Section]> = [
   [/^(smoothies?|batidos?|juices?|zumos?)$/, 'smoothies'],
   [/^(cold drinks?|soft drinks?|drinks|bebidas( frias)?|refrescos|the fridge|la nevera|alcohol|beers?|cervezas?|wines?|water)$/, 'cold'],
   [/^(bakery|pastr(y|ies)|cakes?|sweet things|bolleria|pasteleria|tartas?|dulces)$/, 'bakery'],
+  [/^((coffee )?bags?|(coffee )?beans|retail|cafe en (bolsa|grano)|bolsas?( de cafe)?)$/, 'bags'],
 ];
 
 function sectionFor(name: string | null): Section {
@@ -281,6 +282,7 @@ const FAMILY: Record<Section, Family> = {
   cold: 'bottle',
   bakery: 'coffee',
   food: 'fruit',
+  bags: 'coffee',
 };
 
 const SERVES: Record<Section, Serve[]> = {
@@ -290,6 +292,7 @@ const SERVES: Record<Section, Serve[]> = {
   cold: ['takeaway'],
   bakery: ['takeaway'],
   food: ['takeaway'],
+  bags: ['takeaway'],
 };
 
 const same = (value: string): Bilingual => ({ en: value, es: value });
@@ -338,7 +341,7 @@ function drinkFromAgent(item: PricedItem & { listing: Listing }, id: string): Dr
     variations,
     serves: SERVES[section],
     options,
-    madeToOrder: section !== 'bakery' && section !== 'cold',
+    madeToOrder: section !== 'bakery' && section !== 'cold' && section !== 'bags',
   };
 }
 

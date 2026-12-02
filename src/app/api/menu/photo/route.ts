@@ -8,7 +8,7 @@ import { getAgentMenu } from '@/server/businessAgent/menuFeed';
  * The photos are Square's (see features/menu/livePhoto). Next's image optimizer
  * resizes them, but it always tells the device to keep the result for the same
  * fixed time. This serves the optimizer's copy with the time the owner chose
- * in the Business Agent (Website & SEO → Menu), which the agent sends with its
+ * in the Business Agent (Menu → Website), which the agent sends with its
  * menu feed; 30 days until it does. Only Square's image hosts, only the widths
  * the optimizer itself accepts, so it can't be used to fetch anything else.
  */

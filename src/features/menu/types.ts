@@ -57,10 +57,10 @@ export type Family = 'coffee' | 'matcha' | 'ube' | 'chai' | 'chocolate' | 'fruit
 export type StageHue = Family | 'ubeMatcha';
 
 /** Which half of the board an entry belongs under. */
-export type Section = 'coffee' | 'speciality' | 'smoothies' | 'cold' | 'bakery' | 'food';
+export type Section = 'coffee' | 'speciality' | 'smoothies' | 'cold' | 'bakery' | 'food' | 'bags';
 
 /** The first choice on the board: what kind of thing you are after. */
-export type MenuGroup = 'drinks' | 'food';
+export type MenuGroup = 'drinks' | 'food' | 'bags';
 
 /**
  * How this item's Square variations are named, and therefore what the studio's

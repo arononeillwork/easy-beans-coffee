@@ -844,11 +844,17 @@ export const SECTIONS: Array<{ id: Section; label: Bilingual; blurb: Bilingual }
     label: { en: 'Food', es: 'Comida' },
     blurb: { en: 'Made at the counter', es: 'Hecho en barra' },
   },
+  {
+    id: 'bags',
+    label: { en: 'Coffee Bags', es: 'Café en Bolsa' },
+    blurb: { en: 'Our coffee, to brew at home', es: 'Nuestro café, para casa' },
+  },
 ];
 
 /**
- * The board's first fork: drinks or food. Sections hang off one of the two, so
- * the navigation reads as a crumb trail — pick a side, then a part of it.
+ * The board's first fork: drinks, food or coffee bags. Sections hang off one
+ * of them, so the navigation reads as a crumb trail — pick a side, then a part
+ * of it. Coffee bags have a tab of their own rather than hiding under food.
  */
 export const GROUPS: Array<{ id: MenuGroup; label: Bilingual; sections: Section[] }> = [
   {
@@ -860,6 +866,11 @@ export const GROUPS: Array<{ id: MenuGroup; label: Bilingual; sections: Section[
     id: 'food',
     label: { en: 'Food', es: 'Comida' },
     sections: ['bakery', 'food'],
+  },
+  {
+    id: 'bags',
+    label: { en: 'Coffee Bags', es: 'Café en Bolsa' },
+    sections: ['bags'],
   },
 ];
 

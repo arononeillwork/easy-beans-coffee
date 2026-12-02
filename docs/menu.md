@@ -85,7 +85,7 @@ agent, Google Maps, the screens and this site follow.
 
 The agent's menu follows Square, so without a further step anything added in Square (a deal, a
 bag of beans, a test item) is on the website within minutes. That step is the **agent's**: in the
-Business Agent, Website & SEO → **Menu** lists every item with its photo and price, and the owner
+Business Agent, the Menu page's **Website** tab (`/menu/website`) lists every item with its photo and price, and the owner
 ticks what goes on their website. Once they have chosen, an item new in Square waits there,
 unticked, until they tick it. The site keeps nothing of this; it follows the feed. What the agent
 has to build is in `docs/business-agent-website-menu.md`.

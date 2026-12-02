@@ -1,7 +1,7 @@
 # Business Agent — choosing what goes on the website (spec)
 
 **Status: both sides built, nothing deployed.** The agent side is on branch `website-menu-choice` in the
-`business-agent` repo (Website & SEO → *Which items go on the website*), not yet pushed or merged. This is what the Business Agent
+`business-agent` repo (the Menu page's **Website** tab, `/menu/website`), in pull request #286. This is what the Business Agent
 (the Cloudflare Worker at businesssagent.com; `worker/site.ts`, `shared/websiteFeed.ts` and
 `docs/WEBSITE.md` in the agent's repo) needs so the owner chooses, in the agent, which menu items
 appear on their website and how long customers' devices keep the menu photos.
@@ -13,9 +13,10 @@ website everything on it. So anything added in Square — a deal, a bag of beans
 the website within minutes. The owner wants a step in between, kept in the agent with everything
 else, not on the website.
 
-## In the agent's UI: Website & SEO → Menu
+## In the agent's UI: Menu → Website
 
-A **Menu** tab on the Website & SEO page, next to "The menu on your website" switch.
+A **Website** tab on the Menu page, next to Items and Design (`/menu/website`, admins). Website & SEO's
+"The menu on your website" card links to it.
 
 - Every item on the agent's Menu page (the sections it already sends; not the extras / modifier
   lists), as a tile: Square photo, name, price, section. A tick on each: **on the website**.

@@ -115,7 +115,12 @@ export function SegmentedChoice<T extends string>({
               cursor: 'pointer',
               color: selected ? brand.ink : brand.ink70,
               transition: `color ${motion.fast} ${motion.easeStandard}`,
-              '& svg': { fontSize: size === 'sm' ? '1rem' : '1.125rem' },
+              '& svg': {
+                fontSize: size === 'sm' ? '1rem' : '1.125rem',
+                // The small switch (Drinks · Food · Coffee Bags) drops its
+                // icons on a phone so all three labels fit whole.
+                ...(size === 'sm' && { display: { xs: 'none', sm: 'inline-block' } }),
+              },
             }}
           >
             {option.icon}

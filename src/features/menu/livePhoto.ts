@@ -64,6 +64,16 @@ export function isMenuPhotoHost(url: URL): boolean {
   );
 }
 
+/**
+ * Whether a resolved photo is one of Square's (served through
+ * /api/menu/photo) rather than one of the site's own cut-outs. Square's are
+ * whole photographs, so a thumbnail fills its tile with them instead of
+ * shrinking them inside it.
+ */
+export function isLivePhoto(src: string | null): boolean {
+  return src !== null && src.startsWith('/api/menu/photo');
+}
+
 /** The photo to show for a drink as configured: Square's, else the site's own. */
 export function photoFor(
   drink: Drink,
