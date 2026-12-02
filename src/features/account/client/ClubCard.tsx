@@ -26,8 +26,8 @@ export const groupedCode = (code: string) => (code.length > 4 ? `${code.slice(0,
 
 /**
  * The coffee club, from the Business Agent (`/api/account/club`). A member gets
- * their pass to hold up at the counter: their name, this week's coffee and their
- * member code as a barcode. Someone who isn't a member gets how to join, while
+ * their pass to hold up at the counter: their name, this week's coffee, and their
+ * email above their member code as a barcode, for the team to check. Someone who isn't a member gets how to join, while
  * the café is taking members. No club, or the agent unreachable: nothing.
  *
  * Back from the checkout (`?club=joined`) they're welcomed, and the club is
@@ -35,7 +35,7 @@ export const groupedCode = (code: string) => (code.length > 4 ? `${code.slice(0,
  * pays twice while Square and the agent catch up. If Square couldn't take the
  * payment, that's said instead, with the way to try again.
  */
-export function ClubCard({ name }: { name: string | null }) {
+export function ClubCard({ name, email }: { name: string | null; email: string | null }) {
   const [club, setClub] = useState<AccountClub | null>(null);
   const [joined] = useState(
     () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('club') === 'joined',
@@ -78,13 +78,13 @@ export function ClubCard({ name }: { name: string | null }) {
     };
   }, [joined]);
 
-  if (!joined) return club ? <ClubPass club={club} name={name} /> : null;
+  if (!joined) return club ? <ClubPass club={club} name={name} email={email} /> : null;
   // Back from the checkout, the card declined: no welcome, the way to try again.
-  if (club?.payment_failed && !club.pass) return <ClubPass club={club} name={name} />;
+  if (club?.payment_failed && !club.pass) return <ClubPass club={club} name={name} email={email} />;
   return (
     <Stack spacing={3}>
       <Welcome waiting={club?.pass ? null : slow ? 'slow' : 'settingUp'} />
-      {club?.pass && <ClubPass club={club} name={name} />}
+      {club?.pass && <ClubPass club={club} name={name} email={email} />}
     </Stack>
   );
 }
@@ -117,7 +117,7 @@ function Welcome({ waiting }: { waiting: 'settingUp' | 'slow' | null }) {
  * The card itself, for a club already read: the member's pass, the way to pay a payment that didn't go through,
  * or how to join; nothing when none applies. A payment owed never shows the barcode.
  */
-export function ClubPass({ club, name }: { club: AccountClub; name: string | null }) {
+export function ClubPass({ club, name, email = null }: { club: AccountClub; name: string | null; email?: string | null }) {
   const { t, lang } = useLanguage();
   const labels = t.account;
   const pass = club.pass;
@@ -177,14 +177,19 @@ export function ClubPass({ club, name }: { club: AccountClub; name: string | nul
 
           {pass.standing === 'payment_failed' && <PayAgain url={owed?.pay_url ?? null} label={labels.clubPayNow} testId="club-pay-now" />}
 
-          {pass.standing !== 'payment_failed' && pass.card_code && code128Encodable(pass.card_code) && (
+          {pass.standing !== 'payment_failed' && pass.card_code && code128Encodable(pass.card_code) ? (
             <Box sx={{ mt: 3, p: 2, backgroundColor: brand.white, border: `1px solid ${brand.ink06}`, borderRadius: `${radius.lg}px`, textAlign: 'center' }}>
+              {/* Their email, right above the barcode: what the team checks against the till. */}
+              {email && <PassEmail email={email} sx={{ mb: 1.5 }} />}
               <Barcode value={pass.card_code} label={labels.clubBarcode.replace('{code}', groupedCode(pass.card_code))} />
               <Typography sx={{ fontSize: '0.75rem', color: brand.ink45, mt: 1 }}>{labels.clubCode}</Typography>
               <Typography sx={{ fontFamily: 'monospace', fontSize: '1.25rem', letterSpacing: '0.12em', fontWeight: 600 }}>
                 {groupedCode(pass.card_code)}
               </Typography>
             </Box>
+          ) : (
+            // No barcode yet: the email still goes on the pass.
+            pass.standing !== 'payment_failed' && email && <PassEmail email={email} sx={{ mt: 2 }} />
           )}
 
           {pass.standing !== 'payment_failed' && (
@@ -212,6 +217,18 @@ export function ClubPass({ club, name }: { club: AccountClub; name: string | nul
         </>
       )}
     </Box>
+  );
+}
+
+/** The member's email on their pass, large and never cut off, however long the address. */
+function PassEmail({ email, sx }: { email: string; sx?: object }) {
+  return (
+    <Typography
+      data-testid="club-pass-email"
+      sx={{ fontSize: { xs: '1.0625rem', md: '1.1875rem' }, fontWeight: 600, overflowWrap: 'anywhere', lineHeight: 1.3, ...sx }}
+    >
+      {email}
+    </Typography>
   );
 }
 

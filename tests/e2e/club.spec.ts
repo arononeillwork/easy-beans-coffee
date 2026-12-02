@@ -261,6 +261,20 @@ test.describe('the account page', () => {
     expect(reads.count).toBe(done);
   });
 
+  test('the pass shows their email right above the barcode, for the team to check', async ({ page }) => {
+    await signedIn(page, [member]);
+    await open(page, '/en/account');
+
+    const email = page.getByTestId('club-pass-email');
+    const barcode = page.getByRole('img', { name: /Barcode for member code/ });
+    await expect(email).toHaveText(profile.emailAddress);
+    await expect(barcode).toBeVisible();
+    const [above, bars] = [await email.boundingBox(), await barcode.boundingBox()];
+    expect(above!.y + above!.height).toBeLessThanOrEqual(bars!.y);
+    // Nothing in between: the email sits straight on top of the bars.
+    expect(bars!.y - (above!.y + above!.height)).toBeLessThan(24);
+  });
+
   const PAY = 'https://app.squareup.com/pay-invoice/e2e';
   /** Signed up, the card declined: not a member, so no pass, and the agent no longer offers to join. */
   const declined = { ...offer, join_url: null, pass: null, payment_failed: { first_month: true, pay_url: PAY } };
