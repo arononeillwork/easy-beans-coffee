@@ -311,6 +311,17 @@ export const en = {
     clubDaily: 'A coffee a day{hours}',
     clubDailyReady: 'Today’s coffee is ready{hours}.',
     clubDailyHad: 'Today’s coffee: had. The next one’s yours tomorrow.',
+    /** So many a day: what it gives, and what's left today. */
+    clubDailyMany: '{n} coffees a day{hours}',
+    clubDailyLeft: '{left} of {n} coffees left today{hours}.',
+    clubDailyHadAll: 'All {n} coffees had today. More tomorrow.',
+    /** So many a month (the calendar month): what it gives, and what's left this month. */
+    clubMonthly: 'A coffee a month{hours}',
+    clubMonthlyMany: '{n} coffees a month{hours}',
+    clubMonthlyReady: 'This month’s coffee is ready{hours}.',
+    clubMonthlyLeft: '{left} of {n} coffees left this month{hours}.',
+    clubMonthlyHad: 'This month’s coffee: had. The next one’s yours on the 1st.',
+    clubMonthlyHadAll: 'All {n} coffees had this month. More on the 1st.',
     /** Unlimited coffees: "{hours}" is " (9:00–11:00)", or nothing. */
     clubUnlimited: 'Unlimited coffees{hours}',
     clubUnlimitedReady: 'Your free coffee is ready{hours}, one per order.',
@@ -346,6 +357,10 @@ export const en = {
     offerMany: '{n} coffees a week for {price} a month',
     /** One a day ("{hours}": " (9:00–11:00)", or nothing). */
     offerDaily: '1 coffee a day{hours} for {price} a month',
+    offerDailyMany: '{n} coffees a day{hours} for {price} a month',
+    /** So many a month: the calendar month. */
+    offerMonthly: '1 coffee a month{hours} for {price} a month',
+    offerMonthlyMany: '{n} coffees a month{hours} for {price} a month',
     /** As many as they like at the times ("{hours}": " (9:00–11:00)"), one per order. */
     offerUnlimited: 'Unlimited coffees{hours} for {price} a month',
     lead: 'Join once, then come in and enjoy. We’ll take care of the rest.',
@@ -362,6 +377,12 @@ export const en = {
     /** The eyebrow and the search description, for a club of one a day. */
     eyebrowDaily: 'Your daily coffee',
     metaDescriptionDaily: 'A coffee on us every day, for one monthly price. Join the Easy Beans coffee club.',
+    /** So many a day, or a month: the last step's line, the eyebrow and the search description. */
+    freeDailyMany: 'Your coffee’s free, {n} times a day, every day.',
+    freeMonthly: 'Your coffee’s free, once a month.',
+    freeMonthlyMany: 'Your coffee’s free, {n} times a month.',
+    eyebrowMonthly: 'Your monthly coffee',
+    metaDescriptionMonthly: 'Coffee on us every month, for one monthly price. Join the Easy Beans coffee club.',
     cap: 'Up to {amount} a drink. Fancy something dearer? Just pay the difference.',
     cancel: 'Cancel any time.',
     join: 'Join the club',

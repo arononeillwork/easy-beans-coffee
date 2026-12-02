@@ -68,6 +68,9 @@ export interface AccountClub {
   /** A month, in `currency`. */
   price: number;
   currency: string;
+  /** So many free coffees each `period`: a day, a week or a month (both missing from an older agent: see clubAllowance). */
+  coffees?: number;
+  period?: 'day' | 'week' | 'month';
   coffees_per_week: number;
   /** As many coffees as they like at `hours`, one per order, rather than `coffees_per_week` (missing from an older agent). */
   unlimited?: boolean;
@@ -84,7 +87,9 @@ export interface AccountClub {
   pass: {
     standing: 'active' | 'ending' | 'pending' | 'paused' | 'payment_failed';
     used_this_week: number;
-    /** 0 unless the membership is active and paid. */
+    /** What they've had this period (missing from an older agent). */
+    used_in_period?: number;
+    /** Left this period (today's, this week's or this month's, despite the name); 0 unless the membership is active and paid. */
     left_this_week: number;
     /** This week's Monday (`YYYY-MM-DD`): a new week's coffees start then. */
     week_start: string;
