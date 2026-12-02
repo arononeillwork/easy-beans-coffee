@@ -1,6 +1,6 @@
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { clubHoursText, clubMoney, clubOfferLine, parseAgentClub, parseClubHours } from '@/features/club/agentClub';
+import { clubAllowance, clubHoursText, clubMoney, clubOfferLine, parseAgentClub, parseClubHours } from '@/features/club/agentClub';
 import { joinClub } from '@/server/businessAgent/accounts';
 import { getAgentClub } from '@/server/businessAgent/clubFeed';
 import { en } from '@/i18n/content/en';
@@ -122,7 +122,8 @@ const feed = {
 
 test('the club feed is checked: half an offer is no offer, and joining is shut unless said open', () => {
   assert.deepEqual(parseAgentClub(feed)?.club, {
-    name: 'Coffee club', price: 10, currency: 'EUR', coffees_per_week: 1, unlimited: false, daily: false, hours: null, max_value: 5, taking_members: true,
+    name: 'Coffee club', price: 10, currency: 'EUR', coffees: 1, period: 'week', coffees_per_week: 1, unlimited: false, daily: false, hours: null, max_value: 5,
+    taking_members: true,
   });
   assert.equal(parseAgentClub({ ...feed, club: { ...feed.club, taking_members: undefined } })?.club.taking_members, false);
   assert.equal(parseAgentClub({ ...feed, club: { ...feed.club, max_value: null } })?.club.max_value, null);
@@ -142,7 +143,7 @@ test('the club feed is checked: half an offer is no offer, and joining is shut u
 test('the offer in words, in both languages', () => {
   const { club } = parseAgentClub(feed)!;
   assert.equal(clubOfferLine(club, en.club, 'en'), '1 coffee a week for €10 a month');
-  assert.equal(clubOfferLine({ ...club, coffees_per_week: 3 }, en.club, 'en'), '3 coffees a week for €10 a month');
+  assert.equal(clubOfferLine({ ...club, coffees: 3 }, en.club, 'en'), '3 coffees a week for €10 a month');
   // Intl puts a no-break space before the euro sign in Spanish.
   assert.equal(clubOfferLine(club, es.club, 'es').replace(/ /g, ' '), '1 café a la semana por 10 € al mes');
   assert.equal(clubMoney(4.5, 'EUR', 'en'), '€4.50');
@@ -165,15 +166,36 @@ test('the feed keeps the last club while the agent is down, and drops it when th
 });
 
 test('one coffee a day: read from the feed and said in words, in both languages, never with unlimited', () => {
-  const club = parseAgentClub({ ...feed, club: { ...feed.club, daily: true, coffees_per_week: 7 } })!.club;
-  assert.equal(club.daily, true);
+  const club = parseAgentClub({ ...feed, club: { ...feed.club, coffees: 1, period: 'day', daily: true, coffees_per_week: 7 } })!.club;
+  assert.deepEqual([club.coffees, club.period, club.daily, club.coffees_per_week], [1, 'day', true, 7]);
   assert.equal(clubOfferLine(club, en.club, 'en'), '1 coffee a day for €10 a month');
   assert.equal(clubOfferLine(club, es.club, 'es').replace(/\u00a0/g, ' '), '1 café al día por 10 € al mes');
   const mornings = { ...club, hours: { from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5] } };
   assert.equal(clubOfferLine(mornings, en.club, 'en'), '1 coffee a day (9:00–11:00, Mon–Fri) for €10 a month');
-  // An older agent (no daily) is a club of so many a week; unlimited wins if both ever came.
-  assert.equal(parseAgentClub(feed)!.club.daily, false);
+  // An agent from before coffees and period: one a day (daily), or so many a week; unlimited wins if both ever came.
+  const before = parseAgentClub({ ...feed, club: { ...feed.club, daily: true, coffees_per_week: 7 } })!.club;
+  assert.deepEqual([before.coffees, before.period, before.daily], [1, 'day', true]);
+  assert.deepEqual([parseAgentClub(feed)!.club.coffees, parseAgentClub(feed)!.club.period, parseAgentClub(feed)!.club.daily], [1, 'week', false]);
   assert.equal(parseAgentClub({ ...feed, club: { ...feed.club, daily: true, unlimited: true } })!.club.daily, false);
+});
+
+test('so many a day, a week or a month: read from the feed and said in words, in both languages', () => {
+  const read = (more: object) => parseAgentClub({ ...feed, club: { ...feed.club, ...more } })!.club;
+  const twoADay = read({ coffees: 2, period: 'day', coffees_per_week: 14 });
+  assert.deepEqual([twoADay.coffees, twoADay.period, twoADay.daily], [2, 'day', false]);
+  assert.equal(clubOfferLine(twoADay, en.club, 'en'), '2 coffees a day for €10 a month');
+  assert.equal(clubOfferLine(twoADay, es.club, 'es').replace(/\u00a0/g, ' '), '2 cafés al día por 10 € al mes');
+  const fourAMonth = read({ coffees: 4, period: 'month', coffees_per_week: 1 });
+  assert.equal(clubOfferLine(fourAMonth, en.club, 'en'), '4 coffees a month for €10 a month');
+  assert.equal(clubOfferLine({ ...fourAMonth, hours: { from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5, 6, 7] } }, es.club, 'es').replace(/\u00a0/g, ' '),
+    '4 cafés al mes (9:00–11:00) por 10 € al mes');
+  assert.equal(clubOfferLine(read({ coffees: 1, period: 'month' }), en.club, 'en'), '1 coffee a month for €10 a month');
+  assert.equal(clubOfferLine(read({ coffees: 3, period: 'week', coffees_per_week: 3 }), en.club, 'en'), '3 coffees a week for €10 a month');
+  // A period that isn't one, or no coffees: the old fields, or no offer.
+  assert.deepEqual([read({ coffees: 2, period: 'fortnight' }).coffees, read({ coffees: 2, period: 'fortnight' }).period], [1, 'week']);
+  assert.equal(parseAgentClub({ ...feed, club: { ...feed.club, coffees: 0, period: 'day', coffees_per_week: undefined } }), null);
+  assert.deepEqual(clubAllowance({ coffees: 4, period: 'month' }), { coffees: 4, period: 'month' });
+  assert.equal(clubAllowance({}), null);
 });
 
 test('unlimited coffees at set times: read from the feed and said in words, in both languages', () => {
