@@ -116,7 +116,7 @@ function instagram() {
   return { data: FIXTURE.posts.map(media) };
 }
 
-/** What the stand-in's club is doing, set by club.spec.ts: 'open', 'closed' (no new members) or 'none' (404). */
+/** What the stand-in's club is doing, set by club.spec.ts: 'open', 'closed' (no new members), 'unlimited', 'daily' or 'none' (404). */
 let clubMode = 'open';
 
 /** The Business Agent's coffee club (GET /api/site/1/club), as docs/WEBSITE.md in business-agent has it. */
@@ -125,9 +125,11 @@ function agentClub() {
     version: 1,
     business: { id: 1, name: 'Easy Beans Coffee' },
     club: {
-      ...FIXTURE.club, taking_members: clubMode === 'open' || clubMode === 'unlimited', signup_url: null,
+      ...FIXTURE.club, taking_members: clubMode === 'open' || clubMode === 'unlimited' || clubMode === 'daily', signup_url: null,
       // Unlimited coffees in the mornings (the agent's "unlimited", with its set times).
       ...(clubMode === 'unlimited' ? { unlimited: true, hours: { from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5, 6, 7] } } : {}),
+      // One coffee a day (the agent's "daily": 7 a week, the most it comes to).
+      ...(clubMode === 'daily' ? { daily: true, coffees_per_week: 7 } : {}),
     },
     generated_at: new Date().toISOString(),
   };

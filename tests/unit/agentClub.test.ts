@@ -122,7 +122,7 @@ const feed = {
 
 test('the club feed is checked: half an offer is no offer, and joining is shut unless said open', () => {
   assert.deepEqual(parseAgentClub(feed)?.club, {
-    name: 'Coffee club', price: 10, currency: 'EUR', coffees_per_week: 1, unlimited: false, hours: null, max_value: 5, taking_members: true,
+    name: 'Coffee club', price: 10, currency: 'EUR', coffees_per_week: 1, unlimited: false, daily: false, hours: null, max_value: 5, taking_members: true,
   });
   assert.equal(parseAgentClub({ ...feed, club: { ...feed.club, taking_members: undefined } })?.club.taking_members, false);
   assert.equal(parseAgentClub({ ...feed, club: { ...feed.club, max_value: null } })?.club.max_value, null);
@@ -162,6 +162,18 @@ test('the feed keeps the last club while the agent is down, and drops it when th
   // And it stays gone while the agent is then down.
   answers = [down];
   assert.equal(await getAgentClub(), null);
+});
+
+test('one coffee a day: read from the feed and said in words, in both languages, never with unlimited', () => {
+  const club = parseAgentClub({ ...feed, club: { ...feed.club, daily: true, coffees_per_week: 7 } })!.club;
+  assert.equal(club.daily, true);
+  assert.equal(clubOfferLine(club, en.club, 'en'), '1 coffee a day for €10 a month');
+  assert.equal(clubOfferLine(club, es.club, 'es').replace(/\u00a0/g, ' '), '1 café al día por 10 € al mes');
+  const mornings = { ...club, hours: { from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5] } };
+  assert.equal(clubOfferLine(mornings, en.club, 'en'), '1 coffee a day (9:00–11:00, Mon–Fri) for €10 a month');
+  // An older agent (no daily) is a club of so many a week; unlimited wins if both ever came.
+  assert.equal(parseAgentClub(feed)!.club.daily, false);
+  assert.equal(parseAgentClub({ ...feed, club: { ...feed.club, daily: true, unlimited: true } })!.club.daily, false);
 });
 
 test('unlimited coffees at set times: read from the feed and said in words, in both languages', () => {

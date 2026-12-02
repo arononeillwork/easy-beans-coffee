@@ -307,6 +307,10 @@ export const en = {
     clubBarcode: 'Barcode for member code {code}',
     clubOne: 'A coffee a week',
     clubMany: '{n} coffees a week',
+    /** One a day: what it gives, and today's coffee on the pass ("{hours}": " (9:00–11:00)", or nothing). */
+    clubDaily: 'A coffee a day{hours}',
+    clubDailyReady: 'Today’s coffee is ready{hours}.',
+    clubDailyHad: 'Today’s coffee: had. The next one’s yours tomorrow.',
     /** Unlimited coffees: "{hours}" is " (9:00–11:00)", or nothing. */
     clubUnlimited: 'Unlimited coffees{hours}',
     clubUnlimitedReady: 'Your free coffee is ready{hours}, one per order.',
@@ -340,6 +344,8 @@ export const en = {
     metaDescription: 'A coffee on us every week, for one monthly price. Join the Easy Beans coffee club.',
     offerOne: '1 coffee a week for {price} a month',
     offerMany: '{n} coffees a week for {price} a month',
+    /** One a day ("{hours}": " (9:00–11:00)", or nothing). */
+    offerDaily: '1 coffee a day{hours} for {price} a month',
     /** As many as they like at the times ("{hours}": " (9:00–11:00)"), one per order. */
     offerUnlimited: 'Unlimited coffees{hours} for {price} a month',
     lead: 'Join once, then come in and enjoy. We’ll take care of the rest.',
@@ -352,6 +358,10 @@ export const en = {
     /** Replaces the last step's line when the club is worth more than one a week. */
     freeMany: 'Your coffee’s free, {n} times a week.',
     freeUnlimited: 'Your coffee’s free whenever you come in at those times, one per order.',
+    freeDaily: 'Your coffee’s free, once a day, every day.',
+    /** The eyebrow and the search description, for a club of one a day. */
+    eyebrowDaily: 'Your daily coffee',
+    metaDescriptionDaily: 'A coffee on us every day, for one monthly price. Join the Easy Beans coffee club.',
     cap: 'Up to {amount} a drink. Fancy something dearer? Just pay the difference.',
     cancel: 'Cancel any time.',
     join: 'Join the club',

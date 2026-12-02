@@ -1,6 +1,6 @@
 /**
  * The café's coffee club as the Business Agent sells it: what it costs a month
- * (Square charges it) and what it gives each week (the agent counts them). The
+ * (Square charges it) and what it gives each week, or each day (the agent counts them). The
  * site reads it for the public club page and the header's "Join the club".
  *
  * The feed's contract lives in the business-agent repo, docs/WEBSITE.md → "The
@@ -23,6 +23,8 @@ export interface ClubOffer {
   coffees_per_week: number;
   /** As many coffees as they like at `hours`, one per order, rather than `coffees_per_week`. */
   unlimited: boolean;
+  /** One coffee a day rather than so many a week (`coffees_per_week` is 7 then); never with `unlimited`. */
+  daily: boolean;
   /** The free coffee only at these times; null: whenever the café is open. */
   hours: ClubHours | null;
   /** The most a free coffee is worth (a dearer drink costs the difference); null when not said. */
@@ -91,6 +93,7 @@ export function parseAgentClub(raw: unknown): AgentClub | null {
       currency,
       coffees_per_week: coffees,
       unlimited: club.unlimited === true,
+      daily: club.daily === true && club.unlimited !== true,
       hours: parseClubHours(club.hours),
       max_value: amount(club.max_value),
       taking_members: club.taking_members === true,
@@ -109,13 +112,22 @@ export function clubMoney(value: number, currency: string, lang: 'en' | 'es'): s
   }).format(value);
 }
 
-/** "1 coffee a week for €10 a month", or "Unlimited coffees (9:00–11:00) for €10 a month", from the dictionary's forms of it. */
+/**
+ * "1 coffee a week for €10 a month", "1 coffee a day for €25 a month", or "Unlimited coffees (9:00–11:00) for €10 a
+ * month", from the dictionary's forms of it.
+ */
 export function clubOfferLine(
   club: ClubOffer,
-  copy: { offerOne: string; offerMany: string; offerUnlimited: string },
+  copy: { offerOne: string; offerMany: string; offerDaily: string; offerUnlimited: string },
   lang: 'en' | 'es',
 ): string {
-  const line = club.unlimited ? copy.offerUnlimited : club.coffees_per_week === 1 ? copy.offerOne : copy.offerMany;
+  const line = club.unlimited
+    ? copy.offerUnlimited
+    : club.daily
+      ? copy.offerDaily
+      : club.coffees_per_week === 1
+        ? copy.offerOne
+        : copy.offerMany;
   return line
     .replace('{n}', String(club.coffees_per_week))
     .replace('{hours}', club.hours ? ` (${clubHoursText(club.hours, lang)})` : '')
