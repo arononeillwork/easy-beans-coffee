@@ -14,21 +14,28 @@ import { brand, radius } from '@/theme/brand';
 import { BoardRail } from './BoardRail';
 
 /**
- * A short run of the menu, as a board: each drink's photo, its name and
+ * A short run of the menu, as a board: each item's photo, its name and
  * today's price. Photo and price come from Square in the same snapshot (see
  * features/menu/livePhoto); `photo` is the site's own shot, shown only while
- * Square has none for that drink. Nothing else — the menu page has the
+ * Square has none for that item. Nothing else — the menu page has the
  * descriptions.
+ *
+ * Order is the café's showpieces first — the açaí bowl leads, at double width
+ * from tablet up, then the signature drinks — and the classics every café has
+ * last. An item the Business Agent stops listing drops out and the next one
+ * moves up, so the lead tile is always the first one still on sale.
  */
 const FEATURED: Array<{ id: string; photo: string }> = [
-  { id: 'ube-latte', photo: 'ube-latte/iced-takeaway' },
-  { id: 'cappuccino', photo: 'cappuccino/hot-takeaway' },
-  { id: 'matcha-latte', photo: 'matcha-latte/iced-takeaway' },
-  { id: 'pink-chai-latte', photo: 'pink-chai-latte/iced-takeaway' },
-  { id: 'latte', photo: 'latte/iced-takeaway' },
-  { id: 'berry-blast', photo: 'berry-blast/iced-takeaway' },
   { id: 'acai-bowl', photo: 'acai-bowl/na-sit-in' },
+  { id: 'ube-latte', photo: 'ube-latte/iced-takeaway' },
+  { id: 'pink-chai-latte', photo: 'pink-chai-latte/iced-takeaway' },
+  { id: 'strawberry-matcha', photo: 'strawberry-matcha/iced-takeaway' },
+  { id: 'berry-blast', photo: 'berry-blast/iced-takeaway' },
+  { id: 'strawberry-ube', photo: 'strawberry-ube/iced-takeaway' },
+  { id: 'matcha-latte', photo: 'matcha-latte/iced-takeaway' },
+  { id: 'mango-matcha', photo: 'mango-matcha/iced-takeaway' },
   { id: 'cold-brew', photo: 'cold-brew/iced-takeaway' },
+  { id: 'cappuccino', photo: 'cappuccino/hot-takeaway' },
 ];
 
 function fromPrice(book: PriceBook, squareName: string): number | null {
@@ -41,6 +48,7 @@ export function MenuBoard({ t, lang, prices }: { t: SiteContent; lang: Lang; pri
   const euros = new Intl.NumberFormat(lang === 'es' ? 'es-ES' : 'en-IE', { style: 'currency', currency: prices.currency || 'EUR' });
   // Only what the Business Agent still lists: a drink taken off the menu there leaves this run too.
   const listed = new Map(boardDrinks(prices).map((drink) => [drink.id, drink]));
+  let shown = 0;
   const tiles = FEATURED.flatMap(({ id, photo }) => {
     const drink = listed.get(id);
     if (!drink) return [];
@@ -49,7 +57,8 @@ export function MenuBoard({ t, lang, prices }: { t: SiteContent; lang: Lang; pri
     const variants = new Set(item?.variations.map((v) => v.cents));
     // Square's photo comes already sized, with the device-cache time chosen in the Business Agent.
     const live = livePhoto(item);
-    const src = live ? optimized(live, 640) : `/media/drinks/${photo}.webp`;
+    // The lead tile is twice as wide, so it asks Square for a larger image.
+    const src = live ? optimized(live, shown++ === 0 ? 1200 : 640) : `/media/drinks/${photo}.webp`;
     return [{ id, src, remote: Boolean(live), name: drink.name[lang], cents, many: variants.size > 1 }];
   });
 
@@ -71,48 +80,63 @@ export function MenuBoard({ t, lang, prices }: { t: SiteContent; lang: Lang; pri
       </Container>
 
       <BoardRail prevLabel={t.board.prev} nextLabel={t.board.next}>
-        {tiles.map((tile) => (
-          <Box component="li" key={tile.id} sx={{ scrollSnapAlign: 'start' }}>
-            <Box
-              component={Link}
-              href={localePath(lang, '/order')}
-              data-testid="board-drink"
-              sx={{ display: 'block', color: 'inherit', textDecoration: 'none', '&:hover .board-photo': { transform: 'scale(1.03)' } }}
-            >
+        {tiles.map((tile, index) => {
+          // The lead tile spans two columns from tablet up. Its photo has no
+          // ratio of its own: it fills the row height the 3:4 tiles set, so
+          // every photo's bottom edge lines up.
+          const lead = index === 0;
+          return (
+            <Box component="li" key={tile.id} sx={{ scrollSnapAlign: 'start', gridColumn: lead ? { sm: 'span 2' } : undefined }}>
               <Box
+                component={Link}
+                href={localePath(lang, '/order')}
+                data-testid="board-drink"
                 sx={{
-                  position: 'relative',
-                  aspectRatio: '3 / 4',
-                  borderRadius: `${radius.lg}px`,
-                  overflow: 'hidden',
-                  // Plain white: the photo as shot, no tint behind it.
-                  backgroundColor: brand.white,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  height: '100%',
+                  color: 'inherit',
+                  textDecoration: 'none',
+                  '&:hover .board-photo': { transform: 'scale(1.03)' },
                 }}
               >
-                <Image
-                  className="board-photo"
-                  src={tile.src}
-                  unoptimized={tile.remote}
-                  alt=""
-                  fill
-                  sizes="(max-width: 600px) 64vw, (max-width: 900px) 38vw, 280px"
-                  style={{ objectFit: 'cover', mixBlendMode: 'multiply', transition: 'transform 400ms cubic-bezier(.16,1,.3,1)' }}
-                />
-              </Box>
-              <Stack direction="row" justifyContent="space-between" alignItems="baseline" spacing={1} sx={{ mt: 1.5 }}>
-                <Typography translate="no" sx={{ fontWeight: 500 }}>
-                  {tile.name}
-                </Typography>
-                {tile.cents !== null && (
-                  <Typography data-testid="board-price" sx={{ color: brand.ink70, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-                    {tile.many ? `${t.board.from} ` : ''}
-                    {euros.format(tile.cents / 100)}
+                <Box
+                  sx={{
+                    position: 'relative',
+                    aspectRatio: lead ? { xs: '3 / 4', sm: 'auto' } : '3 / 4',
+                    flex: lead ? { sm: 1 } : undefined,
+                    minHeight: 0,
+                    borderRadius: `${radius.lg}px`,
+                    overflow: 'hidden',
+                    // Plain white: the photo as shot, no tint behind it.
+                    backgroundColor: brand.white,
+                  }}
+                >
+                  <Image
+                    className="board-photo"
+                    src={tile.src}
+                    unoptimized={tile.remote}
+                    alt=""
+                    fill
+                    sizes={lead ? '(max-width: 600px) 64vw, (max-width: 900px) 78vw, 580px' : '(max-width: 600px) 64vw, (max-width: 900px) 38vw, 280px'}
+                    style={{ objectFit: 'cover', mixBlendMode: 'multiply', transition: 'transform 400ms cubic-bezier(.16,1,.3,1)' }}
+                  />
+                </Box>
+                <Stack direction="row" justifyContent="space-between" alignItems="baseline" spacing={1} sx={{ mt: 1.5 }}>
+                  <Typography translate="no" sx={{ fontWeight: 500 }}>
+                    {tile.name}
                   </Typography>
-                )}
-              </Stack>
+                  {tile.cents !== null && (
+                    <Typography data-testid="board-price" sx={{ color: brand.ink70, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                      {tile.many ? `${t.board.from} ` : ''}
+                      {euros.format(tile.cents / 100)}
+                    </Typography>
+                  )}
+                </Stack>
+              </Box>
             </Box>
-          </Box>
-        ))}
+          );
+        })}
       </BoardRail>
     </Box>
   );

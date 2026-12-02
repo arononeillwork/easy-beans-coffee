@@ -28,9 +28,17 @@ export interface CapturedLead {
   codeIssuedNow: boolean;
 }
 
+/**
+ * The modal promises 10% off the online shop "for 6 months from launch", so
+ * a code issued before the shop opens gets no expiry yet. When
+ * OFFER_REDEMPTION_ENABLED goes on, start the clock for those codes once:
+ *   update email_signups set offer_expires_at = now() + interval '183 days'
+ *   where offer_code is not null and offer_expires_at is null;
+ * Codes issued after launch run 6 months from their own signup.
+ */
 function offerExpiresAt(): string | null {
-  const { validDays } = getOfferConfig();
-  if (!validDays) return null;
+  const { validDays, redemptionEnabled } = getOfferConfig();
+  if (!validDays || !redemptionEnabled) return null;
   return new Date(Date.now() + validDays * 86_400_000).toISOString();
 }
 

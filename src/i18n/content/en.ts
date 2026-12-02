@@ -26,18 +26,9 @@ export const en = {
   },
   /** The launch bar above the header. Opens the same subscribe modal as the popup. */
   banner: {
-    text: 'Subscribe: 10% off your online orders.',
+    text: 'Subscribe: 10% off our online shop when it opens.',
     cta: 'Subscribe',
   },
-  ticker: [
-    'Dogs welcome',
-    'Sealed in front of you',
-    'Ceremonial matcha',
-    'Ube cooked here',
-    'Chai brewed spice by spice',
-    'Terrace on Calle Pizarro',
-    'Order ahead, skip the queue',
-  ],
   video: {
     headline: 'From first grind to last sip.',
     body: 'Counter, grinder and terrace. This is a day at Easy Beans.',
@@ -217,8 +208,8 @@ export const en = {
     placeholder: 'you@example.com',
   },
   popup: {
-    headline: '10% off your online orders',
-    body: 'For 6 months, when you subscribe.',
+    headline: '10% off our online shop',
+    body: 'For 6 months from launch, when you subscribe.',
     interestsLabel: 'I want to hear about',
     /** Pill labels — two words max so they sit on one line. Keys mirror `INTEREST_KEYS`. */
     interests: {
@@ -239,7 +230,7 @@ export const en = {
     invalidEmail: 'Enter a valid email.',
     invalidPhone: 'Enter a valid phone number, or leave it empty.',
     codeLabel: 'Your code',
-    codeNote: 'Emailed to you as well. Good for 10% off online orders for 6 months.',
+    codeNote: 'Emailed to you as well. 10% off the online shop for 6 months from launch.',
   },
   /** The /account page: Supabase Auth sign-in, then the customer's own details. */
   account: {

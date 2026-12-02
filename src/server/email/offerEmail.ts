@@ -12,9 +12,9 @@ type Lang = 'en' | 'es';
 const COPY = {
   en: {
     subject: 'Your 10% code — Easy Beans',
-    heading: '10% off our online shop for 6 months',
+    heading: '10% off our online shop',
     intro:
-      'Here is your code. It works on every online order for 6 months — keep this email, you will need it at checkout.',
+      'Here is your code. Our online shop is not open yet: when it opens, the code takes 10% off every order for 6 months. Keep this email, you will need it at checkout.',
     codeLabel: 'Your code',
     closing: 'We will only write about the things you said you wanted to hear about.',
     unsubscribe: 'Unsubscribe',
@@ -22,9 +22,9 @@ const COPY = {
   },
   es: {
     subject: 'Tu código del 10% — Easy Beans',
-    heading: '10% en nuestra tienda online durante 6 meses',
+    heading: '10% en nuestra tienda online',
     intro:
-      'Aquí tienes tu código. Vale para todos tus pedidos online durante 6 meses — guarda este email, lo necesitarás al pagar.',
+      'Aquí tienes tu código. Nuestra tienda online aún no ha abierto: cuando abra, el código te da un 10% en todos tus pedidos durante 6 meses. Guarda este email, lo necesitarás al pagar.',
     codeLabel: 'Tu código',
     closing: 'Solo te escribiremos sobre lo que dijiste que querías recibir.',
     unsubscribe: 'Darse de baja',

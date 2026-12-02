@@ -22,18 +22,9 @@ export const es: SiteContent = {
     account: 'Mi cuenta',
   },
   banner: {
-    text: 'Suscríbete: 10% en tus pedidos online.',
+    text: 'Suscríbete: 10% en nuestra tienda online cuando abra.',
     cta: 'Suscribirme',
   },
-  ticker: [
-    'Perros bienvenidos',
-    'Sellado delante de ti',
-    'Matcha ceremonial',
-    'Ube cocinado aquí',
-    'Chai infusionado, especia a especia',
-    'Terraza en Calle Pizarro',
-    'Pide antes, recoge sin cola',
-  ],
   video: {
     headline: 'Del primer molido al último sorbo.',
     body: 'Barra, molinillo y terraza. Así es un día en Easy Beans.',
@@ -207,8 +198,8 @@ export const es: SiteContent = {
     placeholder: 'tu@ejemplo.com',
   },
   popup: {
-    headline: '10% en tus pedidos online',
-    body: 'Durante 6 meses, al suscribirte.',
+    headline: '10% en nuestra tienda online',
+    body: 'Durante 6 meses desde la apertura, al suscribirte.',
     interestsLabel: 'Quiero saber de',
     interests: {
       coffee: 'Trucos de café',
@@ -228,7 +219,7 @@ export const es: SiteContent = {
     invalidEmail: 'Introduce un email válido.',
     invalidPhone: 'Introduce un teléfono válido, o déjalo vacío.',
     codeLabel: 'Tu código',
-    codeNote: 'También te lo enviamos por email. Vale un 10% en pedidos online durante 6 meses.',
+    codeNote: 'También te lo enviamos por email. 10% en la tienda online durante 6 meses desde la apertura.',
   },
   account: {
     title: 'Cuenta',
