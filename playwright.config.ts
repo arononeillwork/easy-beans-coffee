@@ -91,6 +91,9 @@ export default defineConfig({
       BUSINESS_AGENT_JOBS_URL: 'https://businesssagent.com/api/site/1/jobs',
       // Only the café TV's poster mode still reads Instagram itself (the stand-in too).
       INSTAGRAM_ACCESS_TOKEN: 'e2e-token',
+      // A job application sent here goes nowhere: not to the real agent, not to the café's inbox.
+      BUSINESS_AGENT_SITE_URL: 'off',
+      SMTP_HOST: '',
     },
   },
   ],
