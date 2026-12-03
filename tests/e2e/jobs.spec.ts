@@ -26,6 +26,17 @@ test('the jobs page lists the agent’s openings and links to each', async ({ pa
   await expect(page.getByTestId('job-title')).toHaveText(JOB.title);
 });
 
+test('a job written in both languages shows the half the language toggle picks', async ({ page }) => {
+  await open(page, `/es/jobs/${JOB.id}`);
+  await expect(page.getByTestId('job-description')).toContainText('Fines de semana y algunas mañanas.');
+  await expect(page.getByTestId('job-description')).not.toContainText('Weekends');
+  await page.getByRole('navigation', { name: 'Language' }).first().getByRole('link', { name: 'English' }).click();
+  await expect(page).toHaveURL(new RegExp(`/en/jobs/${JOB.id}$`));
+  await expect(page.getByTestId('job-description')).toContainText('Weekends and some weekday mornings.');
+  await expect(page.getByTestId('job-description')).not.toContainText('Fines de semana');
+  await expect(page.getByTestId('job-description')).not.toContainText('English');
+});
+
 test('a job offers every way to apply, each saying which job', async ({ page }) => {
   await open(page, `/es/jobs/${JOB.id}`);
   await expect(page.getByTestId('apply-route-form')).toBeVisible();
