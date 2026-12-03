@@ -1,50 +1,46 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
-import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded';
 import MailOutlineRoundedIcon from '@mui/icons-material/MailOutlineRounded';
 import InstagramIcon from '@mui/icons-material/Instagram';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import type { ReactNode } from 'react';
-import { brand, radius, shadow } from '@/theme/brand';
+import { brand } from '@/theme/brand';
 import type { ApplyRoutes } from './agentJobs';
-import { fill, type JobsCopy } from './copy';
+import type { JobsCopy } from './copy';
 
-function Route({ icon, title, body, cta, href, external, testId }: {
-  icon: ReactNode; title: string; body: string; cta: string; href: string; external?: boolean; testId: string;
-}) {
-  return (
-    <Box data-testid={testId} sx={{ bgcolor: brand.white, borderRadius: `${radius.lg}px`, boxShadow: shadow.hairline, p: 2.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <Box sx={{ width: 40, height: 40, borderRadius: '50%', bgcolor: brand.rosePinkTint, color: brand.rosePinkDeep, display: 'grid', placeItems: 'center' }}>{icon}</Box>
-      <Typography sx={{ fontWeight: 600 }}>{title}</Typography>
-      <Typography variant="body2" sx={{ color: brand.ink70, flexGrow: 1, overflowWrap: 'anywhere' }}>{body}</Typography>
-      <Button href={href} variant="outlined" size="small" sx={{ alignSelf: 'flex-start' }}
-        {...(external ? { target: '_blank', rel: 'noopener' } : {})}>{cta}</Button>
-    </Box>
-  );
-}
+interface Way { id: string; icon: ReactNode; label: string; href: string; external: boolean; title?: string }
 
 /**
- * Every way anyone can apply, side by side, quickest first: the form on this
- * page (their CV, or just their Instagram), an Instagram message, an email or
- * a WhatsApp message (each already saying which job), or a CV handed in at the
- * counter. A way the café's details don't have is left out.
+ * The other ways to apply, under the form: one row of buttons, quickest first.
+ * An Instagram or WhatsApp message (each already saying which job), an email,
+ * or a CV at the counter. A way the café's details don't have is left out.
  */
-export function HowToApply({ copy, routes, formAnchor = '#apply' }: { copy: JobsCopy; routes: ApplyRoutes; formAnchor?: string }) {
+export function HowToApply({ copy, routes }: { copy: JobsCopy; routes: ApplyRoutes }) {
   const r = copy.routes;
+  const ways: Way[] = [];
+  if (routes.instagram) ways.push({ id: 'instagram', icon: <InstagramIcon />, label: r.instagram, href: routes.instagram.href, external: true });
+  if (routes.whatsapp) ways.push({ id: 'whatsapp', icon: <WhatsAppIcon />, label: r.whatsapp, href: routes.whatsapp.href, external: true });
+  if (routes.email) ways.push({ id: 'email', icon: <MailOutlineRoundedIcon />, label: r.email, href: routes.email.href, external: false });
+  if (routes.inPerson) {
+    ways.push({
+      id: 'in-person', icon: <StorefrontOutlinedIcon />, label: r.inPerson, external: true, title: routes.inPerson.address,
+      href: routes.inPerson.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(routes.inPerson.address)}`,
+    });
+  }
+  if (!ways.length) return null;
   return (
-    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(auto-fit, minmax(150px, 1fr))' } }}>
-      <Route testId="apply-route-form" icon={<EditNoteRoundedIcon />} title={r.form.title} body={r.form.body} cta={r.form.cta} href={formAnchor} />
-      {routes.instagram && <Route testId="apply-route-instagram" icon={<InstagramIcon />} title={r.instagram.title}
-        body={fill(r.instagram.body, { handle: routes.instagram.handle })} cta={r.instagram.cta} href={routes.instagram.href} external />}
-      {routes.email && <Route testId="apply-route-email" icon={<MailOutlineRoundedIcon />} title={r.email.title}
-        body={fill(r.email.body, { email: routes.email.address })} cta={r.email.cta} href={routes.email.href} />}
-      {routes.whatsapp && <Route testId="apply-route-whatsapp" icon={<WhatsAppIcon />} title={r.whatsapp.title}
-        body={fill(r.whatsapp.body, { number: routes.whatsapp.number })} cta={r.whatsapp.cta} href={routes.whatsapp.href} external />}
-      {routes.inPerson && <Route testId="apply-route-in-person" icon={<StorefrontOutlinedIcon />} title={r.inPerson.title}
-        body={fill(r.inPerson.body, { address: routes.inPerson.address })} cta={r.inPerson.cta}
-        href={routes.inPerson.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(routes.inPerson.address)}`} external />}
+    <Box data-testid="apply-routes" sx={{ mt: 3, textAlign: 'center' }}>
+      <Typography variant="body2" sx={{ color: brand.ink70, mb: 1.5 }}>{copy.others}</Typography>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'center' }}>
+        {ways.map((w) => (
+          <Button key={w.id} data-testid={`apply-route-${w.id}`} href={w.href} variant="outlined" size="small" startIcon={w.icon}
+            title={w.title} {...(w.external ? { target: '_blank', rel: 'noopener' } : {})}>
+            {w.label}
+          </Button>
+        ))}
+      </Box>
     </Box>
   );
 }

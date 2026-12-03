@@ -4,10 +4,10 @@ import { FIXTURE } from './mockFeedsFixture.mjs';
 
 /**
  * Jobs: the openings come from the Business Agent's jobs feed (stood in by
- * tests/e2e/mockFeeds.mjs). Each lists every way to apply (the form,
- * Instagram, email, WhatsApp, the counter), the form (a CV first, or just an
- * Instagram) sends to /api/jobs/apply (answered here, in the browser), and
- * each job has a window poster with a code to scan.
+ * tests/e2e/mockFeeds.mjs). Each job goes straight to the form (a CV first,
+ * or just an Instagram), which sends to /api/jobs/apply (answered here, in the
+ * browser), with the other ways to apply under it (Instagram, WhatsApp, email,
+ * the counter); and each job has a window poster with a code to scan.
  */
 
 const JOB = FIXTURE.jobs[0];
@@ -37,16 +37,16 @@ test('a job written in both languages shows the half the language toggle picks',
   await expect(page.getByTestId('job-description')).not.toContainText('English');
 });
 
-test('a job offers every way to apply, each saying which job', async ({ page }) => {
+test('a job goes straight to applying, and offers every other way, each saying which job', async ({ page }) => {
   await open(page, `/es/jobs/${JOB.id}`);
-  await expect(page.getByTestId('apply-route-form')).toBeVisible();
-  const email = page.getByTestId('apply-route-email').getByRole('link');
-  await expect(email).toHaveAttribute('href', new RegExp(`^mailto:${FIXTURE.agent.email}\\?subject=Solicitud%3A%20E2E%20Barista`));
-  await expect(page.getByTestId('apply-route-instagram').getByRole('link')).toHaveAttribute('href', /^https:\/\/ig\.me\/m\/[a-z0-9._]+$/);
-  await expect(page.getByTestId('apply-route-whatsapp').getByRole('link')).toHaveAttribute('href', /^https:\/\/wa\.me\/34611000999\?text=/);
-  await expect(page.getByTestId('apply-route-in-person')).toContainText(FIXTURE.agent.address);
+  await expect(page.getByTestId('job-apply-now')).toHaveAttribute('href', '#apply');
+  await expect(page.getByTestId('job-apply-now')).toHaveText('Solicitar ahora');
+  await expect(page.getByTestId('apply-route-email')).toHaveAttribute('href', new RegExp(`^mailto:${FIXTURE.agent.email}\\?subject=Solicitud%3A%20E2E%20Barista`));
+  await expect(page.getByTestId('apply-route-instagram')).toHaveAttribute('href', /^https:\/\/ig\.me\/m\/[a-z0-9._]+$/);
+  await expect(page.getByTestId('apply-route-whatsapp')).toHaveAttribute('href', /^https:\/\/wa\.me\/34611000999\?text=/);
+  await expect(page.getByTestId('apply-route-in-person')).toHaveAttribute('title', FIXTURE.agent.address);
   const order = await page.locator('[data-testid^="apply-route-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
-  expect(order.slice(0, 3)).toEqual(['apply-route-form', 'apply-route-instagram', 'apply-route-email']);
+  expect(order).toEqual(['apply-route-instagram', 'apply-route-whatsapp', 'apply-route-email', 'apply-route-in-person']);
 });
 
 test('the form sends an application for the job, and says thank you', async ({ page }) => {
@@ -59,12 +59,16 @@ test('the form sends an application for the job, and says thank you', async ({ p
   const form = page.getByTestId('apply-form');
   await form.getByLabel('Your name').fill('Ana García');
   await form.getByLabel('Email').fill('ana@example.com');
+  // The optional fields are folded away until asked for.
+  await expect(form.getByLabel('When can you work?')).toBeHidden();
+  await form.getByTestId('apply-more').click();
   await form.getByLabel('When can you work?').fill('Weekends');
   await form.getByRole('checkbox').check();
   await form.getByRole('button', { name: 'Send my application' }).click();
   await expect(page.getByTestId('apply-done')).toContainText('Thank you');
   expect(sent).toContain(JOB.id);
   expect(sent).toContain('Ana García');
+  expect(sent).toContain('Weekends');
 });
 
 test('the form asks for a CV first, then an Instagram, and that alone is enough to apply', async ({ page }) => {

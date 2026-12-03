@@ -5,6 +5,7 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
+import Collapse from '@mui/material/Collapse';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import InputAdornment from '@mui/material/InputAdornment';
 import Link from '@mui/material/Link';
@@ -14,6 +15,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import AttachFileRoundedIcon from '@mui/icons-material/AttachFileRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import InstagramIcon from '@mui/icons-material/Instagram';
 import type { Lang } from '@/i18n/config';
 import { SITE_CV_MAX_BYTES, instagramHandle, instagramProfile } from '../agentJobs';
@@ -30,7 +32,8 @@ const FIELD_ERRORS = new Set<Problem>(['full_name', 'email', 'instagram', 'conta
  *
  * Their CV comes first, as what the café most wants; then their Instagram,
  * which is enough on its own (typed or pasted, with a link to check it's
- * them). Without it, a name and an email; everything else is optional.
+ * them). Without it, a name and an email. Everything else is optional, folded
+ * away under "Tell us more" so the form stays short.
  */
 export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
   lang: Lang;
@@ -44,6 +47,7 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
   const [job, setJob] = useState(jobId ?? jobs[0]?.id ?? '');
   const [file, setFile] = useState<File | null>(null);
   const [instagram, setInstagram] = useState('');
+  const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [done, setDone] = useState<null | { again: boolean }>(null);
@@ -74,7 +78,9 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
         setDone({ again: !!json.again });
         return;
       }
-      setProblem((json.error && json.error in copy.errors ? json.error : 'generic') as Problem);
+      const p = (json.error && json.error in copy.errors ? json.error : 'generic') as Problem;
+      if (p === 'phone') setMore(true);
+      setProblem(p);
     } catch {
       setProblem('unavailable');
     } finally {
@@ -105,11 +111,8 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
             <MenuItem value="">{copy.jobGeneral}</MenuItem>
           </TextField>
         )}
-        <Typography variant="body2" sx={{ color: brand.ink70 }}>{copy.quick}</Typography>
-
         {/* Their CV first: what the café most wants. */}
         <Box data-testid="apply-cv-box" sx={{ border: `1.5px dashed ${file ? brand.matchaGreen : brand.ink12}`, borderRadius: `${radius.md}px`, p: 2 }}>
-          <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>{copy.cv}</Typography>
           <input ref={fileInput} type="file" name="cv" accept={accept} hidden data-testid="apply-cv"
             onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
@@ -138,17 +141,28 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
             input: { startAdornment: <InputAdornment position="start"><InstagramIcon sx={{ color: brand.rosePinkDeep }} /></InputAdornment> },
           }} />
 
-        <TextField name="full_name" label={copy.name} autoComplete="name" error={!!err('full_name')} helperText={err('full_name')} />
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <TextField name="full_name" label={copy.name} autoComplete="name" error={!!err('full_name')} helperText={err('full_name')} sx={{ flex: 1 }} />
           <TextField name="email" type="email" label={copy.email} autoComplete="email" error={!!(err('email') ?? err('contact'))} helperText={err('email') ?? err('contact')} sx={{ flex: 1 }} />
-          <TextField name="phone" type="tel" label={copy.phone} autoComplete="tel" error={!!err('phone')} helperText={err('phone')} sx={{ flex: 1 }} />
         </Stack>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField name="availability" label={copy.availability} helperText={copy.availabilityHint} sx={{ flex: 2 }} slotProps={{ htmlInput: { maxLength: 200 } }} />
-          <TextField name="available_from" type="date" label={copy.from} sx={{ flex: 1 }} slotProps={{ inputLabel: { shrink: true } }} />
-        </Stack>
-        {pool && <TextField name="roles" label={copy.roles} helperText={copy.rolesHint} slotProps={{ htmlInput: { maxLength: 300 } }} />}
-        <TextField name="message" label={copy.message} multiline minRows={3} slotProps={{ htmlInput: { maxLength: 1500 } }} />
+
+        {/* The rest is optional: folded away, still sent when filled in. */}
+        <Button onClick={() => setMore((m) => !m)} aria-expanded={more} data-testid="apply-more" size="small"
+          endIcon={<ExpandMoreRoundedIcon sx={{ transform: more ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />}
+          sx={{ alignSelf: 'flex-start', color: brand.ink70 }}>
+          {copy.more}
+        </Button>
+        <Collapse in={more} sx={{ mt: '0 !important' }}>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <TextField name="availability" label={copy.availability} placeholder={copy.availabilityHint} sx={{ flex: 2 }} slotProps={{ htmlInput: { maxLength: 200 } }} />
+              <TextField name="available_from" type="date" label={copy.from} sx={{ flex: 1 }} slotProps={{ inputLabel: { shrink: true } }} />
+            </Stack>
+            <TextField name="phone" type="tel" label={copy.phone} autoComplete="tel" error={!!err('phone')} helperText={err('phone')} />
+            {pool && <TextField name="roles" label={copy.roles} placeholder={copy.rolesHint} slotProps={{ htmlInput: { maxLength: 300 } }} />}
+            <TextField name="message" label={copy.message} multiline minRows={3} slotProps={{ htmlInput: { maxLength: 1500 } }} />
+          </Stack>
+        </Collapse>
 
         {/* Never shown: a bot that fills it in is ignored. */}
         <Box aria-hidden sx={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>

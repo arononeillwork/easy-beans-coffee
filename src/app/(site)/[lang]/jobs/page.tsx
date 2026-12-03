@@ -34,8 +34,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
 /**
  * Work with us: the café's open jobs (each one the owner switches "On our
- * website" in the Business Agent's Hiring page), every way to apply, and a
- * form that takes a CV for any job or for the next one.
+ * website" in the Business Agent's Hiring page), a form that takes a CV for
+ * any job or for the next one, and the other ways to apply under it.
  */
 export default async function JobsPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
@@ -78,18 +78,13 @@ export default async function JobsPage({ params }: { params: Promise<{ lang: str
           </Box>
         )}
 
-        <Typography variant="h2" sx={{ fontSize: '1.6rem', mb: 1 }}>{copy.howTitle}</Typography>
-        <Typography sx={{ color: brand.ink70, mb: 3 }}>{copy.howIntro}</Typography>
-        <HowToApply copy={copy} routes={routes} />
-
-        <Box id="apply" sx={{ scrollMarginTop: 120, mt: 6, bgcolor: brand.white, borderRadius: `${radius.xl}px`, boxShadow: shadow.soft, p: { xs: 2.5, sm: 4 } }}>
+        <Box id="apply" sx={{ scrollMarginTop: 120, bgcolor: brand.white, borderRadius: `${radius.xl}px`, boxShadow: shadow.soft, p: { xs: 2.5, sm: 4 } }}>
           <Typography variant="h2" sx={{ fontSize: '1.6rem', mb: 0.5 }}>{jobs.length ? copy.form.title : copy.form.titleGeneral}</Typography>
-          {!jobs.length && <Typography sx={{ color: brand.ink70, mb: 2 }}>{copy.general.body}</Typography>}
-          <Box sx={{ mt: 2 }}>
-            <ApplyForm lang={lang} copy={copy.form} jobs={jobs.map((j) => ({ id: j.id, title: j.title }))}
-              accept={feed?.apply.cv_accept ?? '.pdf,.doc,.docx,image/*'} />
-          </Box>
+          <Typography sx={{ color: brand.ink70, mb: 3 }}>{copy.form.quick}</Typography>
+          <ApplyForm lang={lang} copy={copy.form} jobs={jobs.map((j) => ({ id: j.id, title: j.title }))}
+            accept={feed?.apply.cv_accept ?? '.pdf,.doc,.docx,image/*'} />
         </Box>
+        <HowToApply copy={copy} routes={routes} />
       </Container>
     </>
   );
