@@ -20,6 +20,7 @@ export const es: SiteContent = {
     club: 'Club de café',
     orderCta: 'Pedir para recoger',
     account: 'Mi cuenta',
+    jobs: 'Empleo',
   },
   banner: {
     text: 'Suscríbete: 10% en nuestra tienda online cuando abra.',

@@ -1,0 +1,74 @@
+import { expect, test, type Page } from '@playwright/test';
+import { SitePage } from './builders/pages';
+import { FIXTURE } from './mockFeedsFixture.mjs';
+
+/**
+ * Jobs: the openings come from the Business Agent's jobs feed (stood in by
+ * tests/e2e/mockFeeds.mjs). Each lists every way to apply (the form, email,
+ * Instagram, WhatsApp, the counter), the form sends to /api/jobs/apply
+ * (answered here, in the browser), and each job has a window poster with a
+ * code to scan.
+ */
+
+const JOB = FIXTURE.jobs[0];
+
+async function open(page: Page, path: string) {
+  await new SitePage(page).withPopupDismissed();
+  await page.goto(path);
+}
+
+test('the jobs page lists the agent’s openings and links to each', async ({ page }) => {
+  await open(page, '/en/jobs');
+  await expect(page.getByTestId('jobs-list')).toContainText(JOB.title);
+  await expect(page.getByTestId('jobs-list')).toContainText('Part time · 20 h a week · €9,50 an hour');
+  await page.getByRole('link', { name: 'See the job' }).click();
+  await expect(page).toHaveURL(new RegExp(`/en/jobs/${JOB.id}$`));
+  await expect(page.getByTestId('job-title')).toHaveText(JOB.title);
+});
+
+test('a job offers every way to apply, each saying which job', async ({ page }) => {
+  await open(page, `/es/jobs/${JOB.id}`);
+  await expect(page.getByTestId('apply-route-form')).toBeVisible();
+  const email = page.getByTestId('apply-route-email').getByRole('link');
+  await expect(email).toHaveAttribute('href', new RegExp(`^mailto:${FIXTURE.agent.email}\\?subject=Solicitud%3A%20E2E%20Barista`));
+  await expect(page.getByTestId('apply-route-instagram').getByRole('link')).toHaveAttribute('href', /^https:\/\/ig\.me\/m\/[a-z0-9._]+$/);
+  await expect(page.getByTestId('apply-route-whatsapp').getByRole('link')).toHaveAttribute('href', /^https:\/\/wa\.me\/34611000999\?text=/);
+  await expect(page.getByTestId('apply-route-in-person')).toContainText(FIXTURE.agent.address);
+});
+
+test('the form sends an application for the job, and says thank you', async ({ page }) => {
+  let sent: string | null = null;
+  await page.route('**/api/jobs/apply', async (route) => {
+    sent = route.request().postData();
+    await route.fulfill({ status: 200, json: { ok: true, again: false } });
+  });
+  await open(page, `/en/jobs/${JOB.id}`);
+  const form = page.getByTestId('apply-form');
+  await form.getByLabel('Your name').fill('Ana García');
+  await form.getByLabel('Email').fill('ana@example.com');
+  await form.getByLabel('When can you work?').fill('Weekends');
+  await form.getByRole('checkbox').check();
+  await form.getByRole('button', { name: 'Send my application' }).click();
+  await expect(page.getByTestId('apply-done')).toContainText('Thank you');
+  expect(sent).toContain(JOB.id);
+  expect(sent).toContain('Ana García');
+});
+
+test('a closed job says so, and points to the others', async ({ page }) => {
+  await open(page, '/en/jobs/00000000-0000-4000-8000-000000000000');
+  await expect(page.getByTestId('job-gone')).toBeVisible();
+});
+
+test('/jobs/<id> from the Business Agent lands on the job', async ({ page }) => {
+  await open(page, `/jobs/${JOB.id}`);
+  await expect(page).toHaveURL(new RegExp(`/es/jobs/${JOB.id}$`));
+});
+
+test('each job has a window poster in three designs, with a code that opens the job', async ({ page }) => {
+  for (const design of ['rosa', 'crema', 'matcha']) {
+    await page.goto(`/jobs/${JOB.id}/poster?design=${design}`);
+    await expect(page.getByTestId('job-poster')).toHaveAttribute('data-design', design);
+    await expect(page.getByTestId('job-poster')).toContainText(JOB.title);
+    await expect(page.getByTestId('poster-qr')).toHaveAttribute('aria-label', new RegExp(`/es/jobs/${JOB.id}\\?src=poster$`));
+  }
+});

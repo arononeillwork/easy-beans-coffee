@@ -16,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/shop',
     ...RETAIL_COLLECTIONS.map((slug) => `/shop/${slug}`),
     '/about',
+    '/jobs',
     '/competition',
     '/competition-terms',
   ];

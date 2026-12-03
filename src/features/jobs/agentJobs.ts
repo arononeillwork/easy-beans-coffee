@@ -1,0 +1,141 @@
+/**
+ * The café's open jobs, as the Business Agent publishes them: every job the
+ * owner switches "On our website" on its Hiring page, while it's open. The
+ * contract lives in the business-agent repo, docs/WEBSITE.md → "Jobs"
+ * (`GET /api/site/<business>/jobs`, version 1, only ever grows).
+ *
+ * Shared by the server (the jobs pages, the posters) and the browser (the
+ * application form), so nothing here is server-only.
+ */
+import type { Lang } from '@/i18n/config';
+
+export type JobContract = 'permanent' | 'part_time' | 'seasonal' | 'temporary' | 'internship';
+
+export interface AgentJob {
+  /** The agent's id: this site's page for it is /jobs/<id>, its poster /jobs/<id>/poster. */
+  id: string;
+  title: string;
+  position: string | null;
+  contract: JobContract;
+  contract_label: string;
+  hours_per_week: number | null;
+  pay: string | null;
+  description: string | null;
+  opened_on: string;
+  closes_on: string | null;
+}
+
+export interface AgentJobs {
+  version: 1;
+  business: { id: number; name: string };
+  jobs: AgentJob[];
+  apply: { cv_max_bytes: number; cv_accept: string };
+  contact: { email: string | null; instagram: string | null; whatsapp: string | null; phone: string | null; address: string | null } | null;
+}
+
+const isText = (v: unknown): v is string => typeof v === 'string';
+const textOrNull = (v: unknown) => (isText(v) && v.trim() ? v.trim() : null);
+const CONTRACTS: JobContract[] = ['permanent', 'part_time', 'seasonal', 'temporary', 'internship'];
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isJobId = (v: string) => ID.test(v);
+
+/** The agent's answer, checked; null when it isn't a version 1 jobs feed. A job that doesn't read is left out. */
+export function parseAgentJobs(json: unknown): AgentJobs | null {
+  const d = json as Partial<AgentJobs> | null;
+  if (!d || d.version !== 1 || !Array.isArray(d.jobs)) return null;
+  const jobs: AgentJob[] = [];
+  for (const raw of d.jobs as unknown[]) {
+    const j = raw as Partial<AgentJob> | null;
+    if (!j || !isText(j.id) || !ID.test(j.id) || !isText(j.title) || !j.title.trim()) continue;
+    jobs.push({
+      id: j.id,
+      title: j.title.trim(),
+      position: textOrNull(j.position),
+      contract: CONTRACTS.includes(j.contract as JobContract) ? (j.contract as JobContract) : 'part_time',
+      contract_label: textOrNull(j.contract_label) ?? '',
+      hours_per_week: typeof j.hours_per_week === 'number' && j.hours_per_week > 0 ? j.hours_per_week : null,
+      pay: textOrNull(j.pay),
+      description: textOrNull(j.description),
+      opened_on: isText(j.opened_on) ? j.opened_on : '',
+      closes_on: isText(j.closes_on) && /^\d{4}-\d{2}-\d{2}$/.test(j.closes_on) ? j.closes_on : null,
+    });
+  }
+  const apply = d.apply as Partial<AgentJobs['apply']> | undefined;
+  const c = d.contact as Partial<NonNullable<AgentJobs['contact']>> | undefined;
+  return {
+    version: 1,
+    business: { id: Number(d.business?.id) || 1, name: textOrNull(d.business?.name) ?? 'Easy Beans Coffee' },
+    jobs,
+    apply: {
+      cv_max_bytes: typeof apply?.cv_max_bytes === 'number' ? apply.cv_max_bytes : 10 * 1024 * 1024,
+      cv_accept: textOrNull(apply?.cv_accept) ?? '.pdf,.doc,.docx,image/*',
+    },
+    contact: c
+      ? { email: textOrNull(c.email), instagram: textOrNull(c.instagram), whatsapp: textOrNull(c.whatsapp), phone: textOrNull(c.phone), address: textOrNull(c.address) }
+      : null,
+  };
+}
+
+const CONTRACT_WORDS: Record<Lang, Record<JobContract, string>> = {
+  en: { permanent: 'Permanent, full time', part_time: 'Part time', seasonal: 'Seasonal', temporary: 'Temporary', internship: 'Internship' },
+  es: { permanent: 'Indefinido, jornada completa', part_time: 'Media jornada', seasonal: 'Fijo discontinuo', temporary: 'Temporal', internship: 'Prácticas' },
+};
+export const contractWords = (c: JobContract, lang: Lang) => CONTRACT_WORDS[lang][c];
+
+/** "Part time · 20 h a week · €9,50 an hour": the short line under a job's title. */
+export function jobFacts(job: AgentJob, lang: Lang): string[] {
+  return [
+    contractWords(job.contract, lang),
+    job.hours_per_week ? (lang === 'es' ? `${job.hours_per_week} h/semana` : `${job.hours_per_week} h a week`) : null,
+    job.pay,
+  ].filter((x): x is string => !!x);
+}
+
+/** The description as paragraphs (split by blank lines), each with its line breaks. */
+export const paragraphs = (text: string | null) => (text ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+
+/** "15 Jan 2027" / "15 ene 2027". */
+export function jobDate(day: string, lang: Lang) {
+  const d = new Date(`${day}T12:00:00Z`);
+  return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** The CV a visitor may attach here: the site's own limit (a request to the site can't be much bigger), within the agent's. */
+export const SITE_CV_MAX_BYTES = 4 * 1024 * 1024;
+
+/**
+ * Every way to apply that doesn't need the form, from the café's details: an
+ * email with their CV, an Instagram message, a WhatsApp message, or a CV handed
+ * in at the counter. Each link already says which job it's about.
+ */
+export interface ApplyRoutes {
+  email: { address: string; href: string } | null;
+  instagram: { handle: string; href: string } | null;
+  whatsapp: { number: string; href: string } | null;
+  inPerson: { address: string; mapsUrl: string | null } | null;
+}
+
+export function applyRoutes(
+  contact: { email: string | null; instagram: string | null; whatsapp: string | null; address: string | null; mapsUrl?: string | null },
+  job: Pick<AgentJob, 'title'> | null,
+  lang: Lang,
+): ApplyRoutes {
+  const about = job
+    ? lang === 'es' ? `Solicitud: ${job.title}` : `Application: ${job.title}`
+    : lang === 'es' ? 'Quiero trabajar en Easy Beans' : 'I’d like to work at Easy Beans';
+  const hello = job
+    ? lang === 'es' ? `¡Hola! Me gustaría solicitar el puesto de ${job.title}.` : `Hi! I’d like to apply for the ${job.title} job.`
+    : lang === 'es' ? '¡Hola! Me gustaría trabajar con vosotros.' : 'Hi! I’d love to work with you.';
+  const body = lang === 'es'
+    ? `${hello}\n\nMi nombre:\nMi teléfono:\nCuándo puedo trabajar:\n\nAdjunto mi CV.`
+    : `${hello}\n\nMy name:\nMy phone:\nWhen I can work:\n\nMy CV is attached.`;
+  const handle = contact.instagram?.replace(/^@/, '') ?? null;
+  const digits = contact.whatsapp?.replace(/\D/g, '') ?? '';
+  return {
+    email: contact.email ? { address: contact.email, href: `mailto:${contact.email}?subject=${encodeURIComponent(about)}&body=${encodeURIComponent(body)}` } : null,
+    // ig.me opens a message to the account in the Instagram app (or instagram.com on a computer).
+    instagram: handle ? { handle, href: `https://ig.me/m/${handle}` } : null,
+    whatsapp: digits.length >= 8 ? { number: contact.whatsapp!, href: `https://wa.me/${digits}?text=${encodeURIComponent(hello)}` } : null,
+    inPerson: contact.address ? { address: contact.address, mapsUrl: contact.mapsUrl ?? null } : null,
+  };
+}

@@ -140,6 +140,18 @@ function agentClub() {
   };
 }
 
+/** The Business Agent's jobs (GET /api/site/1/jobs), as docs/WEBSITE.md in business-agent has it. */
+function agentJobs() {
+  return {
+    version: 1,
+    business: { id: 1, name: 'Easy Beans Coffee' },
+    generated_at: new Date().toISOString(),
+    jobs: FIXTURE.jobs,
+    apply: { cv_max_bytes: 10485760, cv_accept: '.pdf,.doc,.docx,image/png,image/jpeg' },
+    contact: { email: FIXTURE.agent.email, instagram: FIXTURE.agent.instagramHandle, whatsapp: FIXTURE.agent.whatsapp, phone: FIXTURE.agent.whatsapp, address: FIXTURE.agent.address },
+  };
+}
+
 /** One post by its id, as the café TV's picture route asks for it. */
 function instagramPost(id) {
   const i = FIXTURE.posts.findIndex((post) => post.id === id);
@@ -163,6 +175,7 @@ createServer((req, res) => {
   if (pathname === '/agent/api/site/1/details') return json(res, 200, agentDetails());
   if (pathname === '/agent/api/site/1/reviews') return json(res, 200, agentReviews());
   if (pathname === '/agent/api/site/1/posts') return json(res, 200, agentPosts());
+  if (pathname === '/agent/api/site/1/jobs') return json(res, 200, agentJobs());
   if (pathname === '/agent/api/site/1/club') {
     return clubMode === 'none' ? json(res, 404, { error: 'Not found' }) : json(res, 200, agentClub());
   }

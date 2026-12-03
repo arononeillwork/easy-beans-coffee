@@ -23,6 +23,7 @@ export const en = {
     club: 'Coffee club',
     orderCta: 'Order for collection',
     account: 'Account',
+    jobs: 'Jobs',
   },
   /** The launch bar above the header. Opens the same subscribe modal as the popup. */
   banner: {

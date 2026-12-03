@@ -73,6 +73,10 @@ const nextConfig: NextConfig = {
       { source: '/order', destination: '/es/order', permanent: false },
       { source: '/order/:path*', destination: '/es/order/:path*', permanent: false },
       { source: '/account', destination: '/es/account', permanent: false },
+      // Jobs: the Business Agent links each job here as /jobs/<id> (and prints its
+      // poster at /jobs/<id>/poster, a page of its own, so only an id is matched).
+      { source: '/jobs', destination: '/es/jobs', permanent: false },
+      { source: '/jobs/:id([0-9a-fA-F-]{36})', destination: '/es/jobs/:id', permanent: false },
       // Monthly €10 draw. The poster and its QR code are in English, so the
       // short links land on the English page (the language toggle still works).
       // Query strings (e.g. ?src=screen from the QR) pass through.
