@@ -86,3 +86,6 @@ supabase/business-agent-todo-board.sql
 supabase/seed-task-board.sql
 supabase/apply-todo-board.sql
 supabase/seed/
+
+# Print-ready PDFs from npm run booklet:pdf.
+print/

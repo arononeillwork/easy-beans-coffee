@@ -17,6 +17,7 @@
     "fix:todo": "tsx scripts/fix-todo-board.ts",
     "optimize:media": "tsx scripts/optimize-media.ts",
     "media:drinks": "tsx scripts/fetch-drink-art.ts",
+    "booklet:pdf": "tsx scripts/export-menu-booklet.ts",
     "test:live": "playwright test --config playwright.live.config.ts"
   },
   "dependencies": {

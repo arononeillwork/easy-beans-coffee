@@ -3,7 +3,8 @@ import { fontVariables } from '@/theme/fonts';
 
 /**
  * Bare root layout for things printed from the site (the jobs' window
- * posters): no header, footer, cart or popups, and nothing indexed.
+ * posters, the menu booklet): no header, footer, cart or popups, and nothing
+ * indexed.
  */
 export const metadata: Metadata = {
   title: 'Easy Beans Coffee',
