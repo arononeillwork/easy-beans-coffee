@@ -1,4 +1,4 @@
-import { instagramHandle } from './agentJobs';
+import { cleanLanguages, instagramHandle } from './agentJobs';
 
 /**
  * What the apply form sent (/api/jobs/apply), checked: everything but the CV
@@ -25,6 +25,8 @@ export interface ApplicationFields {
   availability: string | null;
   available_from: string | null;
   roles: string[];
+  /** The languages they speak: the common ones by their English name, others as typed. */
+  languages: string[];
   message: string | null;
   lang: 'es' | 'en';
 }
@@ -59,6 +61,7 @@ export function readApplicationForm(form: FormData): { fields: ApplicationFields
       availability: text(form, 'availability', 200) || null,
       available_from: DAY.test(from) ? from : null,
       roles: text(form, 'roles', 300).split(',').map((r) => r.trim().slice(0, 60)).filter(Boolean).slice(0, 10),
+      languages: cleanLanguages(form.getAll('languages').filter((v): v is string => typeof v === 'string').slice(0, 30)),
       message: text(form, 'message', 1500) || null,
       lang: text(form, 'lang', 2) === 'en' ? 'en' : 'es',
     },
@@ -66,7 +69,7 @@ export function readApplicationForm(form: FormData): { fields: ApplicationFields
 }
 
 /** The visitor's own mistakes the agent names: said back to them, never emailed on. */
-const THEIRS = new Set(['full_name', 'email', 'instagram', 'contact', 'phone', 'cv', 'consent', 'job_closed', 'available_from', 'availability', 'message', 'roles']);
+const THEIRS = new Set(['full_name', 'email', 'instagram', 'contact', 'phone', 'cv', 'consent', 'job_closed', 'available_from', 'availability', 'message', 'roles', 'languages']);
 
 /**
  * Whether the agent's refusal is the visitor's to fix. An agent from before

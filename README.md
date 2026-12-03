@@ -111,6 +111,10 @@ profile to check it. It reaches the agent's Hiring board as their Instagram, and
 types their name. Without an Instagram, a name and an email. Instagram has no login for personal accounts
 any more, so it's typed rather than connected. `src/features/jobs/applicationForm.ts`.
 
+They also tap the languages they speak: the ten most common, shown in the page's language, and any other typed in
+and added. They're sent by their English name (others as typed) and kept on the applicant on Hiring
+(`COMMON_LANGUAGES` in `src/features/jobs/agentJobs.ts`).
+
 ### A site for another business
 
 Everything a visitor reads that the business changes (its menu and prices, address, contacts, opening

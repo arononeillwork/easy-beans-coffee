@@ -151,6 +151,49 @@ export function instagramHandle(raw: string | null | undefined): string | null {
 /** Their Instagram profile, to check it's them. */
 export const instagramProfile = (handle: string) => `https://www.instagram.com/${handle}/`;
 
+/**
+ * The languages offered on the apply form, the most common first: each sent by its English name (as the
+ * Business Agent keeps it, and shows in its own language on Hiring), shown here in the visitor's. Any other
+ * is typed and sent as typed. business-agent repo, docs/WEBSITE.md → "Jobs" (`languages`).
+ */
+export const COMMON_LANGUAGES: { value: string; label: Record<Lang, string> }[] = [
+  { value: 'Spanish', label: { es: 'Español', en: 'Spanish' } },
+  { value: 'English', label: { es: 'Inglés', en: 'English' } },
+  { value: 'French', label: { es: 'Francés', en: 'French' } },
+  { value: 'German', label: { es: 'Alemán', en: 'German' } },
+  { value: 'Italian', label: { es: 'Italiano', en: 'Italian' } },
+  { value: 'Portuguese', label: { es: 'Portugués', en: 'Portuguese' } },
+  { value: 'Dutch', label: { es: 'Neerlandés', en: 'Dutch' } },
+  { value: 'Russian', label: { es: 'Ruso', en: 'Russian' } },
+  { value: 'Arabic', label: { es: 'Árabe', en: 'Arabic' } },
+  { value: 'Chinese', label: { es: 'Chino', en: 'Chinese' } },
+];
+
+/** Up to 12 languages, each up to 40 characters, as the agent takes them. */
+export const MAX_LANGUAGES = 12;
+
+/**
+ * The languages picked and typed: trimmed, each once whatever its capitals, up to 12 of up to 40
+ * characters. One of the common ones typed in either language ("inglés") is sent by its English name.
+ */
+export function cleanLanguages(languages: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  for (const raw of languages) {
+    const typed = raw.trim().replace(/\s+/g, ' ').slice(0, 40);
+    const common = COMMON_LANGUAGES.find((l) => [l.value, l.label.es, l.label.en].some((n) => plain(n) === plain(typed)));
+    const name = common?.value ?? typed;
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    out.push(name);
+  }
+  return out.slice(0, MAX_LANGUAGES);
+}
+
+/** A language as this page shows it: a common one in the visitor's language, any other as typed. */
+export const languageLabel = (name: string, lang: Lang) => COMMON_LANGUAGES.find((l) => l.value === name)?.label[lang] ?? name;
+
 /** The CV a visitor may attach here: the site's own limit (a request to the site can't be much bigger), within the agent's. */
 export const SITE_CV_MAX_BYTES = 4 * 1024 * 1024;
 

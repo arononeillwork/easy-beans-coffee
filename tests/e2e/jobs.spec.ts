@@ -94,6 +94,28 @@ test('the form asks for a CV first, then an Instagram, and that alone is enough 
   expect(sent).toContain('instagram.com/ItsElmus');
 });
 
+test('they tap the languages they speak, and add any other', async ({ page }) => {
+  let sent: string | null = null;
+  await page.route('**/api/jobs/apply', async (route) => {
+    sent = route.request().postData();
+    await route.fulfill({ status: 200, json: { ok: true, again: false } });
+  });
+  await open(page, `/es/jobs/${JOB.id}`);
+  const form = page.getByTestId('apply-form');
+  await form.getByLabel('Tu Instagram').fill('@itselmus');
+  const languages = form.getByTestId('apply-languages');
+  await languages.getByRole('button', { name: 'Español' }).click();
+  await languages.getByRole('button', { name: 'Inglés' }).click();
+  await expect(languages.getByRole('button', { name: 'Inglés' })).toHaveAttribute('aria-pressed', 'true');
+  await languages.getByLabel('Otro idioma').fill('Catalán');
+  await languages.getByRole('button', { name: 'Añadir' }).click();
+  await expect(languages).toContainText('Catalán');
+  await form.getByRole('checkbox').check();
+  await form.getByRole('button', { name: 'Enviar mi solicitud' }).click();
+  await expect(page.getByTestId('apply-done')).toBeVisible();
+  for (const l of ['Spanish', 'English', 'Catalán']) expect(sent).toContain(l);
+});
+
 test('without an Instagram or an email, the form says to add one', async ({ page }) => {
   await page.route('**/api/jobs/apply', (route) => route.fulfill({ status: 400, json: { error: 'contact' } }));
   await open(page, `/en/jobs/${JOB.id}`);
