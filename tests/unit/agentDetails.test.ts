@@ -148,6 +148,17 @@ test('the pages’ view: the agent’s contacts as links, its time zone, its clo
   assert.deepEqual(c.closures, FEED.closures);
 });
 
+test('the store on Glovo becomes an "Order on Glovo" link; anything else, or none, is no button', () => {
+  const store = 'https://glovoapp.com/es/es/san-pedro-de-alcantara/stores/easy-beans-coffee';
+  const glovo = (order: unknown) => cafeDetails(parseAgentDetails({ ...FEED, order })!).glovoUrl;
+  assert.equal(glovo({ glovo: store }), store);
+  assert.equal(glovo(undefined), null); // an agent from before the link
+  assert.equal(glovo({ glovo: null }), null);
+  assert.equal(glovo({ glovo: 'http://glovoapp.com/es/es/x' }), null);
+  assert.equal(glovo({ glovo: 'https://glovoapp.com.evil.example/x' }), null);
+  assert.equal(glovo({ glovo: 'javascript:alert(1)' }), null);
+});
+
 test('a laptop or a test run reads nothing; a Vercel deployment reads the live agent', () => {
   assert.equal(agentDetailsUrl(), null);
   process.env.VERCEL = '1';

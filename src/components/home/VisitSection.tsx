@@ -10,6 +10,7 @@ import WifiIcon from '@mui/icons-material/Wifi';
 import DeckOutlinedIcon from '@mui/icons-material/DeckOutlined';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import DirectionsRoundedIcon from '@mui/icons-material/DirectionsRounded';
+import DeliveryDiningRoundedIcon from '@mui/icons-material/DeliveryDiningRounded';
 import type { Lang } from '@/i18n/config';
 import type { SiteContent } from '@/i18n/content/en';
 import type { CafeReviews } from '@/features/reviews/agentReviews';
@@ -177,6 +178,25 @@ export function VisitSection({
                 }}
               >
                 {t.location.whatsapp}
+              </Button>
+              )}
+              {details.glovoUrl && (
+              <Button
+                component="a"
+                href={details.glovoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="outlined"
+                size="large"
+                startIcon={<DeliveryDiningRoundedIcon />}
+                sx={{
+                  color: brand.ink,
+                  borderColor: 'rgba(26,26,26,0.25)',
+                  backgroundColor: brand.white,
+                  '&:hover': { borderColor: brand.ink, backgroundColor: brand.white },
+                }}
+              >
+                {t.location.glovo}
               </Button>
               )}
             </Stack>

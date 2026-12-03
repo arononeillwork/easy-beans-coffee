@@ -77,6 +77,7 @@ export async function Footer({ t, lang }: { t: SiteContent; lang: Lang }) {
   const contact = [
     details.address ? { label: details.address, href: details.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(details.address)}` } : null,
     details.whatsappUrl ? { label: t.location.whatsapp, href: details.whatsappUrl } : null,
+    details.glovoUrl ? { label: t.location.glovo, href: details.glovoUrl } : null,
     details.phone && !details.whatsapp ? { label: details.phone, href: `tel:${details.phone.replace(/[^\d+]/g, '')}` } : null,
     details.email ? { label: details.email, href: `mailto:${details.email}` } : null,
     details.instagram ? { label: t.social.instagram, href: details.instagram.url } : null,
