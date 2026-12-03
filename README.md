@@ -88,6 +88,18 @@ and says what's sold out. Every feed is read the same way (`src/server/businessA
 that can't be read gives the last answer read, and with none the site's own (no rating, the café's own
 photos, Square's prices). `/api/status` says what each feed last gave.
 
+### Jobs come from the Business Agent, and every way to apply goes back to it
+
+`/jobs` lists the café's openings: each job the owner switches **On our website** on the agent's Hiring page,
+while it's open, read from its jobs feed (`/api/site/1/jobs`, every minute). Each job has its page
+(`/jobs/<id>`, which the agent links to) with every way to apply: the form here, an email, an Instagram or
+WhatsApp message (each already naming the job), or a CV at the counter. The form (`/api/jobs/apply`) sends the
+application with its CV to the agent's Hiring board, using the website key in `BUSINESS_AGENT_NEWSLETTER_KEY`;
+when the agent can't take it, it's emailed to the café (`JOBS_EMAIL_TO`, else easybeanscafe@gmail.com) so none is
+lost. Each job also has window posters to print, `/jobs/<id>/poster` (and `/jobs/poster?title=Baristas` for a
+general one): three designs (Rosa, Crema, Matcha with tear-off tabs), ES + EN or one language, A4 or A3, each
+with a QR code that opens the job. `src/features/jobs`, `src/server/businessAgent/jobs.ts`.
+
 ### A site for another business
 
 Everything a visitor reads that the business changes (its menu and prices, address, contacts, opening
