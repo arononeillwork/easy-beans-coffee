@@ -135,6 +135,22 @@ export function jobDate(day: string, lang: Lang) {
   return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
+/**
+ * Someone's Instagram username from whatever they type or paste: "@ItsElmus",
+ * "itselmus", "instagram.com/itselmus" or the link the app shares
+ * ("https://www.instagram.com/itselmus/?igsh=…"). Lower case, no @, as the
+ * agent keeps it on Hiring; null when it isn't one (or is a TikTok).
+ */
+export function instagramHandle(raw: string | null | undefined): string | null {
+  const v = (raw ?? '').trim();
+  if (/tiktok\.com/i.test(v)) return null;
+  const handle = v.replace(/^(https?:\/\/)?(www\.|m\.)?instagram\.com\/@?/i, '').replace(/[/?#].*$/, '').replace(/^@/, '').toLowerCase();
+  return /^[a-z0-9._]{1,30}$/.test(handle) ? handle : null;
+}
+
+/** Their Instagram profile, to check it's them. */
+export const instagramProfile = (handle: string) => `https://www.instagram.com/${handle}/`;
+
 /** The CV a visitor may attach here: the site's own limit (a request to the site can't be much bigger), within the agent's. */
 export const SITE_CV_MAX_BYTES = 4 * 1024 * 1024;
 

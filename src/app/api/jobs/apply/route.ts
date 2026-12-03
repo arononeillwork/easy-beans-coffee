@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { SITE_CV_MAX_BYTES, isJobId } from '@/features/jobs/agentJobs';
+import { readApplicationForm } from '@/features/jobs/applicationForm';
 import { getAgentJobs } from '@/server/businessAgent/jobsFeed';
 import { sendApplication } from '@/server/businessAgent/jobs';
 
@@ -8,14 +9,16 @@ import { sendApplication } from '@/server/businessAgent/jobs';
  * on to the Business Agent's Hiring board, or emailed to the café when the
  * agent can't take it (src/server/businessAgent/jobs.ts). Nothing is kept here.
  *
+ * Their Instagram is enough to apply on its own (they're their @ on Hiring
+ * until someone types their name); otherwise a name and an email
+ * (src/features/jobs/applicationForm.ts).
+ *
  * Answers `{ ok, again }`, or `{ error }` with the field or reason the form
- * shows: full_name, email, phone, consent, cv, job_closed, rate_limited,
- * unavailable, invalid_request.
+ * shows: full_name, email, instagram, contact (neither an email nor an
+ * Instagram), phone, consent, cv, job_closed, rate_limited, unavailable,
+ * invalid_request.
  */
 
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const PHONE = /^\+?[\d\s().-]{6,20}$/;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const CV_TYPES = /^(application\/(pdf|msword|rtf|vnd\.openxmlformats-officedocument\.wordprocessingml\.document|vnd\.oasis\.opendocument\.text)|text\/plain|image\/(png|jpeg|webp|heic|heif))$/;
 const CV_NAMES = /\.(pdf|docx?|odt|rtf|txt|pages|heic|heif|png|jpe?g|webp)$/i;
 
@@ -52,15 +55,8 @@ export async function POST(request: Request) {
   if (field(form, 'website', 200)) return NextResponse.json({ ok: true, again: false });
   if (overLimit(ip)) return fail('rate_limited', 429);
 
-  const full_name = field(form, 'full_name', 120).replace(/\s+/g, ' ');
-  const email = field(form, 'email', 254).toLowerCase();
-  const phone = field(form, 'phone', 30);
-  const lang = field(form, 'lang', 2) === 'en' ? 'en' : 'es';
-  if (!full_name) return fail('full_name');
-  if (!EMAIL.test(email)) return fail('email');
-  if (phone && !PHONE.test(phone)) return fail('phone');
-  if (form.get('consent') !== 'yes') return fail('consent');
-  const from = field(form, 'available_from', 10);
+  const read = readApplicationForm(form);
+  if ('problem' in read) return fail(read.problem);
 
   let cv: { file_name: string; mime_type: string; bytes: Buffer } | null = null;
   const file = form.get('cv');
@@ -80,19 +76,7 @@ export async function POST(request: Request) {
     job = { id: listed.id, title: listed.title };
   }
 
-  const sent = await sendApplication({
-    job,
-    full_name,
-    email,
-    phone: phone || null,
-    instagram: field(form, 'instagram', 60).replace(/^@/, '') || null,
-    availability: field(form, 'availability', 200) || null,
-    available_from: DAY.test(from) ? from : null,
-    roles: field(form, 'roles', 300).split(',').map((r) => r.trim().slice(0, 60)).filter(Boolean).slice(0, 10),
-    message: field(form, 'message', 1500) || null,
-    cv,
-    lang,
-  });
+  const sent = await sendApplication({ ...read.fields, job, cv });
   if (!sent.ok) return fail(sent.problem, sent.problem === 'unavailable' ? 503 : sent.problem === 'job_closed' ? 409 : 400);
   return NextResponse.json({ ok: true, again: sent.again });
 }

@@ -1,6 +1,8 @@
 import 'server-only';
 import { agentKey, agentSiteUrl } from './newsletter';
 import { sendMail } from '../email/mailer';
+import { instagramProfile } from '@/features/jobs/agentJobs';
+import { theirsToFix, type ApplicationFields } from '@/features/jobs/applicationForm';
 
 /**
  * Applications from the jobs pages into the Business Agent: each one is on its
@@ -16,27 +18,15 @@ import { sendMail } from '../email/mailer';
 
 const TIMEOUT_MS = 10_000;
 
-export interface Application {
+export interface Application extends ApplicationFields {
   job: { id: string; title: string } | null;
-  full_name: string;
-  email: string;
-  phone: string | null;
-  instagram: string | null;
-  availability: string | null;
-  available_from: string | null;
-  roles: string[];
-  message: string | null;
   cv: { file_name: string; mime_type: string; bytes: Buffer } | null;
-  lang: 'es' | 'en';
 }
 
 /** What happened: in the agent (again: they'd applied before), emailed to the café instead, or why not. */
 export type Sent =
   | { ok: true; again: boolean; via: 'agent' | 'email' }
   | { ok: false; problem: string };
-
-/** The visitor's own mistakes the agent names: said back to them, never emailed on. */
-const THEIRS = new Set(['full_name', 'email', 'phone', 'cv', 'consent', 'job_closed', 'available_from', 'availability', 'message', 'roles']);
 
 async function toAgent(a: Application): Promise<Sent | null> {
   const base = agentSiteUrl();
@@ -68,7 +58,7 @@ async function toAgent(a: Application): Promise<Sent | null> {
       return { ok: true, again: !!json.again, via: 'agent' };
     }
     const json = (await response.json().catch(() => ({}))) as { problem?: string };
-    if (json.problem && THEIRS.has(json.problem)) return { ok: false, problem: json.problem };
+    if (theirsToFix(json.problem, !!a.email)) return { ok: false, problem: json.problem };
     console.error('Business Agent application refused', { status: response.status });
     return null;
   } catch {
@@ -84,9 +74,9 @@ async function toCafe(a: Application): Promise<Sent> {
   const lines = [
     `Job: ${a.job?.title ?? 'No job in particular (CV pool)'}`,
     `Name: ${a.full_name}`,
-    `Email: ${a.email}`,
+    a.email ? `Email: ${a.email}` : null,
     a.phone ? `Phone: ${a.phone}` : null,
-    a.instagram ? `Instagram: @${a.instagram.replace(/^@/, '')}` : null,
+    a.instagram ? `Instagram: @${a.instagram} (${instagramProfile(a.instagram)})` : null,
     a.availability ? `When they can work: ${a.availability}` : null,
     a.available_from ? `Can start from: ${a.available_from}` : null,
     a.roles.length ? `Would like: ${a.roles.join(', ')}` : null,
@@ -96,7 +86,7 @@ async function toCafe(a: Application): Promise<Sent> {
   ].filter((x): x is string => x !== null);
   const sent = await sendMail({
     to,
-    replyTo: a.email,
+    replyTo: a.email ?? undefined,
     subject: `Job application from the website: ${a.full_name}${a.job ? ` (${a.job.title})` : ''}`,
     text: lines.join('\n'),
     html: `<pre style="font-family:inherit;white-space:pre-wrap">${esc(lines.join('\n'))}</pre>`,

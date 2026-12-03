@@ -6,24 +6,31 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import InputAdornment from '@mui/material/InputAdornment';
+import Link from '@mui/material/Link';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import AttachFileRoundedIcon from '@mui/icons-material/AttachFileRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import InstagramIcon from '@mui/icons-material/Instagram';
 import type { Lang } from '@/i18n/config';
-import { SITE_CV_MAX_BYTES } from '../agentJobs';
+import { SITE_CV_MAX_BYTES, instagramHandle, instagramProfile } from '../agentJobs';
 import type { JobsCopy } from '../copy';
 import { brand, radius } from '@/theme/brand';
 
 type Problem = keyof JobsCopy['form']['errors'];
-const FIELD_ERRORS = new Set<Problem>(['full_name', 'email', 'phone', 'consent', 'cv']);
+const FIELD_ERRORS = new Set<Problem>(['full_name', 'email', 'instagram', 'contact', 'phone', 'consent', 'cv']);
 
 /**
  * Applying on the site: for one job, or (with several, or none) the visitor
  * picks one or "no job in particular" for the CV pool. Posts to
  * /api/jobs/apply, which sends it to the Business Agent's Hiring board.
+ *
+ * Their CV comes first, as what the café most wants; then their Instagram,
+ * which is enough on its own (typed or pasted, with a link to check it's
+ * them). Without it, a name and an email; everything else is optional.
  */
 export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
   lang: Lang;
@@ -36,6 +43,7 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
 }) {
   const [job, setJob] = useState(jobId ?? jobs[0]?.id ?? '');
   const [file, setFile] = useState<File | null>(null);
+  const [instagram, setInstagram] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [done, setDone] = useState<null | { again: boolean }>(null);
@@ -86,6 +94,7 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
 
   const err = (f: Problem) => (problem === f ? copy.errors[f] : undefined);
   const pool = job === '';
+  const handle = instagramHandle(instagram);
 
   return (
     <Box component="form" onSubmit={submit} noValidate data-testid="apply-form">
@@ -96,25 +105,15 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
             <MenuItem value="">{copy.jobGeneral}</MenuItem>
           </TextField>
         )}
-        <TextField name="full_name" label={copy.name} required autoComplete="name" error={!!err('full_name')} helperText={err('full_name')} />
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField name="email" type="email" label={copy.email} required autoComplete="email" error={!!err('email')} helperText={err('email')} sx={{ flex: 1 }} />
-          <TextField name="phone" type="tel" label={copy.phone} autoComplete="tel" error={!!err('phone')} helperText={err('phone')} sx={{ flex: 1 }} />
-        </Stack>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField name="availability" label={copy.availability} helperText={copy.availabilityHint} sx={{ flex: 2 }} slotProps={{ htmlInput: { maxLength: 200 } }} />
-          <TextField name="available_from" type="date" label={copy.from} sx={{ flex: 1 }} slotProps={{ inputLabel: { shrink: true } }} />
-        </Stack>
-        {pool && <TextField name="roles" label={copy.roles} helperText={copy.rolesHint} slotProps={{ htmlInput: { maxLength: 300 } }} />}
-        <TextField name="instagram" label={copy.instagram} placeholder="@" slotProps={{ htmlInput: { maxLength: 60 } }} />
-        <TextField name="message" label={copy.message} multiline minRows={3} slotProps={{ htmlInput: { maxLength: 1500 } }} />
+        <Typography variant="body2" sx={{ color: brand.ink70 }}>{copy.quick}</Typography>
 
-        <Box>
-          <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.75 }}>{copy.cv}</Typography>
+        {/* Their CV first: what the café most wants. */}
+        <Box data-testid="apply-cv-box" sx={{ border: `1.5px dashed ${file ? brand.matchaGreen : brand.ink12}`, borderRadius: `${radius.md}px`, p: 2 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>{copy.cv}</Typography>
           <input ref={fileInput} type="file" name="cv" accept={accept} hidden data-testid="apply-cv"
             onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <Button variant="outlined" startIcon={<AttachFileRoundedIcon />} onClick={() => fileInput.current?.click()}>{copy.cvChoose}</Button>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+            <Button variant={file ? 'outlined' : 'contained'} startIcon={<AttachFileRoundedIcon />} onClick={() => fileInput.current?.click()}>{copy.cvChoose}</Button>
             {file ? (
               <>
                 <Typography variant="body2" sx={{ wordBreak: 'break-all' }}>{file.name}</Typography>
@@ -126,6 +125,30 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
           </Stack>
           {err('cv') && <Typography variant="body2" sx={{ color: 'error.main', mt: 0.5 }}>{err('cv')}</Typography>}
         </Box>
+
+        <TextField name="instagram" label={copy.instagram} placeholder={copy.instagramPlaceholder} value={instagram}
+          onChange={(e) => setInstagram(e.target.value)} error={!!err('instagram')}
+          helperText={err('instagram') ?? (handle ? (
+            <Link href={instagramProfile(handle)} target="_blank" rel="noopener" data-testid="apply-instagram-check" sx={{ color: brand.rosePinkDeep }}>
+              {copy.instagramCheck} instagram.com/{handle} ↗
+            </Link>
+          ) : copy.instagramHint)}
+          slotProps={{
+            htmlInput: { maxLength: 200, autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false },
+            input: { startAdornment: <InputAdornment position="start"><InstagramIcon sx={{ color: brand.rosePinkDeep }} /></InputAdornment> },
+          }} />
+
+        <TextField name="full_name" label={copy.name} autoComplete="name" error={!!err('full_name')} helperText={err('full_name')} />
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <TextField name="email" type="email" label={copy.email} autoComplete="email" error={!!(err('email') ?? err('contact'))} helperText={err('email') ?? err('contact')} sx={{ flex: 1 }} />
+          <TextField name="phone" type="tel" label={copy.phone} autoComplete="tel" error={!!err('phone')} helperText={err('phone')} sx={{ flex: 1 }} />
+        </Stack>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <TextField name="availability" label={copy.availability} helperText={copy.availabilityHint} sx={{ flex: 2 }} slotProps={{ htmlInput: { maxLength: 200 } }} />
+          <TextField name="available_from" type="date" label={copy.from} sx={{ flex: 1 }} slotProps={{ inputLabel: { shrink: true } }} />
+        </Stack>
+        {pool && <TextField name="roles" label={copy.roles} helperText={copy.rolesHint} slotProps={{ htmlInput: { maxLength: 300 } }} />}
+        <TextField name="message" label={copy.message} multiline minRows={3} slotProps={{ htmlInput: { maxLength: 1500 } }} />
 
         {/* Never shown: a bot that fills it in is ignored. */}
         <Box aria-hidden sx={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
