@@ -25,10 +25,10 @@ export const FIXTURE = {
     writeReviewUrl: 'https://search.google.com/local/writereview?placeid=e2e-place',
     instagramHandle: 'e2e.beans',
   },
-  // The jobs on the website (the agent's Hiring page): one open barista job.
+  // The jobs on the website (the agent's Hiring page): one open barista job, its description in both languages.
   jobs: [
     { id: 'b513967d-92ee-49cb-a164-a0343f6832c4', title: 'E2E Barista', position: 'Barista', contract: 'part_time', contract_label: 'Part time',
-      hours_per_week: 20, pay: '€9,50 an hour', description: 'Weekends and some weekday mornings.\n\nYou love good coffee and good people.',
+      hours_per_week: 20, pay: '€9,50 an hour', description: 'Español\n\nFines de semana y algunas mañanas.\n\nEnglish\n\nWeekends and some weekday mornings.\n\nYou love good coffee and good people.',
       opened_on: '2026-11-20', closes_on: null },
   ],
   // The coffee club (the café's is €10 for one a week, up to €5).

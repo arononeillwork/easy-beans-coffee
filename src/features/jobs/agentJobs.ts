@@ -9,7 +9,7 @@
  */
 import type { Lang } from '@/i18n/config';
 
-export type JobContract = 'permanent' | 'part_time' | 'seasonal' | 'temporary' | 'internship';
+export type JobContract = 'permanent' | 'part_time' | 'part_or_full_time' | 'seasonal' | 'temporary' | 'internship';
 
 export interface AgentJob {
   /** The agent's id: this site's page for it is /jobs/<id>, its poster /jobs/<id>/poster. */
@@ -35,7 +35,7 @@ export interface AgentJobs {
 
 const isText = (v: unknown): v is string => typeof v === 'string';
 const textOrNull = (v: unknown) => (isText(v) && v.trim() ? v.trim() : null);
-const CONTRACTS: JobContract[] = ['permanent', 'part_time', 'seasonal', 'temporary', 'internship'];
+const CONTRACTS: JobContract[] = ['permanent', 'part_time', 'part_or_full_time', 'seasonal', 'temporary', 'internship'];
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isJobId = (v: string) => ID.test(v);
 
@@ -77,8 +77,8 @@ export function parseAgentJobs(json: unknown): AgentJobs | null {
 }
 
 const CONTRACT_WORDS: Record<Lang, Record<JobContract, string>> = {
-  en: { permanent: 'Permanent, full time', part_time: 'Part time', seasonal: 'Seasonal', temporary: 'Temporary', internship: 'Internship' },
-  es: { permanent: 'Indefinido, jornada completa', part_time: 'Media jornada', seasonal: 'Fijo discontinuo', temporary: 'Temporal', internship: 'Prácticas' },
+  en: { permanent: 'Permanent, full time', part_time: 'Part time', part_or_full_time: 'Part or full time', seasonal: 'Seasonal', temporary: 'Temporary', internship: 'Internship' },
+  es: { permanent: 'Indefinido, jornada completa', part_time: 'Media jornada', part_or_full_time: 'Media jornada o completa', seasonal: 'Fijo discontinuo', temporary: 'Temporal', internship: 'Prácticas' },
 };
 export const contractWords = (c: JobContract, lang: Lang) => CONTRACT_WORDS[lang][c];
 
@@ -93,6 +93,41 @@ export function jobFacts(job: AgentJob, lang: Lang): string[] {
 
 /** The description as paragraphs (split by blank lines), each with its line breaks. */
 export const paragraphs = (text: string | null) => (text ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+
+/** A line that only names a language ("Español", "English", "— In English —", "[EN]", "🇬🇧 English:"), or null. */
+function languageLine(line: string): Lang | null {
+  const name = line.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '').toLowerCase();
+  if (/^(?:(?:en|in)\s+)?(?:español|espanol|castellano|spanish|es)$/.test(name)) return 'es';
+  if (/^(?:(?:en|in)\s+)?(?:english|inglés|ingles|en)$/.test(name)) return 'en';
+  return null;
+}
+
+/**
+ * The description in the visitor's language. The agent keeps one description per
+ * job, so a job written in both languages has a line naming each ("Español", then
+ * "English"): the Spanish site shows what follows "Español", the English site what
+ * follows "English", as the language toggle switches. Text before the first such
+ * line is in the language not named when only one is named, and shared when both
+ * are. With no such line, the whole description shows in both. A language it
+ * isn't written in gets the other one rather than nothing.
+ */
+export function descriptionIn(text: string | null, lang: Lang): string | null {
+  if (!text?.trim()) return null;
+  const parts: { lang: Lang | null; lines: string[] }[] = [{ lang: null, lines: [] }];
+  for (const line of text.split('\n')) {
+    const named = languageLine(line);
+    if (named) parts.push({ lang: named, lines: [] });
+    else parts[parts.length - 1].lines.push(line);
+  }
+  if (parts.length === 1) return text.trim();
+  const body = (p: { lines: string[] }) => p.lines.join('\n').trim();
+  const lead = body(parts[0]);
+  const named = new Set(parts.slice(1).map((p) => p.lang));
+  const mine = parts.slice(1).filter((p) => p.lang === lang).map(body).filter(Boolean).join('\n\n');
+  if (mine) return [named.size > 1 ? lead : '', mine].filter(Boolean).join('\n\n');
+  if (lead && !named.has(lang)) return lead;
+  return parts.slice(1).map(body).filter(Boolean).join('\n\n') || lead || null;
+}
 
 /** "15 Jan 2027" / "15 ene 2027". */
 export function jobDate(day: string, lang: Lang) {

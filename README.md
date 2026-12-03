@@ -100,6 +100,11 @@ lost. Each job also has window posters to print, `/jobs/<id>/poster` (and `/jobs
 general one): three designs (Rosa, Crema, Matcha with tear-off tabs), ES + EN or one language, A4 or A3, each
 with a QR code that opens the job. `src/features/jobs`, `src/server/businessAgent/jobs.ts`.
 
+A job's description can be written in both languages on the agent's Hiring page, each half after a line that
+names it ("Español", then "English"): `/es/jobs/<id>` shows the Spanish half and `/en/jobs/<id>` the English one,
+so the site's language toggle switches it (`descriptionIn` in `src/features/jobs/agentJobs.ts`). Written once, it
+shows the same in both. A job can also be **Part or full time** there, said as such here.
+
 ### A site for another business
 
 Everything a visitor reads that the business changes (its menu and prices, address, contacts, opening

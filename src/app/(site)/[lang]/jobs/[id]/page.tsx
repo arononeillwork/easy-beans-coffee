@@ -7,7 +7,7 @@ import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import { isLang, localePath, type Lang } from '@/i18n/config';
-import { applyRoutes, isJobId, jobDate, jobFacts, paragraphs, type AgentJob } from '@/features/jobs/agentJobs';
+import { applyRoutes, descriptionIn, isJobId, jobDate, jobFacts, paragraphs, type AgentJob } from '@/features/jobs/agentJobs';
 import { fill, jobsCopy } from '@/features/jobs/copy';
 import { HowToApply } from '@/features/jobs/HowToApply';
 import { ApplyForm } from '@/features/jobs/client/ApplyForm';
@@ -32,21 +32,21 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   if (!job) return { title: copy.metaTitle, robots: { index: false } };
   return {
     title: `${job.title} · ${copy.metaTitle}`,
-    description: paragraphs(job.description)[0]?.slice(0, 160) ?? copy.metaDescription,
+    description: paragraphs(descriptionIn(job.description, lang))[0]?.slice(0, 160) ?? copy.metaDescription,
     alternates: { canonical: `/${lang}/jobs/${id}`, languages: { es: `/es/jobs/${id}`, en: `/en/jobs/${id}` } },
   };
 }
 
 /** schema.org JobPosting, so the job can show in Google's job search. */
 function jobPostingLd(job: AgentJob, lang: Lang, address: string | null) {
-  const employment: Record<AgentJob['contract'], string> = {
-    permanent: 'FULL_TIME', part_time: 'PART_TIME', seasonal: 'TEMPORARY', temporary: 'TEMPORARY', internship: 'INTERN',
+  const employment: Record<AgentJob['contract'], string | string[]> = {
+    permanent: 'FULL_TIME', part_time: 'PART_TIME', part_or_full_time: ['FULL_TIME', 'PART_TIME'], seasonal: 'TEMPORARY', temporary: 'TEMPORARY', internship: 'INTERN',
   };
   return {
     '@context': 'https://schema.org',
     '@type': 'JobPosting',
     title: job.title,
-    description: (job.description ?? job.title).replace(/\n/g, '<br>'),
+    description: (descriptionIn(job.description, lang) ?? job.title).replace(/\n/g, '<br>'),
     datePosted: job.opened_on,
     ...(job.closes_on ? { validThrough: `${job.closes_on}T23:59:59+01:00` } : {}),
     employmentType: employment[job.contract],
@@ -80,6 +80,7 @@ export default async function JobPage({ params }: { params: Promise<{ lang: stri
   }
 
   const routes = applyRoutes(contact, job, lang);
+  const description = descriptionIn(job.description, lang);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jobPostingLd(job, lang, contact.address)).replace(/</g, '\\u003c') }} />
@@ -94,10 +95,10 @@ export default async function JobPage({ params }: { params: Promise<{ lang: stri
       </Box>
 
       <Container maxWidth="md" sx={{ pb: { xs: 8, md: 12 } }}>
-        {job.description && (
-          <Box sx={{ mb: 6 }}>
+        {description && (
+          <Box sx={{ mb: 6 }} data-testid="job-description">
             <Typography variant="h2" sx={{ fontSize: '1.6rem', mb: 2 }}>{copy.about}</Typography>
-            {paragraphs(job.description).map((p, i) => (
+            {paragraphs(description).map((p, i) => (
               <Typography key={i} sx={{ mb: 2, whiteSpace: 'pre-line', fontSize: '1.05rem' }}>{p}</Typography>
             ))}
           </Box>
