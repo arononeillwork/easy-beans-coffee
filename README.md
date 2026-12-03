@@ -105,6 +105,12 @@ names it ("Español", then "English"): `/es/jobs/<id>` shows the Spanish half an
 so the site's language toggle switches it (`descriptionIn` in `src/features/jobs/agentJobs.ts`). Written once, it
 shows the same in both. A job can also be **Part or full time** there, said as such here.
 
+The form asks for a CV first, then their Instagram, which is enough on its own to apply: whatever they type or
+paste (their @, or the link the Instagram app shares) becomes their username, with an "Is this you?" link to the
+profile to check it. It reaches the agent's Hiring board as their Instagram, and they're their @ there until someone
+types their name. Without an Instagram, a name and an email. Instagram has no login for personal accounts
+any more, so it's typed rather than connected. `src/features/jobs/applicationForm.ts`.
+
 ### A site for another business
 
 Everything a visitor reads that the business changes (its menu and prices, address, contacts, opening

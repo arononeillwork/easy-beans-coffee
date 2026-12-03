@@ -4,10 +4,10 @@ import { FIXTURE } from './mockFeedsFixture.mjs';
 
 /**
  * Jobs: the openings come from the Business Agent's jobs feed (stood in by
- * tests/e2e/mockFeeds.mjs). Each lists every way to apply (the form, email,
- * Instagram, WhatsApp, the counter), the form sends to /api/jobs/apply
- * (answered here, in the browser), and each job has a window poster with a
- * code to scan.
+ * tests/e2e/mockFeeds.mjs). Each lists every way to apply (the form,
+ * Instagram, email, WhatsApp, the counter), the form (a CV first, or just an
+ * Instagram) sends to /api/jobs/apply (answered here, in the browser), and
+ * each job has a window poster with a code to scan.
  */
 
 const JOB = FIXTURE.jobs[0];
@@ -45,6 +45,8 @@ test('a job offers every way to apply, each saying which job', async ({ page }) 
   await expect(page.getByTestId('apply-route-instagram').getByRole('link')).toHaveAttribute('href', /^https:\/\/ig\.me\/m\/[a-z0-9._]+$/);
   await expect(page.getByTestId('apply-route-whatsapp').getByRole('link')).toHaveAttribute('href', /^https:\/\/wa\.me\/34611000999\?text=/);
   await expect(page.getByTestId('apply-route-in-person')).toContainText(FIXTURE.agent.address);
+  const order = await page.locator('[data-testid^="apply-route-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+  expect(order.slice(0, 3)).toEqual(['apply-route-form', 'apply-route-instagram', 'apply-route-email']);
 });
 
 test('the form sends an application for the job, and says thank you', async ({ page }) => {
@@ -63,6 +65,39 @@ test('the form sends an application for the job, and says thank you', async ({ p
   await expect(page.getByTestId('apply-done')).toContainText('Thank you');
   expect(sent).toContain(JOB.id);
   expect(sent).toContain('Ana García');
+});
+
+test('the form asks for a CV first, then an Instagram, and that alone is enough to apply', async ({ page }) => {
+  let sent: string | null = null;
+  await page.route('**/api/jobs/apply', async (route) => {
+    sent = route.request().postData();
+    await route.fulfill({ status: 200, json: { ok: true, again: false } });
+  });
+  await open(page, `/en/jobs/${JOB.id}`);
+  const form = page.getByTestId('apply-form');
+  const top = async (l: ReturnType<typeof form.getByLabel>) => (await l.boundingBox())!.y;
+  const cv = await top(form.getByTestId('apply-cv-box'));
+  const instagram = await top(form.getByLabel('Your Instagram'));
+  const name = await top(form.getByLabel('Your name'));
+  expect(cv).toBeLessThan(instagram);
+  expect(instagram).toBeLessThan(name);
+
+  await form.getByLabel('Your Instagram').fill('https://www.instagram.com/ItsElmus/?igsh=abc');
+  await expect(form.getByTestId('apply-instagram-check')).toHaveAttribute('href', 'https://www.instagram.com/itselmus/');
+  await form.getByRole('checkbox').check();
+  await form.getByRole('button', { name: 'Send my application' }).click();
+  await expect(page.getByTestId('apply-done')).toContainText('Thank you');
+  expect(sent).toContain('instagram.com/ItsElmus');
+});
+
+test('without an Instagram or an email, the form says to add one', async ({ page }) => {
+  await page.route('**/api/jobs/apply', (route) => route.fulfill({ status: 400, json: { error: 'contact' } }));
+  await open(page, `/en/jobs/${JOB.id}`);
+  const form = page.getByTestId('apply-form');
+  await form.getByLabel('Your name').fill('Ana García');
+  await form.getByRole('checkbox').check();
+  await form.getByRole('button', { name: 'Send my application' }).click();
+  await expect(form).toContainText('Add your Instagram or your email');
 });
 
 test('a closed job says so, and points to the others', async ({ page }) => {

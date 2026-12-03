@@ -26,19 +26,20 @@ function Route({ icon, title, body, cta, href, external, testId }: {
 }
 
 /**
- * Every way anyone can apply, side by side: the form on this page, an email,
- * an Instagram or WhatsApp message (each already saying which job), or a CV
- * handed in at the counter. A way the café's details don't have is left out.
+ * Every way anyone can apply, side by side, quickest first: the form on this
+ * page (their CV, or just their Instagram), an Instagram message, an email or
+ * a WhatsApp message (each already saying which job), or a CV handed in at the
+ * counter. A way the café's details don't have is left out.
  */
 export function HowToApply({ copy, routes, formAnchor = '#apply' }: { copy: JobsCopy; routes: ApplyRoutes; formAnchor?: string }) {
   const r = copy.routes;
   return (
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(auto-fit, minmax(150px, 1fr))' } }}>
       <Route testId="apply-route-form" icon={<EditNoteRoundedIcon />} title={r.form.title} body={r.form.body} cta={r.form.cta} href={formAnchor} />
-      {routes.email && <Route testId="apply-route-email" icon={<MailOutlineRoundedIcon />} title={r.email.title}
-        body={fill(r.email.body, { email: routes.email.address })} cta={r.email.cta} href={routes.email.href} />}
       {routes.instagram && <Route testId="apply-route-instagram" icon={<InstagramIcon />} title={r.instagram.title}
         body={fill(r.instagram.body, { handle: routes.instagram.handle })} cta={r.instagram.cta} href={routes.instagram.href} external />}
+      {routes.email && <Route testId="apply-route-email" icon={<MailOutlineRoundedIcon />} title={r.email.title}
+        body={fill(r.email.body, { email: routes.email.address })} cta={r.email.cta} href={routes.email.href} />}
       {routes.whatsapp && <Route testId="apply-route-whatsapp" icon={<WhatsAppIcon />} title={r.whatsapp.title}
         body={fill(r.whatsapp.body, { number: routes.whatsapp.number })} cta={r.whatsapp.cta} href={routes.whatsapp.href} external />}
       {routes.inPerson && <Route testId="apply-route-in-person" icon={<StorefrontOutlinedIcon />} title={r.inPerson.title}
