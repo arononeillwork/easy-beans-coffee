@@ -1,5 +1,6 @@
 import 'server-only';
 import { parseAgentJobs, type AgentJobs } from '@/features/jobs/agentJobs';
+import { withStandingJobs } from '@/features/jobs/standingJobs';
 import { agentFeed } from './feed';
 
 /**
@@ -13,11 +14,10 @@ import { agentFeed } from './feed';
 const REVALIDATE_SECONDS = 60;
 
 /**
- * The jobs, the last read while the agent can't be asked, or null: never read,
- * or the café has never put a job on the website (404). Null reads as "no
- * openings right now" — the pages still take CVs for the next one.
+ * The agent's jobs, the last read while it can't be asked, or null: never read,
+ * or the café has no job on the website (404).
  */
-export const getAgentJobs: () => Promise<AgentJobs | null> = agentFeed({
+const readAgentJobs: () => Promise<AgentJobs | null> = agentFeed({
   name: 'jobs',
   path: 'jobs',
   env: 'BUSINESS_AGENT_JOBS_URL',
@@ -25,3 +25,12 @@ export const getAgentJobs: () => Promise<AgentJobs | null> = agentFeed({
   revalidateSeconds: REVALIDATE_SECONDS,
   noneOn404: true,
 });
+
+/**
+ * The jobs the site shows: the agent's, with the ones the site always shows
+ * (the barista job) added when the agent doesn't list them, so /jobs always
+ * has an opening (src/features/jobs/standingJobs.ts).
+ */
+export async function getAgentJobs(): Promise<AgentJobs> {
+  return withStandingJobs(await readAgentJobs());
+}

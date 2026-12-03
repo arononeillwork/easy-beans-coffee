@@ -3,6 +3,7 @@ import { agentKey, agentSiteUrl } from './newsletter';
 import { sendMail } from '../email/mailer';
 import { instagramProfile } from '@/features/jobs/agentJobs';
 import { theirsToFix, type ApplicationFields } from '@/features/jobs/applicationForm';
+import { agentJobFields } from '@/features/jobs/standingJobs';
 
 /**
  * Applications from the jobs pages into the Business Agent: each one is on its
@@ -19,7 +20,8 @@ import { theirsToFix, type ApplicationFields } from '@/features/jobs/application
 const TIMEOUT_MS = 10_000;
 
 export interface Application extends ApplicationFields {
-  job: { id: string; title: string } | null;
+  /** Standing: one the site always shows and the agent doesn't list, sent to its CV pool wanting that role. */
+  job: { id: string; title: string; standing?: boolean } | null;
   cv: { file_name: string; mime_type: string; bytes: Buffer } | null;
 }
 
@@ -37,14 +39,13 @@ async function toAgent(a: Application): Promise<Sent | null> {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
       body: JSON.stringify({
-        job_id: a.job?.id ?? null,
+        ...agentJobFields(a.job, a.roles),
         full_name: a.full_name,
         email: a.email,
         phone: a.phone,
         instagram: a.instagram,
         availability: a.availability,
         available_from: a.available_from,
-        roles: a.roles,
         languages: a.languages,
         message: a.message,
         cv: a.cv ? { file_name: a.cv.file_name, mime_type: a.cv.mime_type, content: `data:${a.cv.mime_type || 'application/octet-stream'};base64,${a.cv.bytes.toString('base64')}` } : null,

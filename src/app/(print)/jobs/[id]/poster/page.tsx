@@ -23,7 +23,7 @@ export default async function JobPosterPage({ params, searchParams }: {
   const search = await searchParams;
   if (!isJobId(id)) notFound();
   const feed = await getAgentJobs();
-  const job = feed?.jobs.find((j) => j.id === id);
+  const job = feed.jobs.find((j) => j.id === id);
   if (!job) notFound();
   const contact = await jobContact(feed);
   const lang = search.langs === 'en' ? 'en' : 'es';

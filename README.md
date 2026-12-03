@@ -115,6 +115,13 @@ They also tap the languages they speak: the ten most common, shown in the page's
 and added. They're sent by their English name (others as typed) and kept on the applicant on Hiring
 (`COMMON_LANGUAGES` in `src/features/jobs/agentJobs.ts`).
 
+The café is always taking CVs for baristas, so `/jobs` always shows its **Barista** job (part time), even while the
+agent's feed is off or doesn't list it: the site keeps its own copy of that job from Hiring (same id, so the agent's
+links and posters work). Once the agent lists it, the agent's version shows instead, once. An application for it
+while the agent doesn't list it reaches the agent's CV pool wanting "Barista" (the agent would refuse a job it doesn't
+list as closed), or the café's inbox. To stop showing it, take it out of `STANDING_JOBS` in
+`src/features/jobs/standingJobs.ts`.
+
 ### A site for another business
 
 Everything a visitor reads that the business changes (its menu and prices, address, contacts, opening

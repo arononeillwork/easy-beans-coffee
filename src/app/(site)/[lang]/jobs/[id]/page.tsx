@@ -22,7 +22,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://easybeans.es';
 
 async function findJob(id: string): Promise<AgentJob | null> {
   if (!isJobId(id)) return null;
-  return (await getAgentJobs())?.jobs.find((j) => j.id === id) ?? null;
+  return (await getAgentJobs()).jobs.find((j) => j.id === id) ?? null;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; id: string }> }): Promise<Metadata> {
@@ -71,7 +71,7 @@ export default async function JobPage({ params }: { params: Promise<{ lang: stri
   if (!isLang(lang)) notFound();
   const copy = jobsCopy(lang);
   const feed = await getAgentJobs();
-  const job = isJobId(id) ? feed?.jobs.find((j) => j.id === id) ?? null : null;
+  const job = isJobId(id) ? feed.jobs.find((j) => j.id === id) ?? null : null;
   const contact = await jobContact(feed);
 
   // Filled or taken off the website: say so, and still take a CV.
@@ -120,7 +120,7 @@ export default async function JobPage({ params }: { params: Promise<{ lang: stri
           <Typography variant="h2" sx={{ fontSize: '1.6rem', mb: 0.5 }}>{copy.form.title}</Typography>
           <Typography sx={{ color: brand.ink70, mb: 3 }}>{copy.form.quick}</Typography>
           <ApplyForm lang={lang} copy={copy.form} jobs={[{ id: job.id, title: job.title }]} jobId={job.id}
-            accept={feed?.apply.cv_accept ?? '.pdf,.doc,.docx,image/*'} />
+            accept={feed.apply.cv_accept} />
         </Box>
         <HowToApply copy={copy} routes={routes} />
       </Container>

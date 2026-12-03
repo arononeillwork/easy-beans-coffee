@@ -11,6 +11,8 @@ import { FIXTURE } from './mockFeedsFixture.mjs';
  */
 
 const JOB = FIXTURE.jobs[0];
+/** The café's own barista job, which the site always shows (src/features/jobs/standingJobs.ts). */
+const BARISTA_ID = 'b513967d-92ee-49cb-a164-a0343f6832c4';
 
 async function open(page: Page, path: string) {
   await new SitePage(page).withPopupDismissed();
@@ -19,11 +21,44 @@ async function open(page: Page, path: string) {
 
 test('the jobs page lists the agent’s openings and links to each', async ({ page }) => {
   await open(page, '/en/jobs');
-  await expect(page.getByTestId('jobs-list')).toContainText(JOB.title);
-  await expect(page.getByTestId('jobs-list')).toContainText('Part time · 20 h a week · €9,50 an hour');
-  await page.getByRole('link', { name: 'See the job' }).click();
+  const job = page.getByTestId('jobs-list').getByRole('listitem').filter({ hasText: JOB.title });
+  await expect(job).toContainText('Part time · 20 h a week · €9,50 an hour');
+  await job.getByRole('link', { name: 'See the job' }).click();
   await expect(page).toHaveURL(new RegExp(`/en/jobs/${JOB.id}$`));
   await expect(page.getByTestId('job-title')).toHaveText(JOB.title);
+});
+
+test('the café’s barista job always shows, part time, even when the agent doesn’t list it', async ({ page }) => {
+  let sent: string | null = null;
+  await page.route('**/api/jobs/apply', async (route) => {
+    sent = route.request().postData();
+    await route.fulfill({ status: 200, json: { ok: true, again: false } });
+  });
+  await open(page, '/en/jobs');
+  const barista = page.getByTestId('jobs-list').getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Barista', exact: true }) });
+  await expect(barista).toContainText('Part time');
+  await barista.getByRole('link', { name: 'See the job' }).click();
+  await expect(page).toHaveURL(new RegExp(`/en/jobs/${BARISTA_ID}$`));
+  await expect(page.getByTestId('job-title')).toHaveText('Barista');
+  await expect(page.getByTestId('job-description')).toContainText('If “coffee is coffee” makes you wince');
+  await page.getByRole('navigation', { name: 'Language' }).first().getByRole('link', { name: 'Español' }).click();
+  await expect(page).toHaveURL(new RegExp(`/es/jobs/${BARISTA_ID}$`));
+  await expect(page.getByTestId('job-description')).toContainText('Si te chirría oír');
+
+  const form = page.getByTestId('apply-form');
+  await form.getByLabel('Tu Instagram').fill('@itselmus');
+  await form.getByRole('checkbox').check();
+  await form.getByRole('button', { name: 'Enviar mi solicitud' }).click();
+  await expect(page.getByTestId('apply-done')).toBeVisible();
+  expect(sent).toContain(BARISTA_ID);
+});
+
+test('the site takes an application for the barista job the agent doesn’t list', async ({ request }) => {
+  // Not refused as a closed job: with no agent or email here, it can only say it couldn't send it.
+  const res = await request.post('/api/jobs/apply', {
+    multipart: { job_id: BARISTA_ID, instagram: '@itselmus', consent: 'yes', lang: 'en' },
+  });
+  expect(await res.json()).toEqual({ error: 'unavailable' });
 });
 
 test('a job written in both languages shows the half the language toggle picks', async ({ page }) => {

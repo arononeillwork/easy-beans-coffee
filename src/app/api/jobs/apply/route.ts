@@ -66,14 +66,14 @@ export async function POST(request: Request) {
     cv = { file_name: file.name || 'cv', mime_type: type || 'application/octet-stream', bytes: Buffer.from(await file.arrayBuffer()) };
   }
 
-  // The job, as the agent last listed it: one that's gone from the list is closed.
+  // The job, as the agent last listed it (or one the site always shows): one that's gone from the list is closed.
   const jobId = field(form, 'job_id', 40);
-  let job: { id: string; title: string } | null = null;
+  let job: { id: string; title: string; standing: boolean } | null = null;
   if (jobId) {
     if (!isJobId(jobId)) return fail('invalid_request');
-    const listed = (await getAgentJobs())?.jobs.find((j) => j.id === jobId);
+    const listed = (await getAgentJobs()).jobs.find((j) => j.id === jobId);
     if (!listed) return fail('job_closed', 409);
-    job = { id: listed.id, title: listed.title };
+    job = { id: listed.id, title: listed.title, standing: !!listed.standing };
   }
 
   const sent = await sendApplication({ ...read.fields, job, cv });

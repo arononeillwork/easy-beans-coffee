@@ -42,7 +42,7 @@ export default async function JobsPage({ params }: { params: Promise<{ lang: str
   if (!isLang(lang)) notFound();
   const copy = jobsCopy(lang);
   const feed = await getAgentJobs();
-  const jobs = feed?.jobs ?? [];
+  const jobs = feed.jobs;
   const routes = applyRoutes(await jobContact(feed), null, lang);
 
   return (
@@ -82,7 +82,7 @@ export default async function JobsPage({ params }: { params: Promise<{ lang: str
           <Typography variant="h2" sx={{ fontSize: '1.6rem', mb: 0.5 }}>{jobs.length ? copy.form.title : copy.form.titleGeneral}</Typography>
           <Typography sx={{ color: brand.ink70, mb: 3 }}>{copy.form.quick}</Typography>
           <ApplyForm lang={lang} copy={copy.form} jobs={jobs.map((j) => ({ id: j.id, title: j.title }))}
-            accept={feed?.apply.cv_accept ?? '.pdf,.doc,.docx,image/*'} />
+            accept={feed.apply.cv_accept} />
         </Box>
         <HowToApply copy={copy} routes={routes} />
       </Container>

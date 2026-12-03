@@ -23,6 +23,8 @@ export interface AgentJob {
   description: string | null;
   opened_on: string;
   closes_on: string | null;
+  /** One this site always shows and the agent doesn't list right now (src/features/jobs/standingJobs.ts). */
+  standing?: boolean;
 }
 
 export interface AgentJobs {
