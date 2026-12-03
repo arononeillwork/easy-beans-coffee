@@ -13,7 +13,7 @@ import Typography from '@mui/material/Typography';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { JoinClubButton } from '@/features/club/client/JoinClubButton';
-import { clubHoursText, parseClubHours } from '@/features/club/agentClub';
+import { clubAllowance, clubHoursText, parseClubHours } from '@/features/club/agentClub';
 import { formatEuros } from '@/features/order/lib/price';
 import { code128Bars, code128Encodable, code128Modules } from '@/shared/lib/code128';
 import { brand, radius, shadow } from '@/theme/brand';
@@ -150,7 +150,15 @@ export function ClubPass({
     new Intl.DateTimeFormat(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
       new Date(`${date}T12:00:00Z`),
     );
-  const n = club.coffees_per_week;
+  // So many a day, a week or a month (an older agent: one a day, or so many a week).
+  const { coffees: n, period } = clubAllowance(club) ?? { coffees: club.coffees_per_week, period: 'week' as const };
+  const left = pass?.left_this_week ?? 0;
+  // What the pass says this period: ready, so many left, or all had (with when more come).
+  const PERIOD_LINES = {
+    day: { ready: labels.clubDailyReady, left: labels.clubDailyLeft, hadOne: labels.clubDailyHad, hadAll: labels.clubDailyHadAll },
+    week: { ready: labels.clubReady, left: labels.clubLeft, hadOne: labels.clubHadOne, hadAll: labels.clubHadAll },
+    month: { ready: labels.clubMonthlyReady, left: labels.clubMonthlyLeft, hadOne: labels.clubMonthlyHad, hadAll: labels.clubMonthlyHadAll },
+  }[period];
   // Unlimited coffees: " (9:00–11:00)" where it's said.
   const hours = parseClubHours(club.hours);
   const at = hours ? ` (${clubHoursText(hours, lang === 'es' ? 'es' : 'en')})` : '';
@@ -180,15 +188,16 @@ export function ClubPass({
                   ? labels.clubPaused
                   : pass.standing === 'pending'
                     ? labels.clubStarts.replace('{date}', pass.started_on ? day(pass.started_on) : '–')
-                    : club.unlimited && pass.left_this_week > 0
+                    : club.unlimited && left > 0
                       ? labels.clubUnlimitedReady.replace('{hours}', at)
-                    : pass.left_this_week > 0
+                    : (left > 0
                       ? n === 1
-                        ? labels.clubReady
-                        : labels.clubLeft.replace('{left}', String(pass.left_this_week)).replace('{n}', String(n))
+                        ? PERIOD_LINES.ready
+                        : PERIOD_LINES.left.replace('{left}', String(left)).replace('{n}', String(n))
                       : n === 1
-                        ? labels.clubHadOne
-                        : labels.clubHadAll.replace('{n}', String(n))
+                        ? PERIOD_LINES.hadOne
+                        : PERIOD_LINES.hadAll.replace('{n}', String(n))
+                    ).replace('{hours}', left > 0 ? at : '')
             }
           />
           {pass.standing === 'ending' && pass.ends_on && (
@@ -236,7 +245,18 @@ export function ClubPass({
         <>
           <Typography color="text.secondary" sx={{ mb: 3 }}>
             {labels.clubJoinBody
-              .replace('{coffees}', club.unlimited ? labels.clubUnlimited.replace('{hours}', at) : n === 1 ? labels.clubOne : labels.clubMany.replace('{n}', String(n)))
+              .replace(
+                '{coffees}',
+                club.unlimited
+                  ? labels.clubUnlimited.replace('{hours}', at)
+                  : period === 'day'
+                    ? (n === 1 ? labels.clubDaily : labels.clubDailyMany).replace('{n}', String(n)).replace('{hours}', at)
+                    : period === 'month'
+                      ? (n === 1 ? labels.clubMonthly : labels.clubMonthlyMany).replace('{n}', String(n)).replace('{hours}', at)
+                      : n === 1
+                        ? labels.clubOne
+                        : labels.clubMany.replace('{n}', String(n)),
+              )
               .replace('{price}', formatEuros(Math.round(club.price * 100), lang))}
           </Typography>
           {/* Their own checkout, with their email filled in; `join_url` only says the café is taking members. */}

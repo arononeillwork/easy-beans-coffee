@@ -60,6 +60,9 @@ const CARD_STYLE: Record<Section, {
   cold: { title: 'Bebidas Frías', color: ESPRESSO, desc: 'options' },
   bakery: { title: 'Bollería', color: ESPRESSO },
   food: { title: 'Comida', color: brand.rosePinkDeep, fill: brand.rosePinkTint, outline: 'rgba(247, 155, 164, 0.75)', desc: 'both' },
+  // Bags are retail, not the counter menu: they have their own tab online but
+  // no card on the in-café board (COLUMNS below leaves them out).
+  bags: { title: 'Café en Bolsa', color: ESPRESSO },
 };
 
 /** The hand-tuned column split that keeps the whole list above the fold. */

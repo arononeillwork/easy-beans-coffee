@@ -51,18 +51,15 @@ test.describe('drink studio', () => {
     await expect(order.price()).toContainText('€5');
   });
 
-  test('takeaway is the first option and the default; sit in swaps the photo', async ({ page }) => {
+  test('there is no sit-in option: orders are for collection, in a takeaway cup', async ({ page }) => {
     const order = await openStudio(page);
     await order.railEntry('Latte').click();
     await order.temperature('Con hielo').click();
 
-    const serve = page.getByRole('radiogroup', { name: 'Cómo la tomas' });
-    await expect(serve.getByRole('radio').first()).toHaveAccessibleName('Para llevar');
-    await expect(serve.getByRole('radio', { name: 'Para llevar' })).toHaveAttribute('aria-checked', 'true');
+    // One way to have a latte is left, so the "how you take it" switch is gone.
+    await expect(page.getByRole('radiogroup', { name: 'Cómo la tomas' })).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: 'Para aquí' })).toHaveCount(0);
     await expect(order.photo('latte')).toHaveAttribute('src', '/media/drinks/latte/iced-takeaway.webp');
-
-    await serve.getByRole('radio', { name: 'Para aquí' }).click();
-    await expect(order.photo('latte')).toHaveAttribute('src', '/media/drinks/latte/iced-sit-in.webp');
   });
 
   test('shows the açaí granola as standard and gluten free, side by side', async ({ page }) => {

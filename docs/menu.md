@@ -4,7 +4,29 @@
 every choice on it changes the photograph in front of you rather than a line of text in a
 modal.
 
+## Photos come from Square, with the prices
+
+**Since 2026-11-27 the menu's photos are Square's**, carried in the same snapshot as the prices
+(`src/features/menu/livePhoto.ts`), so a photo and a price changed in Square reach the site in the
+same refresh: the agent's feed within five minutes, Square's snapshot within fifteen. No redeploy.
+Which photo, most specific first:
+
+1. Square's photo for the variation being shown (Latte → *Iced* has its own shot in Square).
+2. The agent's `photo_url` for the item (Square's item photo, as the agent reads it).
+3. Square's item photo straight from the catalog (agent not reached).
+4. Only then the site's own photography below, and after that the "photo soon" plate.
+
+To change what the site shows, change the photo on the item (or the variation) in Square. Square
+keeps originals as uploaded (some are 6 MB PNGs), so every one is served through Next's image
+optimizer at the size it is shown (828 px on the stage, 256 px in the rail). They are blended into
+the stage like the cut-outs, so a photo on a white ground looks best. A flavour choice (caramel
+syrup on a latte) no longer swaps the photo when Square has one, because Square has one photo per
+item or variation.
+
 ## The split: local board, Square prices
+
+*History: this section describes the board as built on 2026-08-19. The photography it describes is
+now the fallback for items Square has no photo for; see above.*
 
 The menu used to come entirely from Square, photography included. Square is a good POS and a
 poor art director — about half the catalog had no picture, the ones that existed were whatever
@@ -58,6 +80,30 @@ Square), Square's is shown. Square still charges at checkout, with its own price
 menu from Square and writes a price changed there back to Square within a minute, so the two agree, and
 the server logs any moment they don't. Change a price on the agent's Menu page (or in Square): the
 agent, Google Maps, the screens and this site follow.
+
+## What the owner picks for the website
+
+The agent's menu follows Square, so without a further step anything added in Square (a deal, a
+bag of beans, a test item) is on the website within minutes. That step is the **agent's**: in the
+Business Agent, the Menu page's **Website** tab (`/menu/website`) lists every item with its photo and price, and the owner
+ticks what goes on their website. Once they have chosen, an item new in Square waits there,
+unticked, until they tick it. The site keeps nothing of this; it follows the feed. What the agent
+has to build is in `docs/business-agent-website-menu.md`.
+
+What the site reads from the menu feed for it (`src/features/menu/agentMenu.ts`):
+
+- `on_website` on each item. `false` keeps the item off `/order`, the home page run and
+  `/api/prices` (`forWebsite()`, applied in `getPriceBook()`). The in-café screens
+  (`/display-menu`) read the whole menu and are not affected. Absent counts as `true`, so an
+  agent that doesn't send it yet changes nothing.
+- `website.photo_cache_seconds`: how long customers' devices keep menu photos. Absent: 30 days
+  (the fixed time before). Capped at a year.
+
+Menu photos are served from `/api/menu/photo?src=…&w=…`, which returns Next's optimized copy
+(AVIF/WebP) with `Cache-Control: max-age=<that time>`; the CDN keeps its own copy at most an hour,
+so a new choice reaches devices within the hour (plus the feed's five minutes). Only Square's image
+hosts and the optimizer's own widths are accepted. A photo replaced in Square has a new address, so
+it shows at once whatever is chosen.
 
 ## Prices
 

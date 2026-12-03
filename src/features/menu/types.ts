@@ -33,7 +33,12 @@ export type Temp = 'hot' | 'iced';
  */
 export type Serve = 'sitIn' | 'takeaway' | 'can';
 
-export const SERVES: Serve[] = ['takeaway', 'sitIn', 'can'];
+/**
+ * What the site offers. Online orders are for collection, so "sit in" is not a
+ * choice. `sitIn` stays in the type only because the photography library and
+ * Square's "Sit In" price variation are still named after it.
+ */
+export const SERVES: Serve[] = ['takeaway', 'can'];
 export const TEMPS: Temp[] = ['hot', 'iced'];
 
 /**
@@ -52,10 +57,10 @@ export type Family = 'coffee' | 'matcha' | 'ube' | 'chai' | 'chocolate' | 'fruit
 export type StageHue = Family | 'ubeMatcha';
 
 /** Which half of the board an entry belongs under. */
-export type Section = 'coffee' | 'speciality' | 'smoothies' | 'cold' | 'bakery' | 'food';
+export type Section = 'coffee' | 'speciality' | 'smoothies' | 'cold' | 'bakery' | 'food' | 'bags';
 
 /** The first choice on the board: what kind of thing you are after. */
-export type MenuGroup = 'drinks' | 'food';
+export type MenuGroup = 'drinks' | 'food' | 'bags';
 
 /**
  * How this item's Square variations are named, and therefore what the studio's

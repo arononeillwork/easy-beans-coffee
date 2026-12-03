@@ -377,6 +377,8 @@ function LineThumb({ line }: { line: CartLine }) {
       {showPhoto ? (
         <Image
           src={line.imageUrl!}
+          // Menu photos arrive already sized from /api/menu/photo.
+          unoptimized={line.imageUrl!.startsWith('/api/')}
           alt=""
           fill
           sizes={`${THUMB}px`}

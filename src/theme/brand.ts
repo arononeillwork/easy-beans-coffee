@@ -53,6 +53,19 @@ export const surface = {
   inverse: brand.ink,
 } as const;
 
+/**
+ * The ground of a full-width band that melts into the cream page above and
+ * below it instead of meeting it on a hard line. Cream and the pink tint are
+ * near-twins of different warmth, so a straight edge between them reads as two
+ * paints that don't match; a long fade reads as one wall in changing light.
+ * The fade is as tall as the band's own padding, so content never sits on it.
+ */
+export const BAND_FADE = 'clamp(56px, 9vw, 128px)';
+
+export function bandGround(color: string, { top = brand.cream, bottom = brand.cream } = {}) {
+  return `linear-gradient(to bottom, ${top} 0, ${color} ${BAND_FADE}, ${color} calc(100% - ${BAND_FADE}), ${bottom} 100%)`;
+}
+
 export const text = {
   body: brand.ink,
   muted: brand.ink70,

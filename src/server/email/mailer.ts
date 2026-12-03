@@ -21,6 +21,10 @@ export interface Mail {
   subject: string;
   text: string;
   html: string;
+  /** Files sent with it (a CV): nodemailer's own shape. */
+  attachments?: { filename: string; content: Buffer; contentType?: string }[];
+  /** Where a reply goes, instead of the café's usual reply-to (the applicant, for a CV). */
+  replyTo?: string;
 }
 
 /**
@@ -38,11 +42,12 @@ export async function sendMail(mail: Mail): Promise<boolean> {
     const env = getEmailEnv();
     await getTransporter().sendMail({
       from: env.from,
-      replyTo: env.replyTo,
+      replyTo: mail.replyTo ?? env.replyTo,
       to: mail.to,
       subject: mail.subject,
       text: mail.text,
       html: mail.html,
+      ...(mail.attachments?.length ? { attachments: mail.attachments } : {}),
     });
     return true;
   } catch (err) {

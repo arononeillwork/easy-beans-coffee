@@ -23,21 +23,13 @@ export const en = {
     club: 'Coffee club',
     orderCta: 'Order for collection',
     account: 'Account',
+    jobs: 'Jobs',
   },
   /** The launch bar above the header. Opens the same subscribe modal as the popup. */
   banner: {
-    text: 'Subscribe: 10% off your online orders.',
+    text: 'Subscribe: 10% off our online shop when it opens.',
     cta: 'Subscribe',
   },
-  ticker: [
-    'Dogs welcome',
-    'Sealed in front of you',
-    'Ceremonial matcha',
-    'Ube cooked here',
-    'Chai brewed spice by spice',
-    'Terrace on Calle Pizarro',
-    'Order ahead, skip the queue',
-  ],
   video: {
     headline: 'From first grind to last sip.',
     body: 'Counter, grinder and terrace. This is a day at Easy Beans.',
@@ -48,7 +40,7 @@ export const en = {
     headline: 'Fresh. Sealed. Yours.',
     /** The headline as it is set: one phrase per line. */
     lines: ['Fresh.', 'Sealed.', 'Yours.'],
-    sub: 'Specialty coffee, matcha and healthy drinks — made exactly the same way every time.',
+    sub: 'Order online, skip the queue and collect at the counter.',
     ctaOrder: 'Order for collection',
     ctaMenu: 'See the menu',
     ctaFind: 'Find the café',
@@ -71,10 +63,10 @@ export const en = {
   },
   story: {
     title: 'About us',
-    headline: 'An idea born in Ireland and served on the Costa del Sol.',
+    headline: 'An idea born in Ireland, and brought to life in San Pedro.',
     body: 'Irish-owned specialty café in San Pedro de Alcántara.',
     paragraphs: [
-      'We opened our doors in April 2026 with one promise: your coffee, matcha or ube should taste just as good on your tenth visit as on your first.',
+      'Irish hospitality, Spanish sunshine, and a menu worth coming back for.',
     ],
     photoAlt: 'The Easy Beans terrace on Calle Pizarro',
   },
@@ -217,8 +209,8 @@ export const en = {
     placeholder: 'you@example.com',
   },
   popup: {
-    headline: '10% off your online orders',
-    body: 'For 6 months, when you subscribe.',
+    headline: '10% off our online shop',
+    body: 'For 6 months from launch, when you subscribe.',
     interestsLabel: 'I want to hear about',
     /** Pill labels — two words max so they sit on one line. Keys mirror `INTEREST_KEYS`. */
     interests: {
@@ -239,7 +231,7 @@ export const en = {
     invalidEmail: 'Enter a valid email.',
     invalidPhone: 'Enter a valid phone number, or leave it empty.',
     codeLabel: 'Your code',
-    codeNote: 'Emailed to you as well. Good for 10% off online orders for 6 months.',
+    codeNote: 'Emailed to you as well. 10% off the online shop for 6 months from launch.',
   },
   /** The /account page: Supabase Auth sign-in, then the customer's own details. */
   account: {
@@ -323,6 +315,21 @@ export const en = {
     clubBarcode: 'Barcode for member code {code}',
     clubOne: 'A coffee a week',
     clubMany: '{n} coffees a week',
+    /** One a day: what it gives, and today's coffee on the pass ("{hours}": " (9:00–11:00)", or nothing). */
+    clubDaily: 'A coffee a day{hours}',
+    clubDailyReady: 'Today’s coffee is ready{hours}.',
+    clubDailyHad: 'Today’s coffee: had. The next one’s yours tomorrow.',
+    /** So many a day: what it gives, and what's left today. */
+    clubDailyMany: '{n} coffees a day{hours}',
+    clubDailyLeft: '{left} of {n} coffees left today{hours}.',
+    clubDailyHadAll: 'All {n} coffees had today. More tomorrow.',
+    /** So many a month (the calendar month): what it gives, and what's left this month. */
+    clubMonthly: 'A coffee a month{hours}',
+    clubMonthlyMany: '{n} coffees a month{hours}',
+    clubMonthlyReady: 'This month’s coffee is ready{hours}.',
+    clubMonthlyLeft: '{left} of {n} coffees left this month{hours}.',
+    clubMonthlyHad: 'This month’s coffee: had. The next one’s yours on the 1st.',
+    clubMonthlyHadAll: 'All {n} coffees had this month. More on the 1st.',
     /** Unlimited coffees: "{hours}" is " (9:00–11:00)", or nothing. */
     clubUnlimited: 'Unlimited coffees{hours}',
     clubUnlimitedReady: 'Your free coffee is ready{hours}, one per order.',
@@ -356,6 +363,12 @@ export const en = {
     metaDescription: 'A coffee on us every week, for one monthly price. Join the Easy Beans coffee club.',
     offerOne: '1 coffee a week for {price} a month',
     offerMany: '{n} coffees a week for {price} a month',
+    /** One a day ("{hours}": " (9:00–11:00)", or nothing). */
+    offerDaily: '1 coffee a day{hours} for {price} a month',
+    offerDailyMany: '{n} coffees a day{hours} for {price} a month',
+    /** So many a month: the calendar month. */
+    offerMonthly: '1 coffee a month{hours} for {price} a month',
+    offerMonthlyMany: '{n} coffees a month{hours} for {price} a month',
     /** As many as they like at the times ("{hours}": " (9:00–11:00)"), one per order. */
     offerUnlimited: 'Unlimited coffees{hours} for {price} a month',
     lead: 'Join once, then come in and enjoy. We’ll take care of the rest.',
@@ -368,6 +381,16 @@ export const en = {
     /** Replaces the last step's line when the club is worth more than one a week. */
     freeMany: 'Your coffee’s free, {n} times a week.',
     freeUnlimited: 'Your coffee’s free whenever you come in at those times, one per order.',
+    freeDaily: 'Your coffee’s free, once a day, every day.',
+    /** The eyebrow and the search description, for a club of one a day. */
+    eyebrowDaily: 'Your daily coffee',
+    metaDescriptionDaily: 'A coffee on us every day, for one monthly price. Join the Easy Beans coffee club.',
+    /** So many a day, or a month: the last step's line, the eyebrow and the search description. */
+    freeDailyMany: 'Your coffee’s free, {n} times a day, every day.',
+    freeMonthly: 'Your coffee’s free, once a month.',
+    freeMonthlyMany: 'Your coffee’s free, {n} times a month.',
+    eyebrowMonthly: 'Your monthly coffee',
+    metaDescriptionMonthly: 'Coffee on us every month, for one monthly price. Join the Easy Beans coffee club.',
     cap: 'Up to {amount} a drink. Fancy something dearer? Just pay the difference.',
     cancel: 'Cancel any time.',
     join: 'Join the club',

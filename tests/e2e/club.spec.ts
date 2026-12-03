@@ -12,7 +12,7 @@ import { FIXTURE } from './mockFeedsFixture.mjs';
 
 const MOCK_PORT = Number(process.env.MOCK_FEEDS_PORT ?? Number(process.env.PW_PORT ?? 3000) + 89);
 
-async function setClub(request: APIRequestContext, mode: 'open' | 'closed' | 'none' | 'unlimited') {
+async function setClub(request: APIRequestContext, mode: 'open' | 'closed' | 'none' | 'unlimited' | 'daily' | 'monthly') {
   const res = await request.post(`http://localhost:${MOCK_PORT}/control/club?mode=${mode}`);
   expect(res.ok()).toBe(true);
 }
@@ -81,6 +81,33 @@ test.describe('the club page', () => {
     await expect(page.getByTestId('club-join')).toHaveText('Join the club');
     await open(page, '/es/club');
     await expect(page.getByTestId('club-offer')).toContainText(/Cafés ilimitados \(9:00–11:00\) por 12\s€ al mes/);
+  });
+
+  test('one coffee a day: the offer, how it works and the search description say so, in both languages', async ({ page, request }) => {
+    await setClub(request, 'daily');
+    await open(page, '/en/club');
+    const offer = page.getByTestId('club-offer');
+    await expect(offer).toContainText('Your daily coffee');
+    await expect(offer).toContainText('1 coffee a day for €12 a month');
+    await expect(offer).not.toContainText('a week');
+    await expect(page.getByTestId('club-step').last()).toContainText('Your coffee’s free, once a day, every day.');
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /A coffee on us every day/);
+    await expect(page.getByTestId('club-join')).toHaveText('Join the club');
+    await open(page, '/es/club');
+    await expect(page.getByTestId('club-offer')).toContainText(/1 café al día por 12\s€ al mes/);
+  });
+
+  test('four coffees a month: the offer, how it works and the search description say so, in both languages', async ({ page, request }) => {
+    await setClub(request, 'monthly');
+    await open(page, '/en/club');
+    const offer = page.getByTestId('club-offer');
+    await expect(offer).toContainText('Your monthly coffee');
+    await expect(offer).toContainText('4 coffees a month for €12 a month');
+    await expect(offer).not.toContainText('a week');
+    await expect(page.getByTestId('club-step').last()).toContainText('Your coffee’s free, 4 times a month.');
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Coffee on us every month/);
+    await open(page, '/es/club');
+    await expect(page.getByTestId('club-offer')).toContainText(/4 cafés al mes por 12\s€ al mes/);
   });
 
   test('while the café isn’t taking members, says so instead of the button', async ({ page, request }) => {
@@ -384,6 +411,53 @@ test.describe('the account page', () => {
     await open(page, '/en/account');
 
     await expect(page.getByRole('region', { name: 'E2E Coffee Club' })).toContainText('Unlimited coffees (9:00–11:00, Mon–Fri) for €12.00 a month');
+  });
+
+  test('a member of a club of one a day: today’s coffee ready, then had until tomorrow', async ({ page }) => {
+    await signedIn(page, [{ ...member, daily: true, coffees_per_week: 7, pass: { ...member.pass, used_this_week: 2, left_this_week: 1 } }]);
+    await open(page, '/en/account');
+    await expect(page.getByText('Today’s coffee is ready.')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Barcode for member code 7Q2K 9XMB' })).toBeVisible();
+  });
+
+  test('a member of a club of one a day who’s had today’s: the next one tomorrow', async ({ page }) => {
+    await signedIn(page, [{ ...member, daily: true, coffees_per_week: 7, pass: { ...member.pass, used_this_week: 3, left_this_week: 0 } }]);
+    await open(page, '/en/account');
+    await expect(page.getByText('Today’s coffee: had. The next one’s yours tomorrow.')).toBeVisible();
+  });
+
+  test('not a member of a club of one a day: how to join says a coffee a day', async ({ page }) => {
+    await signedIn(page, [{ ...notYet, daily: true, coffees_per_week: 7 }]);
+    await open(page, '/en/account');
+
+    await expect(page.getByRole('region', { name: 'E2E Coffee Club' })).toContainText('A coffee a day for €12.00 a month');
+  });
+
+  test('a member of a club of two a day: how many are left today, then all had until tomorrow', async ({ page }) => {
+    const twoADay = { ...member, coffees: 2, period: 'day', coffees_per_week: 14 };
+    await signedIn(page, [{ ...twoADay, pass: { ...member.pass, used_this_week: 3, used_in_period: 1, left_this_week: 1 } }]);
+    await open(page, '/en/account');
+    await expect(page.getByText('1 of 2 coffees left today.')).toBeVisible();
+    await signedIn(page, [{ ...twoADay, pass: { ...member.pass, used_this_week: 4, used_in_period: 2, left_this_week: 0 } }]);
+    await open(page, '/en/account');
+    await expect(page.getByText('All 2 coffees had today. More tomorrow.')).toBeVisible();
+  });
+
+  test('a member of a club of four a month: how many are left this month, then more on the 1st', async ({ page }) => {
+    const fourAMonth = { ...member, coffees: 4, period: 'month', coffees_per_week: 1 };
+    await signedIn(page, [{ ...fourAMonth, pass: { ...member.pass, used_this_week: 1, used_in_period: 3, left_this_week: 1 } }]);
+    await open(page, '/en/account');
+    await expect(page.getByText('1 of 4 coffees left this month.')).toBeVisible();
+    await signedIn(page, [{ ...fourAMonth, pass: { ...member.pass, used_this_week: 1, used_in_period: 4, left_this_week: 0 } }]);
+    await open(page, '/en/account');
+    await expect(page.getByText('All 4 coffees had this month. More on the 1st.')).toBeVisible();
+  });
+
+  test('not a member of a club of four a month: how to join says so', async ({ page }) => {
+    await signedIn(page, [{ ...notYet, coffees: 4, period: 'month', coffees_per_week: 1 }]);
+    await open(page, '/en/account');
+
+    await expect(page.getByRole('region', { name: 'E2E Coffee Club' })).toContainText('4 coffees a month for €12.00 a month');
   });
 
   test('a member who is paid up still gets the barcode', async ({ page }) => {

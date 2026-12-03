@@ -1,6 +1,6 @@
 /**
  * The café's coffee club as the Business Agent sells it: what it costs a month
- * (Square charges it) and what it gives each week (the agent counts them). The
+ * (Square charges it) and what it gives each day, week or month (the agent counts them). The
  * site reads it for the public club page and the header's "Join the club".
  *
  * The feed's contract lives in the business-agent repo, docs/WEBSITE.md → "The
@@ -15,14 +15,35 @@ export interface ClubHours {
   days: number[];
 }
 
+/** What the club's coffees are counted over: the café's day, Monday to Sunday, or the calendar month. */
+export type ClubPeriod = 'day' | 'week' | 'month';
+const PERIODS: readonly unknown[] = ['day', 'week', 'month'];
+
+/**
+ * What the club gives: so many coffees a day, a week or a month. An agent from before `coffees` and `period`
+ * sends only `coffees_per_week`, with `daily` for one a day. Null: none of them makes sense.
+ */
+export function clubAllowance(c: { coffees?: unknown; period?: unknown; coffees_per_week?: unknown; daily?: unknown }): { coffees: number; period: ClubPeriod } | null {
+  const whole = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
+  if (whole(c.coffees) && PERIODS.includes(c.period)) return { coffees: c.coffees, period: c.period as ClubPeriod };
+  if (c.daily === true) return { coffees: 1, period: 'day' };
+  return whole(c.coffees_per_week) ? { coffees: c.coffees_per_week, period: 'week' } : null;
+}
+
 export interface ClubOffer {
   name: string;
   /** A month, in `currency`. */
   price: number;
   currency: string;
+  /** So many free coffees each `period`. */
+  coffees: number;
+  period: ClubPeriod;
+  /** About what it comes to a week, as the agent sends it. */
   coffees_per_week: number;
-  /** As many coffees as they like at `hours`, one per order, rather than `coffees_per_week`. */
+  /** As many coffees as they like at `hours`, one per order, rather than `coffees` a `period`. */
   unlimited: boolean;
+  /** One coffee a day (`coffees` 1, `period` day); never with `unlimited`. */
+  daily: boolean;
   /** The free coffee only at these times; null: whenever the café is open. */
   hours: ClubHours | null;
   /** The most a free coffee is worth (a dearer drink costs the difference); null when not said. */
@@ -71,7 +92,7 @@ export function clubHoursText(h: ClubHours, lang: 'en' | 'es'): string {
 
 /**
  * The feed, checked: version 1 with a club that has a name, a price and its
- * coffees a week. Anything else is null, so the page never shows half an offer.
+ * coffees a day, a week or a month. Anything else is null, so the page never shows half an offer.
  * Joining stays shut unless the agent says it's open.
  */
 export function parseAgentClub(raw: unknown): AgentClub | null {
@@ -79,9 +100,11 @@ export function parseAgentClub(raw: unknown): AgentClub | null {
   const { club } = raw;
   const name = text(club.name);
   const price = amount(club.price);
-  const coffees = amount(club.coffees_per_week);
+  const allowance = clubAllowance(club);
   const currency = (text(club.currency) ?? 'EUR').toUpperCase();
-  if (!name || !price || !coffees || !Number.isInteger(coffees) || !/^[A-Z]{3}$/.test(currency)) return null;
+  if (!name || !price || !allowance || !/^[A-Z]{3}$/.test(currency)) return null;
+  const unlimited = club.unlimited === true;
+  const perWeek = amount(club.coffees_per_week);
   return {
     version: 1,
     business: { id: typeof raw.business.id === 'number' ? raw.business.id : 0, name: text(raw.business.name) ?? '' },
@@ -89,8 +112,10 @@ export function parseAgentClub(raw: unknown): AgentClub | null {
       name,
       price,
       currency,
-      coffees_per_week: coffees,
-      unlimited: club.unlimited === true,
+      ...allowance,
+      coffees_per_week: perWeek && Number.isInteger(perWeek) ? perWeek : allowance.coffees,
+      unlimited,
+      daily: !unlimited && allowance.period === 'day' && allowance.coffees === 1,
       hours: parseClubHours(club.hours),
       max_value: amount(club.max_value),
       taking_members: club.taking_members === true,
@@ -109,15 +134,32 @@ export function clubMoney(value: number, currency: string, lang: 'en' | 'es'): s
   }).format(value);
 }
 
-/** "1 coffee a week for €10 a month", or "Unlimited coffees (9:00–11:00) for €10 a month", from the dictionary's forms of it. */
-export function clubOfferLine(
-  club: ClubOffer,
-  copy: { offerOne: string; offerMany: string; offerUnlimited: string },
-  lang: 'en' | 'es',
-): string {
-  const line = club.unlimited ? copy.offerUnlimited : club.coffees_per_week === 1 ? copy.offerOne : copy.offerMany;
+/** The dictionary's forms of the offer: one coffee or {n}, for each period, and unlimited. */
+export interface OfferCopy {
+  offerOne: string;
+  offerMany: string;
+  offerDaily: string;
+  offerDailyMany: string;
+  offerMonthly: string;
+  offerMonthlyMany: string;
+  offerUnlimited: string;
+}
+
+/**
+ * "1 coffee a week for €10 a month", "2 coffees a day for €25 a month", "4 coffees a month for €10 a month", or
+ * "Unlimited coffees (9:00–11:00) for €10 a month", from the dictionary's forms of it.
+ */
+export function clubOfferLine(club: Pick<ClubOffer, 'coffees' | 'period' | 'unlimited' | 'hours' | 'price' | 'currency'>, copy: OfferCopy, lang: 'en' | 'es'): string {
+  const one = club.coffees === 1;
+  const line = club.unlimited
+    ? copy.offerUnlimited
+    : club.period === 'day'
+      ? one ? copy.offerDaily : copy.offerDailyMany
+      : club.period === 'month'
+        ? one ? copy.offerMonthly : copy.offerMonthlyMany
+        : one ? copy.offerOne : copy.offerMany;
   return line
-    .replace('{n}', String(club.coffees_per_week))
+    .replace('{n}', String(club.coffees))
     .replace('{hours}', club.hours ? ` (${clubHoursText(club.hours, lang)})` : '')
     .replace('{price}', clubMoney(club.price, club.currency, lang));
 }

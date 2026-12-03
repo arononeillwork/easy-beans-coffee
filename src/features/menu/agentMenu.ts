@@ -10,8 +10,11 @@
  * - An item the agent lists that this site has no copy or photography for
  *   still appears, in the section its category maps to, with the agent's
  *   name and description and the "photo soon" plate, and can be ordered.
- * - Items the site does know keep everything that makes them look right:
- *   the bilingual copy, the photography, the option rails (`drinks.ts`).
+ * - Items the site does know keep their bilingual copy and option rails
+ *   (`drinks.ts`).
+ * - The photos are the agent's (Square's), carried with the price: change an
+ *   item's photo in Square and the site shows it when it next shows the price.
+ *   See ./livePhoto.
  *
  * - The prices shown are the agent's: change a price on its Menu page and the
  *   site, the screens and Google Maps all show it within minutes. Where the
@@ -51,6 +54,18 @@ export interface AgentMenuItem {
   /** The other ways it is sold, each at its whole price. */
   variants: Array<{ name: string; price: number | null }>;
   square_id: string | null;
+  /**
+   * Whether the owner put it on their website (the agent's Menu →
+   * Website). False keeps it on the screens and printed menus but off the site;
+   * absent (an agent from before the choice existed) counts as true.
+   */
+  on_website?: boolean;
+}
+
+/** The owner's website settings, as the agent sends them with the menu. */
+export interface AgentWebsiteSettings {
+  /** How long customers' devices keep menu photos, in seconds; null: the site's default. */
+  photo_cache_seconds: number | null;
 }
 
 export interface AgentMenuSection {
@@ -66,6 +81,8 @@ export interface AgentMenu {
   source: 'custom' | 'square';
   generated_at: string;
   sections: AgentMenuSection[];
+  /** Absent from an agent that doesn't send it yet. */
+  website?: AgentWebsiteSettings;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -97,6 +114,7 @@ export function parseAgentMenu(raw: unknown): AgentMenu | null {
           ? item.variants.filter(isObject).flatMap((v) => (text(v.name) ? [{ name: text(v.name)!, price: amount(v.price) }] : []))
           : [],
         square_id: text(item.square_id),
+        ...(typeof item.on_website === 'boolean' ? { on_website: item.on_website } : {}),
       });
     }
     sections.push({ name: text(section.name), extras: section.extras === true, items });
@@ -111,6 +129,31 @@ export function parseAgentMenu(raw: unknown): AgentMenu | null {
     source: raw.source === 'square' ? 'square' : 'custom',
     generated_at: text(raw.generated_at) ?? new Date(0).toISOString(),
     sections,
+    ...(isObject(raw.website) ? { website: { photo_cache_seconds: photoCacheSeconds(raw.website.photo_cache_seconds) } } : {}),
+  };
+}
+
+function photoCacheSeconds(value: unknown): number | null {
+  const seconds = amount(value);
+  return seconds !== null && seconds >= 0 ? Math.min(Math.round(seconds), MAX_PHOTO_CACHE_SECONDS) : null;
+}
+
+/** A year: the longest a device is ever told to keep a photo, whatever the feed says. */
+export const MAX_PHOTO_CACHE_SECONDS = 365 * 24 * 60 * 60;
+
+/**
+ * The agent's menu as the website shows it: without the items the owner left
+ * off their website in the agent. The owner chooses there (Menu →
+ * Website), and an item new in Square stays off until they tick it — that rule
+ * is the agent's. The in-café screens follow the whole menu, not this.
+ */
+export function forWebsite(menu: AgentMenu | null): AgentMenu | null {
+  if (!menu) return null;
+  return {
+    ...menu,
+    sections: menu.sections.map((section) =>
+      section.extras ? section : { ...section, items: section.items.filter((item) => item.on_website !== false) },
+    ),
   };
 }
 
@@ -189,6 +232,7 @@ export function applyAgentMenu(
       name: entry.name,
       description: entry.description?.trim() || null,
       featured: entry.featured,
+      photo: entry.photo_url?.trim() || null,
     });
     const agent = agentCents(entry, item);
     prices.set(item.id, agent);
@@ -223,6 +267,7 @@ const SECTION_OF: Array<[RegExp, Section]> = [
   [/^(smoothies?|batidos?|juices?|zumos?)$/, 'smoothies'],
   [/^(cold drinks?|soft drinks?|drinks|bebidas( frias)?|refrescos|the fridge|la nevera|alcohol|beers?|cervezas?|wines?|water)$/, 'cold'],
   [/^(bakery|pastr(y|ies)|cakes?|sweet things|bolleria|pasteleria|tartas?|dulces)$/, 'bakery'],
+  [/^((coffee )?bags?|(coffee )?beans|retail|cafe en (bolsa|grano)|bolsas?( de cafe)?)$/, 'bags'],
 ];
 
 function sectionFor(name: string | null): Section {
@@ -237,15 +282,17 @@ const FAMILY: Record<Section, Family> = {
   cold: 'bottle',
   bakery: 'coffee',
   food: 'fruit',
+  bags: 'coffee',
 };
 
 const SERVES: Record<Section, Serve[]> = {
-  coffee: ['takeaway', 'sitIn'],
-  speciality: ['takeaway', 'sitIn'],
-  smoothies: ['takeaway', 'sitIn'],
+  coffee: ['takeaway'],
+  speciality: ['takeaway'],
+  smoothies: ['takeaway'],
   cold: ['takeaway'],
-  bakery: ['sitIn'],
-  food: ['sitIn'],
+  bakery: ['takeaway'],
+  food: ['takeaway'],
+  bags: ['takeaway'],
 };
 
 const same = (value: string): Bilingual => ({ en: value, es: value });
@@ -277,6 +324,22 @@ function slug(value: string): string {
 
 const KNOWN = new Map(KNOWN_OPTIONS.map((ref) => [normalizeName(ref.square), ref]));
 
+/** A Square variation name that is a pack size: "250g", "1 kg", "330ml". */
+const SIZE = /^\d+(?:[.,]\d+)?\s?(?:g|kg|ml|cl|l)$/i;
+
+/**
+ * The description, led by the pack size when the item comes in one size only.
+ * With two sizes (a 1kg and a 250g bag) the pick list says it; with one there
+ * is no list, so "250g" in Square would otherwise show nowhere.
+ */
+function withSize(description: string, variations: VariationMap, section: Section): Bilingual {
+  const size = variations.by === 'none' && SIZE.test(variations.name.trim()) ? variations.name.trim() : null;
+  if (!size) return same(description);
+  const join = (lead: string) => (description ? `${lead} ${description}` : lead);
+  if (section !== 'bags') return same(join(`${size}.`));
+  return { en: join(`${size} bag.`), es: join(`Bolsa de ${size}.`) };
+}
+
 /** An item the site has no copy for, dressed from the agent and Square. */
 function drinkFromAgent(item: PricedItem & { listing: Listing }, id: string): Drink {
   const section = sectionFor(item.listing.section);
@@ -290,11 +353,11 @@ function drinkFromAgent(item: PricedItem & { listing: Listing }, id: string): Dr
     family: FAMILY[section],
     name: same(item.listing.name),
     tagline: blurb ?? same(''),
-    description: same(item.listing.description ?? ''),
+    description: withSize(item.listing.description ?? '', variations, section),
     variations,
-    serves: variations.by === 'serve' ? ['takeaway', 'sitIn'] : SERVES[section],
+    serves: SERVES[section],
     options,
-    madeToOrder: section !== 'bakery' && section !== 'cold',
+    madeToOrder: section !== 'bakery' && section !== 'cold' && section !== 'bags',
   };
 }
 

@@ -26,6 +26,8 @@ export interface MenuVariation {
   name: string;
   priceCents: number;
   currency: string;
+  /** Square photo for this variation (e.g. its own "Iced" shot), when it has one. */
+  imageUrl?: string;
 }
 
 /**

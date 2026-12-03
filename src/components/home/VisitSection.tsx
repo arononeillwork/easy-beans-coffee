@@ -14,7 +14,8 @@ import type { Lang } from '@/i18n/config';
 import type { SiteContent } from '@/i18n/content/en';
 import type { CafeReviews } from '@/features/reviews/agentReviews';
 import type { CafeDetails } from '@/features/details/agentDetails';
-import { brand, radius, shadow } from '@/theme/brand';
+import { bandGround, brand, radius, shadow } from '@/theme/brand';
+import { BELOW_HEADER, HEADER_HEIGHT } from '@/theme/layout';
 import { Stars } from '@/components/marketing/Stars';
 import { OpenNowPill } from './OpenNowPill';
 
@@ -48,9 +49,18 @@ export function VisitSection({
       id="visit"
       component="section"
       aria-labelledby="visit-title"
-      sx={{ scrollMarginTop: { xs: 124, md: 136 }, backgroundColor: brand.rosePinkTint, overflow: 'hidden' }}
+      sx={{
+        scrollMarginTop: HEADER_HEIGHT,
+        background: bandGround(brand.rosePinkTint),
+        overflow: 'hidden',
+        // On a laptop the section is exactly one screen below the header, with
+        // the words and the photo centred in it.
+        minHeight: BELOW_HEADER,
+        display: 'flex',
+        alignItems: 'center',
+      }}
     >
-      <Container maxWidth="lg" sx={{ py: { xs: 8, md: 13 } }}>
+      <Container maxWidth="lg" sx={{ py: { xs: 6, md: 3 } }}>
         <Box
           sx={{
             display: 'grid',
@@ -177,7 +187,10 @@ export function VisitSection({
             <Box
               sx={{
                 position: 'relative',
-                aspectRatio: '4 / 5',
+                // Phone: a 4:5 portrait. Laptop: as tall as the screen allows
+                // (header and section padding taken off), however wide the column.
+                aspectRatio: { xs: '4 / 5', md: 'auto' },
+                height: { md: `clamp(340px, calc(100dvh - ${HEADER_HEIGHT.md + 48}px), 640px)` },
                 borderRadius: `${radius.xl}px`,
                 overflow: 'hidden',
                 boxShadow: shadow.lift,

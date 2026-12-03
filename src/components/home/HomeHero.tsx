@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography';
 import { localePath, type Lang } from '@/i18n/config';
 import type { SiteContent } from '@/i18n/content/en';
 import { brand, radius } from '@/theme/brand';
+import { BELOW_HEADER } from '@/theme/layout';
 import { FilmFrame } from './FilmFrame';
 
 /**
@@ -18,17 +19,12 @@ import { FilmFrame } from './FilmFrame';
  * fills whatever height is left, so on a short laptop window the buttons are
  * still on the first screen rather than a scroll away.
  */
-const HEADER = { xs: 124, md: 136 };
-
 export function HomeHero({ t, lang }: { t: SiteContent; lang: Lang }) {
   return (
     <Container
       maxWidth="lg"
       sx={{
-        height: {
-          xs: `calc(100dvh - ${HEADER.xs}px)`,
-          md: `calc(100dvh - ${HEADER.md}px)`,
-        },
+        height: BELOW_HEADER,
         minHeight: { xs: 520, md: 420 },
         // A very tall window should not stretch the hero into a poster.
         maxHeight: { md: 760 },

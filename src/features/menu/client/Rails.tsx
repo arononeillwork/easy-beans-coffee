@@ -1,13 +1,14 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, type RefObject } from 'react';
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
-import { formatMenuPrice } from '@/features/order/lib/price';
-import { brand, motion, radius, shadow } from '@/theme/brand';
-import { isSceneFrame } from '../drinkArt';
-import type { Lang } from '../types';
-import { RailArrow, useRailOverflow } from './ScrollArrows';
+import { useEffect, useRef, type RefObject } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import { formatMenuPrice } from "@/features/order/lib/price";
+import { brand, motion, radius, shadow } from "@/theme/brand";
+import { isSceneFrame } from "../drinkArt";
+import { isLivePhoto } from "../livePhoto";
+import type { Lang } from "../types";
+import { RailArrow, useRailOverflow } from "./ScrollArrows";
 
 /**
  * The two horizontal rails that navigate the board: which part of the menu, and
@@ -18,7 +19,10 @@ import { RailArrow, useRailOverflow } from './ScrollArrows';
  * resets it — because a selected thing off-screen reads as no selection at all.
  */
 
-function useKeepInView(activeIndex: number, scroller: RefObject<HTMLDivElement | null>) {
+function useKeepInView(
+  activeIndex: number,
+  scroller: RefObject<HTMLDivElement | null>,
+) {
   const items = useRef<Array<HTMLElement | null>>([]);
 
   useEffect(() => {
@@ -26,10 +30,13 @@ function useKeepInView(activeIndex: number, scroller: RefObject<HTMLDivElement |
     const root = scroller.current;
     if (!target || !root) return;
 
-    const left = target.offsetLeft - root.clientWidth / 2 + target.clientWidth / 2;
+    const left =
+      target.offsetLeft - root.clientWidth / 2 + target.clientWidth / 2;
     root.scrollTo({
       left: Math.max(0, left),
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
     });
   }, [activeIndex, scroller]);
 
@@ -37,12 +44,12 @@ function useKeepInView(activeIndex: number, scroller: RefObject<HTMLDivElement |
 }
 
 const RAIL_SX = {
-  display: 'flex',
+  display: "flex",
   gap: 1,
-  overflowX: 'auto',
-  scrollSnapType: 'x proximity',
-  scrollbarWidth: 'none' as const,
-  '&::-webkit-scrollbar': { display: 'none' },
+  overflowX: "auto",
+  scrollSnapType: "x proximity",
+  scrollbarWidth: "none" as const,
+  "&::-webkit-scrollbar": { display: "none" },
 };
 
 /**
@@ -66,9 +73,9 @@ export function SectionRail<T extends string>({
       role="tablist"
       aria-label={label}
       sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        justifyContent: 'center',
+        display: "flex",
+        flexWrap: "wrap",
+        justifyContent: "center",
         gap: 1,
         px: { xs: 2.5, sm: 3 },
         py: 1.5,
@@ -85,20 +92,20 @@ export function SectionRail<T extends string>({
             aria-selected={selected}
             onClick={() => onChange(section.id)}
             sx={{
-              flex: '0 0 auto',
+              flex: "0 0 auto",
               px: 2.25,
               py: 1,
-              border: '1px solid',
-              borderColor: selected ? 'transparent' : brand.ink12,
+              border: "1px solid",
+              borderColor: selected ? "transparent" : brand.ink12,
               borderRadius: radius.pill,
               backgroundColor: selected ? brand.ink : brand.white,
               color: selected ? brand.cream : brand.ink70,
-              boxShadow: selected ? shadow.soft : 'none',
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-              fontSize: '0.8125rem',
+              boxShadow: selected ? shadow.soft : "none",
+              cursor: "pointer",
+              fontFamily: "inherit",
+              fontSize: "0.8125rem",
               fontWeight: 500,
-              whiteSpace: 'nowrap',
+              whiteSpace: "nowrap",
               transition: `background-color ${motion.fast} ${motion.easeStandard}, color ${motion.fast} ${motion.easeStandard}`,
             }}
           >
@@ -148,12 +155,18 @@ export function DrinkRail({
   const items = useKeepInView(activeIndex, scroller);
 
   return (
-    <Box sx={{ position: 'relative' }}>
+    <Box sx={{ position: "relative" }}>
       <Box
         ref={scroller}
         role="listbox"
         aria-label={label}
-        sx={{ ...RAIL_SX, px: { xs: 2.5, sm: 3 }, pb: 0.5, pt: 1.5, justifyContent: { md: 'safe center' } }}
+        sx={{
+          ...RAIL_SX,
+          px: { xs: 2.5, sm: 3 },
+          pb: 0.5,
+          pt: 1.5,
+          justifyContent: { md: "safe center" },
+        }}
       >
         {drinks.map((drink, index) => {
           const selected = index === activeIndex;
@@ -169,42 +182,58 @@ export function DrinkRail({
               aria-selected={selected}
               onClick={() => onSelect(index)}
               sx={{
-                scrollSnapAlign: 'center',
-                flex: '0 0 auto',
-                width: 76,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
+                scrollSnapAlign: "center",
+                flex: "0 0 auto",
+                width: 88,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
                 gap: 0.5,
                 p: 0.75,
-                border: '1px solid',
+                border: "1px solid",
                 // Plain white chips with a hairline; the chosen one lifts.
-                borderColor: selected ? 'transparent' : brand.ink06,
+                borderColor: selected ? "transparent" : brand.ink06,
                 borderRadius: `${radius.lg}px`,
                 // No backdrop-filter: it would isolate the multiply-blended
                 // thumbnail from the wash and leave a white box in the chip.
                 backgroundColor: brand.white,
-                boxShadow: selected ? shadow.lift : 'none',
-                transform: selected ? 'translateY(-3px)' : 'none',
+                boxShadow: selected ? shadow.lift : "none",
+                transform: selected ? "translateY(-3px)" : "none",
                 opacity: drink.soldOut ? 0.45 : 1,
-                cursor: 'pointer',
-                fontFamily: 'inherit',
+                cursor: "pointer",
+                fontFamily: "inherit",
                 transition: `background-color ${motion.fast} ${motion.easeStandard}, box-shadow ${motion.base} ${motion.easeOutSoft}, transform ${motion.base} ${motion.easeOutSoft}`,
-                '@media (prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none' },
+                "@media (prefers-reduced-motion: reduce)": {
+                  transition: "none",
+                  transform: "none",
+                },
               }}
             >
+              {/* Whole photographs (Square's, and the site's scene shots) fill
+                  the tile; only the site's cut-out cups sit inside it,
+                  blended into the white. */}
               <Box
                 aria-hidden
                 sx={{
-                  width: 42,
-                  height: 46,
-                  backgroundImage: drink.thumb ? `url(${drink.thumb})` : 'none',
-                  backgroundColor: drink.thumb ? 'transparent' : brand.limewashTint,
-                  borderRadius: isSceneFrame(drink.thumb) || !drink.thumb ? `${radius.sm}px` : 0,
-                  backgroundSize: isSceneFrame(drink.thumb) ? 'cover' : 'contain',
-                  backgroundPosition: 'center bottom',
-                  backgroundRepeat: 'no-repeat',
-                  mixBlendMode: drink.thumb && !isSceneFrame(drink.thumb) ? 'multiply' : 'normal',
+                  width: 68,
+                  height: 68,
+                  backgroundImage: drink.thumb ? `url(${drink.thumb})` : "none",
+                  backgroundColor: drink.thumb
+                    ? "transparent"
+                    : brand.limewashTint,
+                  borderRadius:
+                    fillsTile(drink.thumb) || !drink.thumb
+                      ? `${radius.md}px`
+                      : 0,
+                  backgroundSize: fillsTile(drink.thumb) ? "cover" : "contain",
+                  backgroundPosition: fillsTile(drink.thumb)
+                    ? "center"
+                    : "center bottom",
+                  backgroundRepeat: "no-repeat",
+                  mixBlendMode:
+                    drink.thumb && !fillsTile(drink.thumb)
+                      ? "multiply"
+                      : "normal",
                 }}
               />
               <Typography
@@ -213,28 +242,32 @@ export function DrinkRail({
                 sx={{
                   // Fixed two-line box: a "Cortado Doble" must not stand taller
                   // than a "Latte" and push its own price out of the rail.
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  height: '2.4em',
-                  fontSize: '0.6875rem',
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  height: "2.4em",
+                  fontSize: "0.6875rem",
                   lineHeight: 1.2,
                   fontWeight: selected ? 500 : 400,
                   color: brand.ink,
-                  textAlign: 'center',
+                  textAlign: "center",
                 }}
               >
                 {drink.name}
               </Typography>
               <Typography
                 component="span"
-                sx={{ fontSize: '0.625rem', color: brand.ink45, whiteSpace: 'nowrap' }}
+                sx={{
+                  fontSize: "0.625rem",
+                  color: brand.ink45,
+                  whiteSpace: "nowrap",
+                }}
               >
                 {drink.soldOut
                   ? soldOutLabel
                   : drink.fromCents !== undefined
                     ? formatMenuPrice(drink.fromCents, lang)
-                    : '·'}
+                    : "·"}
               </Typography>
             </Box>
           );
@@ -242,8 +275,23 @@ export function DrinkRail({
       </Box>
 
       {/* The scroll affordance: a rail longer than the screen says so. */}
-      <RailArrow side="left" label={scrollBackLabel} visible={overflow.back} onClick={() => page(-1)} />
-      <RailArrow side="right" label={scrollAheadLabel} visible={overflow.ahead} onClick={() => page(1)} />
+      <RailArrow
+        side="left"
+        label={scrollBackLabel}
+        visible={overflow.back}
+        onClick={() => page(-1)}
+      />
+      <RailArrow
+        side="right"
+        label={scrollAheadLabel}
+        visible={overflow.ahead}
+        onClick={() => page(1)}
+      />
     </Box>
   );
+}
+
+/** A whole photograph, which fills its tile, rather than a cut-out cup. */
+function fillsTile(src: string | null): boolean {
+  return isSceneFrame(src) || isLivePhoto(src);
 }

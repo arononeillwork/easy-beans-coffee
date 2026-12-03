@@ -3,13 +3,13 @@ import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 import type { SiteContent } from '@/i18n/content/en';
-import { brand, radius } from '@/theme/brand';
+import { bandGround, brand, radius } from '@/theme/brand';
 
 /** The thing the café is known for, said once, beside the photograph of it. */
 export function CanBand({ t }: { t: SiteContent }) {
   return (
-    <Box component="section" sx={{ backgroundColor: brand.rosePinkTint }}>
-      <Container maxWidth="lg" sx={{ py: { xs: 8, md: 12 } }}>
+    <Box component="section" sx={{ background: bandGround(brand.rosePinkTint) }}>
+      <Container maxWidth="lg" sx={{ py: { xs: 10, md: 16 } }}>
         <Box
           sx={{
             display: 'grid',

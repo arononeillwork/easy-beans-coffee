@@ -193,9 +193,8 @@ const SERVE_NOTE: Record<Serve, Record<Lang, string>> = {
  * The cart line for a composed choice, or null when it cannot be sold — no
  * Square variation, or the item is out.
  *
- * `imageUrl` is now a local path rather than a Square CDN URL, which is the
- * whole point of the rebuild: the cart thumbnail is the same photograph the
- * customer just chose, served from our own origin.
+ * `imageUrl` is the photo the customer was just shown on the stage (Square's
+ * when it has one, see ./livePhoto), so the cart matches what they chose.
  */
 export function toCartLine(
   drink: Drink,

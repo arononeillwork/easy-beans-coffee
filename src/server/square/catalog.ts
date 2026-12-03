@@ -106,6 +106,7 @@ export function normalizeCatalog(
         name: vData.name ?? '',
         priceCents: moneyToCents(vData.priceMoney),
         currency: vData.priceMoney?.currency ?? 'EUR',
+        imageUrl: vData.imageIds?.length ? images.get(vData.imageIds[0]) : undefined,
       });
     }
     if (variations.length === 0) continue;

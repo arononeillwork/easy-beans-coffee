@@ -88,6 +88,7 @@ export default defineConfig({
       BUSINESS_AGENT_REVIEWS_URL: 'https://businesssagent.com/api/site/1/reviews',
       BUSINESS_AGENT_POSTS_URL: 'https://businesssagent.com/api/site/1/posts',
       BUSINESS_AGENT_CLUB_URL: 'https://businesssagent.com/api/site/1/club',
+      BUSINESS_AGENT_JOBS_URL: 'https://businesssagent.com/api/site/1/jobs',
       // Only the café TV's poster mode still reads Instagram itself (the stand-in too).
       INSTAGRAM_ACCESS_TOKEN: 'e2e-token',
     },

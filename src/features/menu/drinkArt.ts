@@ -82,6 +82,18 @@ export function resolveArt(art: string, temp: Temp | null, serve: Serve): string
   const exact = `${tempSlug}-${SERVE_SLUG[serve]}`;
   if (frames.includes(exact)) return frame(art, exact);
 
+  // The menu is takeaway-first: a drink never falls back to the café's own
+  // mug or glass while any takeaway cup exists for it, even at the other
+  // temperature. A takeaway cup in the wrong temperature still reads as the
+  // right vessel; a mug never does.
+  if (serve === 'takeaway') {
+    const otherTemp = tempSlug === 'hot' ? 'iced' : 'hot';
+    for (const t of [tempSlug, otherTemp]) {
+      const key = `${t}-${SERVE_SLUG.takeaway}`;
+      if (frames.includes(key)) return frame(art, key);
+    }
+  }
+
   for (const candidate of SERVE_FALLBACK) {
     const key = `${tempSlug}-${SERVE_SLUG[candidate]}`;
     if (frames.includes(key)) return frame(art, key);
