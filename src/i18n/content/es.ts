@@ -109,6 +109,7 @@ export const es: SiteContent = {
     address: 'C. Pizarro 8, 29670 San Pedro de Alcántara, Málaga',
     directions: 'Cómo llegar',
     whatsapp: 'WhatsApp',
+    glovo: 'Pedir en Glovo',
     amenities: ['Perros bienvenidos', 'Wifi', 'Terraza'],
     photoAlt: 'La terraza en la calle Pizarro',
   },
