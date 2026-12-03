@@ -26,6 +26,7 @@ test.describe('phone menu', () => {
       ['shop', 'Tienda'],
       ['story', 'Sobre nosotros'],
       ['findUs', 'Visítanos'],
+      ['jobs', 'Empleo'],
       ['account', 'Mi cuenta'],
     ] as const) {
       const item = page.getByTestId(`drawer-${key}`);
@@ -39,6 +40,28 @@ test.describe('phone menu', () => {
     await page.getByTestId('drawer-account').click();
     // The dev server compiles /account on first visit, so allow it time.
     await expect(page).toHaveURL(/\/es\/account$/, { timeout: 30_000 });
+  });
+});
+
+test.describe('computer bar', () => {
+  // The narrowest screen that gets the bar rather than the phone menu, in
+  // Spanish, whose words are the longest.
+  test.use({ viewport: { width: 900, height: 800 } });
+
+  test('has Jobs beside the other pages, fitting a small laptop', async ({ page }) => {
+    const home = new HomePage(page);
+    await home.withPopupDismissed();
+    await home.open();
+
+    const jobs = page.locator('header nav').first().getByRole('link', { name: 'Empleo' });
+    await expect(jobs).toBeVisible();
+    await expect(jobs).toHaveAttribute('href', '/es/jobs');
+    // Everything on the bar fits: the page never scrolls sideways.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+    await jobs.click();
+    await expect(page).toHaveURL(/\/es\/jobs$/, { timeout: 30_000 });
+    await expect(page.locator('header nav').first().getByRole('link', { name: 'Empleo' })).toHaveAttribute('aria-current', 'page');
   });
 });
 

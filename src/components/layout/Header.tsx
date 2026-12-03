@@ -41,14 +41,16 @@ const NAV = [
   { href: '/shop', key: 'shop', Icon: StorefrontOutlinedIcon },
   { href: '/about', key: 'story', Icon: FavoriteBorderRoundedIcon },
   { href: '/#visit', key: 'findUs', Icon: PlaceOutlinedIcon },
+  // The café is always hiring baristas, so Jobs is on the bar on a computer
+  // too, not only in the phone menu.
+  { href: '/jobs', key: 'jobs', Icon: WorkOutlineRoundedIcon },
 ] as const;
 
 /** The phone menu: every page plus the account, each with its icon. */
 const DRAWER_NAV = [
   ...NAV,
-  // In the phone menu and the footer; the desktop bar stays at four links.
+  // In the phone menu and the footer; on a computer it's the club button.
   { href: '/club', key: 'club', Icon: LoyaltyOutlinedIcon },
-  { href: '/jobs', key: 'jobs', Icon: WorkOutlineRoundedIcon },
   { href: '/account', key: 'account', Icon: PersonOutlineRoundedIcon },
 ] as const;
 
@@ -78,7 +80,9 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
           maxWidth: 1280,
           width: '100%',
           mx: 'auto',
-          gap: { xs: 0.5, md: 1, lg: 2 },
+          // Snug between 900 and 1200px, so the five links, the club and order
+          // buttons, language and account fit on a small laptop in Spanish.
+          gap: { xs: 0.5, md: 0.75, lg: 2 },
           // Kept slim: the roundel is the tallest thing on the bar, so the bar
           // is the roundel plus a little air. Pages that size themselves to the
           // screen subtract this (see HEADER_HEIGHT in theme/layout).
@@ -121,7 +125,7 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
 
         <Box sx={{ flexGrow: 1 }} />
 
-        <Box component="nav" sx={{ display: { xs: 'none', md: 'flex' }, gap: { md: 2, lg: 3 }, alignItems: 'center' }}>
+        <Box component="nav" sx={{ display: { xs: 'none', md: 'flex' }, gap: { md: 1.25, lg: 3 }, alignItems: 'center' }}>
           {NAV.map((item) => {
             const href = localePath(lang, item.href);
             const active = pathname === href;
@@ -136,7 +140,7 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
                   py: 0.75,
                   textDecoration: 'none',
                   color: 'text.primary',
-                  fontSize: '0.9375rem',
+                  fontSize: { md: '0.875rem', lg: '0.9375rem' },
                   whiteSpace: 'nowrap',
                   fontWeight: 500,
                   '&:hover': { color: brand.rosePinkDeep },
