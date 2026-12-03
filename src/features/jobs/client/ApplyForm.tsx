@@ -5,6 +5,7 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
+import Chip from '@mui/material/Chip';
 import Collapse from '@mui/material/Collapse';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import InputAdornment from '@mui/material/InputAdornment';
@@ -15,15 +16,16 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import AttachFileRoundedIcon from '@mui/icons-material/AttachFileRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import InstagramIcon from '@mui/icons-material/Instagram';
 import type { Lang } from '@/i18n/config';
-import { SITE_CV_MAX_BYTES, instagramHandle, instagramProfile } from '../agentJobs';
+import { COMMON_LANGUAGES, SITE_CV_MAX_BYTES, cleanLanguages, instagramHandle, instagramProfile, languageLabel } from '../agentJobs';
 import type { JobsCopy } from '../copy';
 import { brand, radius } from '@/theme/brand';
 
 type Problem = keyof JobsCopy['form']['errors'];
-const FIELD_ERRORS = new Set<Problem>(['full_name', 'email', 'instagram', 'contact', 'phone', 'consent', 'cv']);
+const FIELD_ERRORS = new Set<Problem>(['full_name', 'email', 'instagram', 'contact', 'phone', 'languages', 'consent', 'cv']);
 
 /**
  * Applying on the site: for one job, or (with several, or none) the visitor
@@ -32,7 +34,8 @@ const FIELD_ERRORS = new Set<Problem>(['full_name', 'email', 'instagram', 'conta
  *
  * Their CV comes first, as what the café most wants; then their Instagram,
  * which is enough on its own (typed or pasted, with a link to check it's
- * them). Without it, a name and an email. Everything else is optional, folded
+ * them). Without it, a name and an email. Then the languages they speak: the
+ * common ones to tap, any other typed. Everything else is optional, folded
  * away under "Tell us more" so the form stays short.
  */
 export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
@@ -48,6 +51,8 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
   const [file, setFile] = useState<File | null>(null);
   const [instagram, setInstagram] = useState('');
   const [more, setMore] = useState(false);
+  const [languages, setLanguages] = useState<string[]>([]);
+  const [otherLanguage, setOtherLanguage] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [done, setDone] = useState<null | { again: boolean }>(null);
@@ -71,6 +76,10 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
     form.set('lang', lang);
     form.delete('cv');
     if (file) form.set('cv', file);
+    // The languages tapped, and one typed but not added yet.
+    form.delete('languages');
+    form.delete('language_other');
+    for (const l of cleanLanguages([...languages, otherLanguage])) form.append('languages', l);
     try {
       const res = await fetch('/api/jobs/apply', { method: 'POST', body: form });
       const json = (await res.json().catch(() => ({}))) as { ok?: boolean; again?: boolean; error?: string };
@@ -101,6 +110,14 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
   const err = (f: Problem) => (problem === f ? copy.errors[f] : undefined);
   const pool = job === '';
   const handle = instagramHandle(instagram);
+  const toggleLanguage = (value: string) =>
+    setLanguages((ls) => (ls.includes(value) ? ls.filter((l) => l !== value) : cleanLanguages([...ls, value])));
+  const addLanguage = () => {
+    if (!otherLanguage.trim()) return;
+    setLanguages((ls) => cleanLanguages([...ls, otherLanguage]));
+    setOtherLanguage('');
+  };
+  const typedLanguages = languages.filter((l) => !COMMON_LANGUAGES.some((c) => c.value === l));
 
   return (
     <Box component="form" onSubmit={submit} noValidate data-testid="apply-form">
@@ -145,6 +162,29 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
           <TextField name="full_name" label={copy.name} autoComplete="name" error={!!err('full_name')} helperText={err('full_name')} sx={{ flex: 1 }} />
           <TextField name="email" type="email" label={copy.email} autoComplete="email" error={!!(err('email') ?? err('contact'))} helperText={err('email') ?? err('contact')} sx={{ flex: 1 }} />
         </Stack>
+
+        <Box data-testid="apply-languages" role="group" aria-labelledby="apply-languages-label">
+          <Typography id="apply-languages-label" variant="body2" sx={{ fontWeight: 600, mb: 1 }}>{copy.languages}</Typography>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+            {COMMON_LANGUAGES.map((l) => {
+              const on = languages.includes(l.value);
+              return (
+                <Chip key={l.value} label={l.label[lang]} clickable onClick={() => toggleLanguage(l.value)} aria-pressed={on}
+                  color={on ? 'primary' : 'default'} variant={on ? 'filled' : 'outlined'} icon={on ? <CheckRoundedIcon /> : undefined} />
+              );
+            })}
+            {typedLanguages.map((l) => (
+              <Chip key={l} label={languageLabel(l, lang)} color="primary" onDelete={() => toggleLanguage(l)} />
+            ))}
+          </Box>
+          <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'flex-start' }}>
+            <TextField name="language_other" size="small" label={copy.languageOther} value={otherLanguage} sx={{ flex: 1, maxWidth: 320 }}
+              onChange={(e) => setOtherLanguage(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addLanguage(); } }}
+              error={!!err('languages')} helperText={err('languages')} slotProps={{ htmlInput: { maxLength: 40 } }} />
+            <Button variant="outlined" onClick={addLanguage} disabled={!otherLanguage.trim()} sx={{ minHeight: 40 }}>{copy.languageAdd}</Button>
+          </Stack>
+        </Box>
 
         {/* The rest is optional: folded away, still sent when filled in. */}
         <Button onClick={() => setMore((m) => !m)} aria-expanded={more} data-testid="apply-more" size="small"

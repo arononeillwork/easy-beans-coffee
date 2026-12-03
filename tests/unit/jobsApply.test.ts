@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { instagramHandle, instagramProfile } from '@/features/jobs/agentJobs';
+import { cleanLanguages, instagramHandle, instagramProfile, languageLabel } from '@/features/jobs/agentJobs';
 import { readApplicationForm, theirsToFix } from '@/features/jobs/applicationForm';
 
 /**
@@ -13,13 +13,14 @@ import { readApplicationForm, theirsToFix } from '@/features/jobs/applicationFor
  * Run with `npm run test:unit`.
  */
 
-const form = (fields: Record<string, string>) => {
+const form = (fields: Record<string, string>, languages: string[] = []) => {
   const f = new FormData();
   for (const [k, v] of Object.entries({ consent: 'yes', lang: 'en', ...fields })) f.set(k, v);
+  for (const l of languages) f.append('languages', l);
   return f;
 };
-const fields = (f: Record<string, string>) => {
-  const read = readApplicationForm(form(f));
+const fields = (f: Record<string, string>, languages: string[] = []) => {
+  const read = readApplicationForm(form(f, languages));
   assert.ok('fields' in read, JSON.stringify(read));
   return read.fields;
 };
@@ -78,4 +79,13 @@ test('an agent from before Instagram alone was enough never turns them away for 
   assert.equal(theirsToFix('job_closed', false), true);
   assert.equal(theirsToFix('server_error', true), false);
   assert.equal(theirsToFix(undefined, true), false);
+});
+
+test('the languages they speak: the common ones by their English name, any other as typed', () => {
+  assert.deepEqual(fields({ instagram: '@itselmus' }, ['Spanish', 'English', ' Catalan ', 'inglés', 'catalan']).languages, ['Spanish', 'English', 'Catalan']);
+  assert.deepEqual(fields({ instagram: '@itselmus' }).languages, []);
+  assert.deepEqual(cleanLanguages(['Español', 'NEERLANDÉS', 'Árabe']), ['Spanish', 'Dutch', 'Arabic']);
+  assert.equal(cleanLanguages(Array.from({ length: 20 }, (_, i) => `L${i}`)).length, 12);
+  assert.equal(languageLabel('Dutch', 'es'), 'Neerlandés');
+  assert.equal(languageLabel('Catalan', 'es'), 'Catalan');
 });
