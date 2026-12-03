@@ -288,6 +288,8 @@ export const es: SiteContent = {
     clubEnds: 'Termina el {date}.',
     clubShow: 'Enséñalo en la barra al pedir.',
     clubCode: 'Código de socio',
+    clubMember: 'Socio',
+    clubAddToWallet: 'Añadir a Apple Wallet',
     clubBarcode: 'Código de barras del código de socio {code}',
     clubOne: 'Un café a la semana',
     clubMany: '{n} cafés a la semana',

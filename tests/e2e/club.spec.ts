@@ -232,15 +232,15 @@ test.describe('the account page', () => {
     },
   };
 
-  /** Signed in, with the club answering `clubs` in turn (the last one from then on). */
-  async function signedIn(page: Page, clubs: unknown[]) {
+  /** Signed in, with the club answering `clubs` in turn (the last one from then on); `wallet`: Apple Wallet is set up. */
+  async function signedIn(page: Page, clubs: unknown[], { wallet = false } = {}) {
     await page.route('**/api/account', (route) => route.fulfill({ json: { profile } }));
     await page.route('**/api/account/orders', (route) => route.fulfill({ json: { orders: [] } }));
     const reads = { count: 0 };
     await page.route('**/api/account/club', (route) => {
       const club = clubs[Math.min(reads.count, clubs.length - 1)];
       reads.count += 1;
-      return route.fulfill({ json: { club } });
+      return route.fulfill({ json: { club, wallet } });
     });
     return reads;
   }
@@ -424,6 +424,41 @@ test.describe('the account page', () => {
 
     await expect(page.getByRole('img', { name: 'Barcode for member code 7Q2K 9XMB' })).toBeVisible();
     await expect(page.getByTestId('club-pay-now')).toHaveCount(0);
+  });
+
+  test.describe('on an iPhone', () => {
+    test.use({
+      viewport: { width: 390, height: 844 },
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    });
+
+    test('a member can add their pass to Apple Wallet, in their language', async ({ page }) => {
+      await signedIn(page, [member], { wallet: true });
+      await open(page, '/en/account');
+
+      await expect(page.getByTestId('club-add-to-wallet')).toHaveText('Add to Apple Wallet');
+      await expect(page.getByTestId('club-add-to-wallet')).toHaveAttribute('href', '/api/account/club/wallet?lang=en');
+    });
+
+    test('no Wallet button while Apple Wallet isn’t set up, or a month is owed', async ({ page }) => {
+      const owed = { ...member, pass: { ...member.pass, standing: 'payment_failed', left_this_week: 0 } };
+      await signedIn(page, [member]);
+      await open(page, '/en/account');
+      await expect(page.getByRole('img', { name: /Barcode/ })).toBeVisible();
+      await expect(page.getByTestId('club-add-to-wallet')).toHaveCount(0);
+
+      await signedIn(page, [owed], { wallet: true });
+      await open(page, '/en/account');
+      await expect(page.getByText('Your last payment didn’t go through', { exact: false })).toBeVisible();
+      await expect(page.getByTestId('club-add-to-wallet')).toHaveCount(0);
+    });
+  });
+
+  test('not on an Apple device: no Wallet button', async ({ page }) => {
+    await signedIn(page, [member], { wallet: true });
+    await open(page, '/en/account');
+    await expect(page.getByRole('img', { name: /Barcode/ })).toBeVisible();
+    await expect(page.getByTestId('club-add-to-wallet')).toHaveCount(0);
   });
 
   test('after three minutes without a pass, stops asking and says what to do', async ({ page }) => {

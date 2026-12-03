@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
   // let the test server's stand-in Supabase address leak into a running
   // `npm run dev` and blank the real /admin board.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // The Apple Wallet pass reads the site's icon from disk; public/ isn't in a route's bundle otherwise.
+  outputFileTracingIncludes: {
+    '/api/account/club/wallet': ['./public/icon-192.png'],
+  },
   turbopack: {
     // Webpack's resolve.alias matches by prefix, so one entry covers every
     // subpath. Turbopack matches exactly, so the `/*` form is required or

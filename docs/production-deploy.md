@@ -40,6 +40,9 @@ Set for **Production** only — never reuse sandbox values:
 | `CLOUDFLARE_API_TOKEN` · `VERCEL_TOKEN` · `VERCEL_TEAM_ID` | *(optional)* Domain & DNS editing at `/admin/website` — see `docs/website-admin.md` |
 | `ANTHROPIC_API_KEY` | *(optional)* Website studio at `/admin/website`. Prices: `WEBSITE_PRICE_NEW_CENTS` / `WEBSITE_PRICE_REDESIGN_CENTS` |
 | `OFFER_VALID_DAYS` | *(optional)* Code lifetime in days. Unset means codes never expire. |
+| `APPLE_WALLET_PASS_TYPE_ID` · `APPLE_WALLET_TEAM_ID` | *(optional)* "Add to Apple Wallet" on the coffee club pass. Pass Type ID (e.g. `pass.com.easybeanscoffee.club`) and Team ID from developer.apple.com → Certificates, Identifiers & Profiles. Unset = no button. |
+| `APPLE_WALLET_CERT` · `APPLE_WALLET_KEY` · `APPLE_WALLET_KEY_PASSPHRASE` | The Pass Type ID certificate and its private key as PEM (pasted, or base64 of the PEM on one line); passphrase only if the key has one. Server-only secrets. |
+| `APPLE_WALLET_WWDR` | Apple's WWDR intermediate certificate (G4) as PEM or base64 PEM, from apple.com/certificateauthority. |
 
 ## Steps
 

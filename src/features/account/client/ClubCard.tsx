@@ -6,6 +6,8 @@ import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
+import LocalCafeRoundedIcon from '@mui/icons-material/LocalCafeRounded';
+import WalletIcon from '@mui/icons-material/Wallet';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { JoinClubButton } from '@/features/club/client/JoinClubButton';
 import { clubAllowance, clubHoursText, parseClubHours } from '@/features/club/agentClub';
@@ -37,6 +39,7 @@ export const groupedCode = (code: string) => (code.length > 4 ? `${code.slice(0,
  */
 export function ClubCard({ name, email }: { name: string | null; email: string | null }) {
   const [club, setClub] = useState<AccountClub | null>(null);
+  const [wallet, setWallet] = useState(false);
   const [joined] = useState(
     () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('club') === 'joined',
   );
@@ -49,14 +52,20 @@ export function ClubCard({ name, email }: { name: string | null; email: string |
 
     const read = async () => {
       let next: AccountClub | null = null;
+      let canWallet = false;
       try {
         const res = await fetch('/api/account/club');
-        if (res.ok) next = ((await res.json()) as { club: AccountClub | null }).club;
+        if (res.ok) {
+          const body = (await res.json()) as { club: AccountClub | null; wallet?: boolean };
+          next = body.club;
+          canWallet = body.wallet === true;
+        }
       } catch {
         // The account page never fails over the club: no card is all.
       }
       if (cancelled) return;
       setClub(next);
+      setWallet(canWallet);
       if (!joined) return;
       if (next?.pass || next?.payment_failed) {
         // Welcomed with their pass, or told the payment didn't go through: a reload from here is just the account page.
@@ -78,13 +87,13 @@ export function ClubCard({ name, email }: { name: string | null; email: string |
     };
   }, [joined]);
 
-  if (!joined) return club ? <ClubPass club={club} name={name} email={email} /> : null;
+  if (!joined) return club ? <ClubPass club={club} name={name} email={email} wallet={wallet} /> : null;
   // Back from the checkout, the card declined: no welcome, the way to try again.
-  if (club?.payment_failed && !club.pass) return <ClubPass club={club} name={name} email={email} />;
+  if (club?.payment_failed && !club.pass) return <ClubPass club={club} name={name} email={email} wallet={wallet} />;
   return (
     <Stack spacing={3}>
       <Welcome waiting={club?.pass ? null : slow ? 'slow' : 'settingUp'} />
-      {club?.pass && <ClubPass club={club} name={name} email={email} />}
+      {club?.pass && <ClubPass club={club} name={name} email={email} wallet={wallet} />}
     </Stack>
   );
 }
@@ -117,7 +126,18 @@ function Welcome({ waiting }: { waiting: 'settingUp' | 'slow' | null }) {
  * The card itself, for a club already read: the member's pass, the way to pay a payment that didn't go through,
  * or how to join; nothing when none applies. A payment owed never shows the barcode.
  */
-export function ClubPass({ club, name, email = null }: { club: AccountClub; name: string | null; email?: string | null }) {
+export function ClubPass({
+  club,
+  name,
+  email = null,
+  wallet = false,
+}: {
+  club: AccountClub;
+  name: string | null;
+  email?: string | null;
+  /** The pass can go into Apple Wallet (the site has the Apple Wallet settings). */
+  wallet?: boolean;
+}) {
   const { t, lang } = useLanguage();
   const labels = t.account;
   const pass = club.pass;
@@ -141,18 +161,54 @@ export function ClubPass({ club, name, email = null }: { club: AccountClub; name
   const hours = parseClubHours(club.hours);
   const at = hours ? ` (${clubHoursText(hours, lang === 'es' ? 'es' : 'en')})` : '';
 
-  return (
-    <Box
-      component="section"
-      aria-label={club.name}
-      sx={{ backgroundColor: brand.white, borderRadius: `${radius.xl}px`, boxShadow: shadow.soft, p: { xs: 3, md: 4 } }}
-    >
-      <Typography variant="h4" component="h2" sx={{ mb: 1 }}>
-        {club.name}
-      </Typography>
+  if (pass) {
+    return (
+      <Box
+        component="section"
+        aria-label={club.name}
+        data-testid="club-pass"
+        sx={{ backgroundColor: brand.white, borderRadius: `${radius.xl}px`, boxShadow: shadow.soft, overflow: 'hidden' }}
+      >
+        {/* The card's face: Rose Pink, like the pass in Wallet. */}
+        <Box
+          sx={{
+            backgroundColor: brand.rosePink,
+            px: { xs: 3, md: 4 },
+            py: { xs: 2.5, md: 3 },
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 2,
+          }}
+        >
+          <Box sx={{ minWidth: 0 }}>
+            <Typography sx={{ fontSize: '0.75rem', fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: brand.ink }}>
+              Easy Beans Coffee
+            </Typography>
+            <Typography variant="h4" component="h2" sx={{ color: brand.ink }}>
+              {club.name}
+            </Typography>
+          </Box>
+          <Box
+            aria-hidden
+            sx={{
+              flexShrink: 0,
+              width: 48,
+              height: 48,
+              borderRadius: '50%',
+              backgroundColor: brand.white,
+              display: 'grid',
+              placeItems: 'center',
+            }}
+          >
+            <LocalCafeRoundedIcon sx={{ color: brand.rosePinkDeep }} />
+          </Box>
+        </Box>
 
-      {pass ? (
-        <>
+        <Box sx={{ p: { xs: 3, md: 4 } }}>
+          <Typography sx={{ fontSize: '0.75rem', fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: brand.ink45 }}>
+            {labels.clubMember}
+          </Typography>
           {/* The name, big: what the team reads to find them on the till. */}
           {name && (
             <Typography sx={{ fontSize: { xs: '1.75rem', md: '2rem' }, fontWeight: 600, lineHeight: 1.2, mb: 1 }}>{name}</Typography>
@@ -202,10 +258,26 @@ export function ClubPass({ club, name, email = null }: { club: AccountClub; name
           )}
 
           {pass.standing !== 'payment_failed' && (
-            <Typography sx={{ fontSize: '0.75rem', color: brand.ink45, mt: 2 }}>{labels.clubShow}</Typography>
+            <Typography sx={{ fontSize: '0.75rem', color: brand.ink45, mt: 2, textAlign: 'center' }}>{labels.clubShow}</Typography>
           )}
-        </>
-      ) : owed ? (
+
+          {wallet && pass.standing !== 'payment_failed' && pass.card_code && <AddToWallet lang={lang} label={labels.clubAddToWallet} />}
+        </Box>
+      </Box>
+    );
+  }
+
+  return (
+    <Box
+      component="section"
+      aria-label={club.name}
+      sx={{ backgroundColor: brand.white, borderRadius: `${radius.xl}px`, boxShadow: shadow.soft, p: { xs: 3, md: 4 } }}
+    >
+      <Typography variant="h4" component="h2" sx={{ mb: 1 }}>
+        {club.name}
+      </Typography>
+
+      {owed ? (
         // Signed up, but the first payment didn't go through: not a member yet, so no pass and no second sign-up.
         <Box data-testid="club-payment-failed">
           <Typography sx={{ fontWeight: 600, color: brand.rosePinkDeep }}>{labels.clubFirstFailedTitle}</Typography>
@@ -236,6 +308,39 @@ export function ClubPass({ club, name, email = null }: { club: AccountClub; name
           <JoinClubButton />
         </>
       )}
+    </Box>
+  );
+}
+
+/**
+ * Adds the pass to Apple Wallet: the signed `.pkpass` from /api/account/club/wallet, which Safari hands straight to
+ * Wallet. Only on Apple devices (iPhone, iPad, Mac), where Wallet is; elsewhere the file would just download.
+ */
+function AddToWallet({ lang, label }: { lang: string; label: string }) {
+  const [apple, setApple] = useState(false);
+  useEffect(() => {
+    setApple(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent));
+  }, []);
+  if (!apple) return null;
+  return (
+    <Box sx={{ mt: 3, display: 'flex', justifyContent: 'center' }}>
+      <Button
+        href={`/api/account/club/wallet?lang=${lang}`}
+        data-testid="club-add-to-wallet"
+        startIcon={<WalletIcon />}
+        sx={{
+          backgroundColor: '#000000',
+          color: '#FFFFFF',
+          borderRadius: '12px',
+          px: 3,
+          py: 1.25,
+          fontWeight: 600,
+          textTransform: 'none',
+          '&:hover': { backgroundColor: '#1F1F1F' },
+        }}
+      >
+        {label}
+      </Button>
     </Box>
   );
 }

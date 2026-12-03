@@ -305,6 +305,10 @@ export const en = {
     clubEnds: 'Ends {date}.',
     clubShow: 'Show this at the counter when you order.',
     clubCode: 'Member code',
+    /** Above their name on the pass. */
+    clubMember: 'Member',
+    /** Apple's own wording for the button that adds the pass to Wallet. */
+    clubAddToWallet: 'Add to Apple Wallet',
     clubBarcode: 'Barcode for member code {code}',
     clubOne: 'A coffee a week',
     clubMany: '{n} coffees a week',
