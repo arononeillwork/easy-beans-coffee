@@ -197,7 +197,39 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
     [sectionDrinks, itemFor, choiceFor, lang],
   );
 
+  /**
+   * `?drink=<id>` opens the studio on that drink: a tap on a line of the menu
+   * list (/order) lands here. Read once, then taken off the address, and held
+   * until the customer picks something else — the board can still change
+   * under it (prices arriving reshape a section), and the drink should stay.
+   */
+  const [wanted, setWanted] = useState<string | null>(null);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get("drink");
+    if (!id) return;
+    setWanted(id);
+    url.searchParams.delete("drink");
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${url.pathname}${url.search}${url.hash}`,
+    );
+  }, []);
+  useEffect(() => {
+    if (!wanted) return;
+    const found = board.find((entry) => entry.id === wanted);
+    if (!found) return;
+    setSection(found.section);
+    setIndex(
+      board
+        .filter((entry) => entry.section === found.section)
+        .indexOf(found),
+    );
+  }, [wanted, board]);
+
   const changeSection = useCallback((next: Section) => {
+    setWanted(null);
     setSection(next);
     setIndex(0);
     setJustAdded(false);
@@ -219,6 +251,7 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
   );
 
   const selectDrink = useCallback((next: number) => {
+    setWanted(null);
     setIndex(next);
     setJustAdded(false);
   }, []);

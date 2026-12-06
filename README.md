@@ -1,7 +1,8 @@
 # Easy Beans Coffee — Website + Collection Ordering
 
-Next.js 15 (App Router, TypeScript, MUI) site for the café in San Pedro de Alcántara, with a
-Square-powered collection-ordering module at `/order`.
+Next.js 15 (App Router, TypeScript, MUI) site for the café in San Pedro de Alcántara: the menu as
+a list at `/order` (what the QR code on the receipts opens) and a Square-powered
+collection-ordering module at `/order/collect`.
 
 ## Stack
 
@@ -28,10 +29,11 @@ npm run media:drinks         # pull the drink photography from Drive and encode 
 | Route | What |
 | --- | --- |
 | `/` | Marketing site (ES default, EN toggle) |
-| `/menu` | Redirects to `/order` — the menu and ordering are one screen |
+| `/menu` | Redirects to `/order`, the menu |
 | `/shop` | Retail collections (beans, matcha & chai, gift sets) from Square |
 | `/shop/[collection]` · `/shop/[collection]/[handle]` | Product grid and product page |
-| `/order` | The drink studio: build a drink, then cart → Square hosted checkout |
+| `/order` | The menu as a list: every category the Business Agent keeps, every item and today's price, with a pinned bar of categories. What the receipts' QR code opens. "Order for collection" (and any line of the menu) goes to `/order/collect` |
+| `/order/collect` | The drink studio: build a drink, then cart → Square hosted checkout. `?drink=<id>` opens it on that drink |
 | `/order/status/[token]` | Live order status (polls; webhook-fed) |
 | `/admin` | Internal todo board (Supabase `ToDo`) |
 | `/admin/website` | Owner's website desk: domains + Cloudflare DNS editor, and the website studio (redesign / generate a site, regenerate, buy the build-out) |
@@ -40,7 +42,15 @@ npm run media:drinks         # pull the drink photography from Drive and encode 
 
 ## The menu
 
-`/order` is the drink studio: one screen showing one drink at full size, which you swipe
+`/order` is the menu as a plain list, built to be read on a phone (it's where the QR code on
+the receipts lands): the Business Agent's categories in its order (Speciality, Classics,
+Pancakes & Crêpes…), each item with a short line and today's price — hot and iced side by side,
+sit-in and takeaway as one, the tostadas a line each — then the extras (oat milk, syrups, an
+extra shot) at Square's modifier prices. It reads the same price book as the studio, so nothing
+is kept twice (`src/features/menu/list`). The order button, and a tap on any line, go to the
+studio at `/order/collect`.
+
+`/order/collect` is the drink studio: one screen showing one drink at full size, which you swipe
 sideways to change and reconfigure in place — hot or iced, sit in / takeaway / can, milk,
 syrup, purée, cold foam. Choosing caramel on a latte does not tick a box, it turns the cup
 on screen into the caramel latte, because the café shoots one.

@@ -1,8 +1,35 @@
-# The drink studio
+# The menu list and the drink studio
 
-`/order` is the menu and the ordering flow, one screen. It shows one drink at full size, and
-every choice on it changes the photograph in front of you rather than a line of text in a
-modal.
+`/order` is the menu as a list; `/order/collect` is ordering for collection, the drink studio.
+Both read the same price book (below), so a change in the Business Agent or Square reaches both.
+
+## The list (`/order`)
+
+The QR code on the receipts opens `/order`, so it is a menu to read on a phone: every category,
+every item, today's price. `src/features/menu/list/menuList.ts` builds it from the price book and
+`boardDrinks()`; `MenuList.tsx` draws it.
+
+- **Categories** are the Business Agent's own (its sections: Speciality, Classics, Pancakes &
+  Crêpes…), in the agent's order, so the list reads like the menu kept there. Known names have
+  Spanish (`CATEGORY_NAMES`); a new one shows as the agent writes it. Coffee bags go last. Without
+  the agent (or Square) the site's own sections are used.
+- **Items** keep the board's order. The line under a name is the board's tagline (`drinks.ts`), or
+  for an item only the agent knows, the agent's description. A line every row of a category shares
+  ("De la barra") is dropped.
+- **Prices**: hot and iced in two columns; sit in / takeaway as one price; an item sold several
+  ways at one price is one price with its ways listed (soft drinks), at several prices a line each
+  (tostadas, a 1 kg and a 250 g bag). Sold out says so.
+- **Extras** come last: Square's modifier lists on the items listed, at Square's prices — the ones
+  that cost extra, plus the shared lists (milk, at no extra cost). Cold foam (`comingSoon`) never shows.
+- A bar of category pills stays pinned under the header and follows the reading. "Order for
+  collection" sits at the top and floats at the bottom of a phone once that one has scrolled away;
+  any line opens the studio on that item (`/order/collect?drink=<id>`; the studio reads it and takes
+  it off the address).
+
+## The studio (`/order/collect`)
+
+The studio is the ordering flow, one screen. It shows one drink at full size, and every choice on
+it changes the photograph in front of you rather than a line of text in a modal.
 
 ## Photos come from Square, with the prices
 
@@ -54,8 +81,8 @@ The café keeps its menu once, in the Business Agent (its back office: `business
 sends it to Google Maps, the screens, the printed menus — and here. So **which items are on the
 menu is the agent's to say** (`src/features/menu/agentMenu.ts`):
 
-- An item taken **off the menu** in the agent leaves `/order`, the home page run and the in-café
-  board, the same way it leaves Google Maps.
+- An item taken **off the menu** in the agent leaves `/order` (the list and the studio), the home
+  page run and the in-café board, the same way it leaves Google Maps.
 - An item the agent lists that `drinks.ts` has no entry for still appears, in the section its
   category maps to (Classics → Coffee, Cold Drinks → Cold Drinks, anything unknown → Food), with the
   agent's name and description, the "photo soon" plate, Square's variations and modifier lists — and
@@ -67,7 +94,7 @@ menu is the agent's to say** (`src/features/menu/agentMenu.ts`):
 The feed is `GET https://businesssagent.com/api/site/1/menu` (Easy Beans is business 1), public and
 switched on in the agent under Website & SEO → *The menu on your website*; its contract is
 `docs/WEBSITE.md` in the business-agent repo. It is read every five minutes
-(`src/server/businessAgent/menuFeed.ts`), and `/order` regenerates every five minutes, so a change
+(`src/server/businessAgent/menuFeed.ts`), and `/order` and `/order/collect` regenerate every five minutes, so a change
 in the agent is here within a few. If the agent can't be reached the last menu read is kept; with
 none, the board is `drinks.ts` as shipped. `BUSINESS_AGENT_MENU_URL` points it elsewhere or turns it
 `off`; a laptop or the e2e suite reads nothing unless it's set.

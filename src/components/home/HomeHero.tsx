@@ -66,7 +66,7 @@ export function HomeHero({ t, lang }: { t: SiteContent; lang: Lang }) {
             {t.hero.sub}
           </Typography>
           <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap">
-            <Button component={Link} href={localePath(lang, '/order')} variant="contained">
+            <Button component={Link} href={localePath(lang, '/order/collect')} variant="contained">
               {t.hero.ctaOrder}
             </Button>
             <Button

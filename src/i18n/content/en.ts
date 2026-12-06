@@ -462,6 +462,25 @@ export const en = {
       photoAlt: '{drink}, {serve}',
     },
   },
+  /**
+   * The menu as a list (/order): where the QR code on the receipts lands. Every
+   * category and price comes from the Business Agent and Square; ordering is
+   * the drink studio at /order/collect.
+   */
+  menuList: {
+    title: 'Menu',
+    intro: 'Everything we make, at today’s prices.',
+    orderTitle: 'Order ahead, collect at the counter',
+    orderBody: 'Pay online and skip the queue. Or tap anything on the menu to order it.',
+    orderCta: 'Order for collection',
+    categoriesLabel: 'Parts of the menu',
+    hot: 'Hot',
+    iced: 'Iced',
+    soldOut: 'Sold out',
+    free: 'No charge',
+    noPrices: 'Prices are at the counter today.',
+    footnote: 'Prices include VAT. Allergies or intolerances? Ask us at the counter.',
+  },
   order: {
     title: 'Order for collection',
     subtitle: 'Pay online. Skip the queue. Collect at the counter.',

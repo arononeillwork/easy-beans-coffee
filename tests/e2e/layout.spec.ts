@@ -155,7 +155,7 @@ test.describe('newsletter popup', () => {
 });
 
 test.describe('menu page header offset', () => {
-  test('the order page still opens on the studio under the pinned header', async ({ page }) => {
+  test('ordering for collection opens on the studio under the pinned header', async ({ page }) => {
     const order = new OrderPage(page);
     await order.withPopupDismissed();
     await order.withPrices(priceBookFixture());

@@ -84,7 +84,7 @@ export class ShopPage extends SitePage {
     return this;
   }
 
-  /** The drinks menu — one page with ordering — in this page's locale tree. */
+  /** The menu (a list, at /order) in this page's locale tree. */
   async openMenu(): Promise<this> {
     await this.page.goto(this.path('/order'));
     return this;
@@ -187,10 +187,48 @@ export class AdminPage extends SitePage {
   }
 }
 
-/** The drink studio at /order: the menu and the ordering flow, one screen. */
+/**
+ * The menu as a list at /order: what the receipts' QR code opens. Every line
+ * links to the studio (`/order/collect?drink=<id>`).
+ */
+export class MenuListPage extends SitePage {
+  async open(hash = ''): Promise<this> {
+    await this.page.goto(this.path(`/order${hash}`));
+    return this;
+  }
+
+  heading() {
+    return this.page.getByRole('heading', { level: 1 });
+  }
+
+  /** One category's section, by its title: Clásicos, Bollería… */
+  category(name: string) {
+    return this.page.getByRole('region', { name, exact: true });
+  }
+
+  /** The category bar's link for one category. */
+  categoryLink(name: string) {
+    return this.page.getByRole('navigation', { name: /partes del menú|parts of the menu/i }).getByRole('link', { name, exact: true });
+  }
+
+  /** A line of the menu, by the item's name, anchored so "Espresso" doesn't find "Espresso Doble". */
+  row(name: string) {
+    const exact = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+    return this.page
+      .getByTestId('menu-row')
+      .filter({ has: this.page.getByTestId('menu-row-name').filter({ hasText: exact }) });
+  }
+
+  /** The order button at the top of the page. */
+  orderButton() {
+    return this.page.getByTestId('menu-order-cta');
+  }
+}
+
+/** The drink studio at /order/collect: ordering for collection, one drink at a time. */
 export class OrderPage extends SitePage {
   async open(): Promise<this> {
-    await this.page.goto(this.path('/order'));
+    await this.page.goto(this.path('/order/collect'));
     return this;
   }
 

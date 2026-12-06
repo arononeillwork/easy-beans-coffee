@@ -112,7 +112,7 @@ test.describe('ordering needs an account', () => {
     // Sign-in sends them back here with the cart open.
     await expect(cart.getByTestId('cart-sign-in')).toHaveAttribute(
       'href',
-      `/es/account?next=${encodeURIComponent('/es/order?cart=open')}`,
+      `/es/account?next=${encodeURIComponent('/es/order/collect?cart=open')}`,
     );
   });
 
@@ -137,9 +137,9 @@ test.describe('ordering needs an account', () => {
     await order.withPopupDismissed();
     await order.withPrices(priceBookFixture());
     await order.withSignedIn();
-    await page.goto('/es/order?cart=open');
+    await page.goto('/es/order/collect?cart=open');
 
     await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page).toHaveURL(/\/es\/order$/);
+    await expect(page).toHaveURL(/\/es\/order\/collect$/);
   });
 });

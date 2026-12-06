@@ -57,9 +57,10 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: '/', destination: '/es', permanent: false },
-      // The menu and the ordering page are one page now, at /order. Everything
-      // that ever pointed at /menu — print, Instagram bio, bookmarks — lands on
-      // it. The /order subroutes (confirmation, status) are untouched: these
+      // The menu is /order, a list (where the QR code on the receipts lands);
+      // ordering for collection is /order/collect. Everything that ever pointed
+      // at /menu — print, Instagram bio, bookmarks — lands on the list. The
+      // /order subroutes (collect, confirmation, status) are untouched: these
       // sources match the exact path only.
       { source: '/menu', destination: '/es/order', permanent: false },
       { source: '/:lang(es|en)/menu', destination: '/:lang/order', permanent: false },

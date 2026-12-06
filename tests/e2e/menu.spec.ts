@@ -3,7 +3,8 @@ import { priceBookFixture } from './builders/menuBuilder';
 import { OrderPage } from './builders/pages';
 
 /**
- * The drink studio at /order.
+ * The drink studio at /order/collect (the menu itself is the list at /order:
+ * see menuList.spec.ts).
  *
  * What is on the board is no longer test data — it ships in
  * features/menu/drinks, with its photography under public/media/drinks — so
@@ -230,16 +231,5 @@ test.describe('drink studio', () => {
     await expect(order.drinkName()).toHaveText('Flat White');
     await expect(order.photo('flat-white')).toBeVisible();
     await expect(order.price()).toContainText('Pregunta en barra');
-  });
-
-  test('/menu redirects to the one page', async ({ page }) => {
-    const order = new OrderPage(page);
-    await order.withPopupDismissed();
-    await order.withPrices(priceBookFixture());
-
-    await page.goto('/es/menu');
-
-    await expect(page).toHaveURL(/\/es\/order$/);
-    await expect(order.drinkName()).toHaveText('Flat White');
   });
 });

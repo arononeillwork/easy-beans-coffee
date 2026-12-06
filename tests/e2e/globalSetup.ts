@@ -24,9 +24,11 @@ const ROUTES = [
   '/en/shop/beans',
   '/en/shop/beans/brasil-bottrel',
   '/es/order',
+  '/es/order/collect',
   '/es/club',
   '/en/club',
   '/en/order',
+  '/en/order/collect',
   '/admin',
   // The cart asks this for the live opening hours; cold it outlasts an assertion.
   '/api/ordering-hours',

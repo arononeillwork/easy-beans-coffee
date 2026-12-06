@@ -111,7 +111,7 @@ async function readError(res: Response): Promise<string> {
 
 /**
  * Where to send the visitor once signed in, when they came here to do
- * something else — the cart sends `?next=/es/order?cart=open` so an order can
+ * something else — the cart sends `?next=/es/order/collect?cart=open` so an order can
  * go on as soon as there is an account, and the coffee club's join button
  * `?next=/es/club?join=1`. Same-site paths only, as in
  * /auth/callback, so the parameter can't be pointed off-site.
@@ -769,7 +769,7 @@ function OrdersCard() {
       {Array.isArray(orders) && orders.length === 0 && (
         <Stack spacing={2} alignItems="flex-start">
           <Typography color="text.secondary">{labels.ordersNone}</Typography>
-          <Button component={Link} href={localePath(lang, '/order')} variant="outlined" size="small">
+          <Button component={Link} href={localePath(lang, '/order/collect')} variant="outlined" size="small">
             {t.nav.orderCta}
           </Button>
         </Stack>

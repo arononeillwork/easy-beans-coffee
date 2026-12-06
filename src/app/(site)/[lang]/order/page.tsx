@@ -3,17 +3,16 @@ import { notFound } from 'next/navigation';
 import { LANGS, isLang } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionary';
 import { getPriceBookOrEmpty } from '@/server/square/priceCache';
-import { MenuView } from '@/features/menu/client/MenuView';
+import { MenuList } from '@/features/menu/list/MenuList';
 
 /**
- * The board's look is local, so nothing here waits on Square to draw a menu.
- * What is regenerated is what the Business Agent lists and the price column:
- * every five minutes at the edge, so an item added or taken off in the agent
- * is here within a few. See server/square/priceCache.
+ * Regenerated every five minutes at the edge, like the drink studio: an item
+ * added, taken off or repriced in the Business Agent is here within a few.
+ * See server/square/priceCache.
  */
 export const revalidate = 300;
 
-/** Both locales prerender — the catalog is the only request-shaped input. */
+/** Both locales prerender — the price book is the only request-shaped input. */
 export function generateStaticParams() {
   return LANGS.map((lang) => ({ lang }));
 }
@@ -26,11 +25,10 @@ export async function generateMetadata({
   const { lang } = await params;
   if (!isLang(lang)) return {};
   const t = getDictionary(lang);
-  // This is the menu as well as the ordering page — /menu redirects here — so
-  // the title leads with the word people actually search for.
+  // /menu redirects here, and the receipts' QR code lands here: this is the menu.
   return {
-    title: `${t.menuPage.eyebrow} · ${t.order.title}`,
-    description: `${t.menuPage.headline} ${t.order.subtitle}`,
+    title: t.menuPage.eyebrow,
+    description: `${t.menuList.intro} ${t.order.subtitle}`,
     alternates: {
       canonical: `/${lang}/order`,
       languages: { es: '/es/order', en: '/en/order' },
@@ -39,19 +37,16 @@ export async function generateMetadata({
 }
 
 /**
- * The menu and collection ordering, one page: the drink studio.
- *
- * What we serve, how it is described and how it is photographed ships with the
- * site (features/menu, public/media/drinks). Square is asked only what things
- * cost, once a day, and the answer is handed down already resolved so the page
- * prerenders with prices in the HTML. An unreachable Square costs the numbers,
- * never the menu. Payment still happens on Square-hosted checkout, and
- * packaged goods still live at /shop.
+ * The menu, as a list: every category the café keeps in the Business Agent,
+ * every item and today's price, from the same price book as the drink studio
+ * (features/menu/list). It is what the QR code on the receipts opens, so it is
+ * built to be read on a phone. Ordering for collection is the drink studio at
+ * /order/collect, one tap from anywhere on this page.
  */
-export default async function OrderPage({ params }: { params: Promise<{ lang: string }> }) {
+export default async function MenuPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
   const prices = await getPriceBookOrEmpty();
 
-  return <MenuView initialPrices={prices} />;
+  return <MenuList initialPrices={prices} />;
 }

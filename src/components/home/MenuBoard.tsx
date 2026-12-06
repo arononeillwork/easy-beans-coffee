@@ -91,7 +91,9 @@ export function MenuBoard({ t, lang, prices }: { t: SiteContent; lang: Lang; pri
             <Box component="li" key={tile.id} sx={{ scrollSnapAlign: 'start' }}>
               <Box
                 component={Link}
-                href={localePath(lang, '/order')}
+                // Straight to that drink in the studio, ready to order.
+                href={`${localePath(lang, '/order/collect')}?drink=${tile.id}`}
+                prefetch={false}
                 data-testid="board-drink"
                 sx={{
                   display: 'flex',

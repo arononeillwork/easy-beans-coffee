@@ -35,8 +35,9 @@ import { brand } from '@/theme/brand';
 import { LangToggle } from './LangToggle';
 
 const NAV = [
-  // Browsing and ordering are one screen at /order, labelled "Menú" — not
-  // "Carta", which browser translators render as "Letter".
+  // The menu is a list at /order (ordering is the studio at /order/collect,
+  // behind the order button), labelled "Menú" — not "Carta", which browser
+  // translators render as "Letter".
   { href: '/order', key: 'menu', Icon: LocalCafeOutlinedIcon },
   { href: '/shop', key: 'shop', Icon: StorefrontOutlinedIcon },
   { href: '/about', key: 'story', Icon: FavoriteBorderRoundedIcon },
@@ -186,7 +187,7 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
 
         <Button
           component={Link}
-          href={localePath(lang, '/order')}
+          href={localePath(lang, '/order/collect')}
           variant="contained"
           size="small"
           sx={{ display: { xs: 'none', md: 'inline-flex' }, flexShrink: 0, whiteSpace: 'nowrap' }}
@@ -283,7 +284,7 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
 
           <Button
             component={Link}
-            href={localePath(lang, '/order')}
+            href={localePath(lang, '/order/collect')}
             onClick={close}
             variant="contained"
             size="large"
