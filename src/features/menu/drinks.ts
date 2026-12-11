@@ -707,6 +707,9 @@ const KITCHEN: Drink[] = [
       picks: [
         { id: 'strawberry', square: 'Strawberry', name: { en: 'Strawberry', es: 'Fresa' }, art: 'chia-strawberry' },
         { id: 'mango', square: 'Mango', name: { en: 'Mango', es: 'Mango' }, art: 'chia-mango' },
+        // No shot of its own yet: shows its Square photo once it has one, and
+        // "photo soon" until then (never the mango's, see livePhoto).
+        { id: 'raspberry', square: 'Raspberry', name: { en: 'Raspberry', es: 'Frambuesa' }, art: 'chia-raspberry' },
       ],
     },
     serves: ['takeaway'],

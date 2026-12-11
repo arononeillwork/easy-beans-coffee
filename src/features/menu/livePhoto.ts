@@ -25,7 +25,7 @@
  */
 
 import { variationFor } from './compose';
-import { artFolderFor, resolveArt, vesselArt } from './drinkArt';
+import { artFolderFor, hasArt, resolveArt, vesselArt } from './drinkArt';
 import type { PricedItem, PricedVariation } from './priceBook';
 import type { Drink, DrinkChoice } from './types';
 
@@ -96,7 +96,23 @@ export function photoFor(
 ): string | null {
   const vessel = vesselArt(drink, choice);
   if (vessel) return vessel;
-  const live = livePhoto(item, item ? variationFor(drink, item, choice) : undefined);
+  const variation = item ? variationFor(drink, item, choice) : undefined;
+
+  // A pick photographed per flavour (the parfait's strawberry and mango) whose
+  // own flavour has no photo yet: the item's photo is one of its siblings', so
+  // showing it would picture the wrong flavour. Its own shot, or "photo soon".
+  if (
+    drink.variations.by === 'pick' &&
+    variation &&
+    !variation.photo &&
+    item?.variations.some((sibling) => sibling.photo)
+  ) {
+    const pick = drink.variations.picks.find((entry) => entry.id === choice.pickId);
+    const folder = pick ? (pick.art ?? pick.id) : null;
+    return folder && hasArt(folder) ? resolveArt(folder, choice.temp, choice.serve) : null;
+  }
+
+  const live = livePhoto(item, variation);
   if (live) return optimized(live, width);
   return resolveArt(artFolderFor(drink, choice), choice.temp, choice.serve);
 }

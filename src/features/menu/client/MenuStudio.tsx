@@ -439,8 +439,8 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
                 display: "grid",
                 gridTemplateColumns:
                   icedIsChoice && canIsChoice ? "1fr 1fr" : "1fr",
-                gap: 1,
-                maxWidth: icedIsChoice && canIsChoice ? "none" : 260,
+                gap: 1.25,
+                maxWidth: icedIsChoice && canIsChoice ? "none" : 300,
                 mx: "auto",
                 mb: 1.5,
               }}
