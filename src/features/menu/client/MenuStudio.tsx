@@ -378,13 +378,9 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
                 md: "clamp(1.9rem, min(4vw, 6vh), 3.2rem)",
               },
               lineHeight: 1.02,
-              mb: 0.75,
             }}
           >
             {name}
-          </Typography>
-          <Typography variant="h6" component="p" sx={{ color: palette.accent }}>
-            {drink.tagline[lang]}
           </Typography>
         </Container>
 

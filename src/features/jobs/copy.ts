@@ -7,11 +7,11 @@ import type { Lang } from '@/i18n/config';
  */
 const en = {
   nav: 'Jobs',
-  metaTitle: 'Work with us',
-  metaDescription: 'Jobs at Easy Beans Coffee, San Pedro de Alcántara: baristas and the team behind the counter. Apply online, by email, on Instagram or WhatsApp.',
+  metaTitle: 'Jobs',
+  metaDescription: 'Work at Easy Beans Coffee in San Pedro de Alcántara. Send us your CV online, by email, on Instagram or WhatsApp.',
   eyebrow: 'Work with us',
-  title: 'Come make good days with us',
-  intro: 'Into good coffee and good people? We’d love to meet you.',
+  title: 'Jobs',
+  intro: 'Want to work at Easy Beans? Send us your CV and we’ll be in touch.',
   openTitle: 'Open right now',
   none: 'No openings right now.',
   noneBody: 'Send us your CV anyway: we’ll keep it for the next one.',
@@ -84,11 +84,11 @@ export type JobsCopy = typeof en;
 
 const es: JobsCopy = {
   nav: 'Empleo',
-  metaTitle: 'Trabaja con nosotros',
-  metaDescription: 'Empleo en Easy Beans Coffee, San Pedro de Alcántara: baristas y el equipo detrás de la barra. Solicita online, por email, Instagram o WhatsApp.',
+  metaTitle: 'Empleo',
+  metaDescription: 'Trabaja en Easy Beans Coffee en San Pedro de Alcántara. Envíanos tu CV online, por email, Instagram o WhatsApp.',
   eyebrow: 'Trabaja con nosotros',
-  title: 'Ven a hacer buenos días con nosotros',
-  intro: '¿Te gusta el buen café y la buena gente? Queremos conocerte.',
+  title: 'Empleo',
+  intro: '¿Quieres trabajar en Easy Beans? Envíanos tu CV y te contactaremos.',
   openTitle: 'Puestos abiertos',
   none: 'Ahora mismo no hay puestos abiertos.',
   noneBody: 'Envíanos tu CV igualmente: lo guardamos para la próxima.',

@@ -19,26 +19,24 @@ async function open(page: Page, path: string) {
   await page.goto(path);
 }
 
-test('the jobs page lists the agent’s openings and links to each', async ({ page }) => {
+test('the jobs page names no opening, just how to send a CV; a job’s own page still works', async ({ page }) => {
   await open(page, '/en/jobs');
-  const job = page.getByTestId('jobs-list').getByRole('listitem').filter({ hasText: JOB.title });
-  await expect(job).toContainText('Part time · 20 h a week · €9,50 an hour');
-  await job.getByRole('link', { name: 'See the job' }).click();
-  await expect(page).toHaveURL(new RegExp(`/en/jobs/${JOB.id}$`));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jobs');
+  await expect(page.getByTestId('jobs-list')).toHaveCount(0);
+  await expect(page.getByText(JOB.title)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Barista', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Send us your CV' })).toBeVisible();
+  await page.goto(`/en/jobs/${JOB.id}`);
   await expect(page.getByTestId('job-title')).toHaveText(JOB.title);
 });
 
-test('the café’s barista job always shows, part time, even when the agent doesn’t list it', async ({ page }) => {
+test('the café’s barista job keeps its own page, part time, even when the agent doesn’t list it', async ({ page }) => {
   let sent: string | null = null;
   await page.route('**/api/jobs/apply', async (route) => {
     sent = route.request().postData();
     await route.fulfill({ status: 200, json: { ok: true, again: false } });
   });
-  await open(page, '/en/jobs');
-  const barista = page.getByTestId('jobs-list').getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Barista', exact: true }) });
-  await expect(barista).toContainText('Part time');
-  await barista.getByRole('link', { name: 'See the job' }).click();
-  await expect(page).toHaveURL(new RegExp(`/en/jobs/${BARISTA_ID}$`));
+  await open(page, `/en/jobs/${BARISTA_ID}`);
   await expect(page.getByTestId('job-title')).toHaveText('Barista');
   await expect(page.getByTestId('job-description')).toContainText('If “coffee is coffee” makes you wince');
   await page.getByRole('navigation', { name: 'Language' }).first().getByRole('link', { name: 'Español' }).click();
