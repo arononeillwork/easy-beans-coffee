@@ -418,12 +418,15 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
             boxShadow: shadow.soft,
           }}
         >
-          <Typography
-            color="text.secondary"
-            sx={{ maxWidth: "38ch", mx: "auto", textAlign: "center", mb: 3 }}
-          >
-            {drink.description[lang]}
-          </Typography>
+          {/* The coffee section shows no description: name, options, price. */}
+          {drink.section !== "coffee" && (
+            <Typography
+              color="text.secondary"
+              sx={{ maxWidth: "38ch", mx: "auto", textAlign: "center", mb: 3 }}
+            >
+              {drink.description[lang]}
+            </Typography>
+          )}
 
           {/* Every drink comes in a takeaway cup; iced and a can are the two
             things to switch on. A can is always iced, so switching the can on
