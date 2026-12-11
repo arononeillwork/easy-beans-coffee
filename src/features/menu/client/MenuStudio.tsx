@@ -13,6 +13,10 @@ import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import BakeryDiningOutlinedIcon from "@mui/icons-material/BakeryDiningOutlined";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
+import LocalFireDepartmentOutlinedIcon from "@mui/icons-material/LocalFireDepartmentOutlined";
+import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
+import SpaOutlinedIcon from "@mui/icons-material/SpaOutlined";
+import TipsAndUpdatesOutlinedIcon from "@mui/icons-material/TipsAndUpdatesOutlined";
 import { visuallyHidden } from "@mui/utils";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { useCartContext } from "@/features/order/client/CartProvider";
@@ -37,6 +41,7 @@ import { boardDrinks } from "../agentMenu";
 import { GROUPS, SECTIONS, groupOf } from "../drinks";
 import { indexPriceBook, lowestCents, type PriceBook } from "../priceBook";
 import { paletteForDrink } from "../palette";
+import { coffeeFacts, type CoffeeFact, type CoffeeFactKind } from "../coffeeFacts";
 import type { DrinkChoice, MenuGroup, Section } from "../types";
 import { DrinkStage, type StagePanel } from "./DrinkStage";
 import { ComingSoonRail, OptionRail, PairRail } from "./OptionRail";
@@ -247,6 +252,8 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
       : undefined;
   const palette = paletteForDrink(drink);
   const note = serveNote(drink, choice, lang);
+  const bagFacts =
+    drink.section === "bags" ? coffeeFacts(drink.description[lang]) : null;
 
   /** Hot by default; "Iced" is a switch when Square sells both. */
   const icedIsChoice = tempIsChoice(drink, item) && temps.includes("iced");
@@ -418,8 +425,18 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
             boxShadow: shadow.soft,
           }}
         >
+          {/* A coffee bag's copy is a list of facts (roast, origin, notes):
+            shown as labelled rows, so it can be scanned, not read. */}
+          {bagFacts && (
+            <BagFacts
+              facts={bagFacts}
+              labels={labels.bagFacts}
+              accent={palette.accent}
+            />
+          )}
+
           {/* The coffee section shows no description: name, options, price. */}
-          {drink.section !== "coffee" && (
+          {drink.section !== "coffee" && !bagFacts && (
             <Typography
               color="text.secondary"
               sx={{ maxWidth: "38ch", mx: "auto", textAlign: "center", mb: 3 }}
@@ -767,6 +784,98 @@ const GROUP_ICONS: Record<MenuGroup, React.ReactNode> = {
   food: <BakeryDiningOutlinedIcon />,
   bags: <ShoppingBagOutlinedIcon />,
 };
+
+const FACT_ICONS: Record<CoffeeFactKind, React.ReactNode> = {
+  size: <ShoppingBagOutlinedIcon fontSize="small" />,
+  roast: <LocalFireDepartmentOutlinedIcon fontSize="small" />,
+  origin: <PlaceOutlinedIcon fontSize="small" />,
+  notes: <SpaOutlinedIcon fontSize="small" />,
+  tip: <TipsAndUpdatesOutlinedIcon fontSize="small" />,
+};
+
+/**
+ * A coffee bag's facts as a list: an icon, a small label, the fact. A
+ * description list, so a screen reader hears "Origin: Colombia (Tolima)".
+ */
+function BagFacts({
+  facts,
+  labels,
+  accent,
+}: {
+  facts: CoffeeFact[];
+  labels: Record<CoffeeFactKind | "label", string>;
+  accent: string;
+}) {
+  return (
+    <Box
+      component="dl"
+      aria-label={labels.label}
+      data-bag-facts
+      sx={{
+        m: 0,
+        mb: 3,
+        px: { xs: 1.5, sm: 2 },
+        py: 0.5,
+        borderRadius: "20px",
+        backgroundColor: brand.cream,
+      }}
+    >
+      {facts.map((fact, index) => (
+        <Box
+          key={fact.kind}
+          data-fact={fact.kind}
+          sx={{
+            position: "relative",
+            minHeight: 32,
+            py: 1.25,
+            pl: "44px",
+            borderTop:
+              index === 0 ? "none" : `1px solid ${brand.limewashTint}`,
+          }}
+        >
+          {/* The icon sits in the term, so the row stays a plain dt + dd. */}
+          <Typography
+            component="dt"
+            variant="h6"
+            sx={{ color: brand.ink45, mb: 0.25, pt: 0.125 }}
+          >
+            <Box
+              component="span"
+              aria-hidden
+              sx={{
+                position: "absolute",
+                left: 0,
+                top: 10,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 32,
+                height: 32,
+                borderRadius: "50%",
+                backgroundColor: brand.white,
+                color: accent,
+              }}
+            >
+              {FACT_ICONS[fact.kind]}
+            </Box>
+            {labels[fact.kind]}
+          </Typography>
+          <Typography
+            component="dd"
+            sx={{
+              m: 0,
+              fontSize: "0.9375rem",
+              lineHeight: 1.4,
+              color: brand.ink,
+            }}
+          >
+            {fact.text}
+          </Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+}
 
 function StatTile({
   id,

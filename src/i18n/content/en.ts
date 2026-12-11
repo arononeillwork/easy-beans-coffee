@@ -440,6 +440,15 @@ export const en = {
       hot: 'Hot',
       iced: 'Iced',
       serveLabel: 'How you take it',
+      /** A coffee bag's facts, as labelled rows instead of a paragraph. */
+      bagFacts: {
+        label: 'About this coffee',
+        size: 'Bag',
+        roast: 'Roast',
+        origin: 'Origin',
+        notes: 'Tasting notes',
+        tip: 'Tip',
+      },
       sitIn: 'Sit in',
       takeaway: 'Takeaway',
       can: 'In a can',
