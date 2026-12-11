@@ -233,8 +233,9 @@ export class OrderPage extends SitePage {
     return this.page.getByRole('heading', { level: 2 }).first();
   }
 
-  temperature(label: string) {
-    return this.page.getByRole('radio', { name: label, exact: true });
+  /** One of the studio's on/off switches: "Con hielo", "En lata". */
+  toggle(label: string) {
+    return this.page.getByRole('switch', { name: label, exact: true });
   }
 
   /**

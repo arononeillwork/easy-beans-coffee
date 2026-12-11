@@ -29,8 +29,7 @@ test.describe('ordering', () => {
   test('carries the vessel and the extras into the cart line', async ({ page }) => {
     const order = await openStudio(page);
     await order.railEntry('Latte').click();
-    await order.temperature('Con hielo').click();
-    await page.getByRole('radio', { name: 'Para llevar', exact: true }).click();
+    await order.toggle('En lata').click();
     await order.optionChip('Leche', 'Oat').click();
 
     await order.addButton().click();
@@ -41,7 +40,7 @@ test.describe('ordering', () => {
     await expect(cart).toContainText('Oat');
     // The vessel is not a Square variation for a coffee, so it travels as a
     // note — and the customer should still see it on their own order.
-    await expect(cart).toContainText('para llevar');
+    await expect(cart).toContainText('en lata');
   });
 
   test('adds the quantity asked for', async ({ page }) => {

@@ -10,9 +10,6 @@ import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
 import LocalCafeOutlinedIcon from "@mui/icons-material/LocalCafeOutlined";
 import AcUnitRoundedIcon from "@mui/icons-material/AcUnitRounded";
 import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
-import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
-import TakeoutDiningOutlinedIcon from "@mui/icons-material/TakeoutDiningOutlined";
-import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import BakeryDiningOutlinedIcon from "@mui/icons-material/BakeryDiningOutlined";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
@@ -40,11 +37,12 @@ import { boardDrinks } from "../agentMenu";
 import { GROUPS, SECTIONS, groupOf } from "../drinks";
 import { indexPriceBook, lowestCents, type PriceBook } from "../priceBook";
 import { paletteForDrink } from "../palette";
-import type { DrinkChoice, MenuGroup, Section, Serve, Temp } from "../types";
+import type { DrinkChoice, MenuGroup, Section } from "../types";
 import { DrinkStage, type StagePanel } from "./DrinkStage";
 import { ComingSoonRail, OptionRail, PairRail } from "./OptionRail";
 import { DrinkRail, SectionRail, type RailDrink } from "./Rails";
 import { SegmentedChoice, type SegmentOption } from "./SegmentedChoice";
+import { CanIcon, ToggleChip } from "./ToggleChip";
 
 /**
  * The menu, as one screen you build a drink on.
@@ -140,7 +138,9 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
   useEffect(() => {
     if (!drink) return;
     const frames = [
-      ...livePhotosToPreload(item),
+      // A made drink (it has a temperature) shows our own takeaway/can shots,
+      // so Square's mug photos are not worth fetching for it.
+      ...(temps.length > 0 ? [] : livePhotosToPreload(item)),
       ...framesToPreload(drink, temps),
     ];
     const images = frames.map((src) => {
@@ -248,17 +248,10 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
   const palette = paletteForDrink(drink);
   const note = serveNote(drink, choice, lang);
 
-  const tempOptions: SegmentOption<Temp>[] = temps.map((temp) => ({
-    value: temp,
-    label: labels[temp],
-    icon: temp === "hot" ? <LocalCafeOutlinedIcon /> : <AcUnitRoundedIcon />,
-  }));
-
-  const serveOptions: SegmentOption<Serve>[] = drink.serves.map((serve) => ({
-    value: serve,
-    label: labels[serve],
-    icon: SERVE_ICONS[serve],
-  }));
+  /** Hot by default; "Iced" is a switch when Square sells both. */
+  const icedIsChoice = tempIsChoice(drink, item) && temps.includes("iced");
+  /** Only an iced drink goes in a can, so the can needs iced on the menu today. */
+  const canIsChoice = drink.serves.includes("can") && temps.includes("iced");
 
   const groupOptions: SegmentOption<MenuGroup>[] = GROUPS.filter((entry) =>
     entry.sections.some((id) => filled.has(id)),
@@ -432,25 +425,53 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
             {drink.description[lang]}
           </Typography>
 
-          {tempIsChoice(drink, item) && (
-            <Box sx={{ mb: 1.5 }}>
-              <SegmentedChoice
-                label={labels.tempLabel}
-                value={choice.temp ?? temps[0]}
-                options={tempOptions}
-                onChange={(temp) => update({ ...choice, temp })}
-              />
-            </Box>
-          )}
-
-          {drink.serves.length > 1 && (
-            <Box sx={{ mb: 1 }}>
-              <SegmentedChoice
-                label={labels.serveLabel}
-                value={choice.serve}
-                options={serveOptions}
-                onChange={(serve) => update({ ...choice, serve })}
-              />
+          {/* Every drink comes in a takeaway cup; iced and a can are the two
+            things to switch on. A can is always iced, so switching the can on
+            ices the drink, and switching ice off takes it out of the can. */}
+          {(icedIsChoice || canIsChoice) && (
+            <Box
+              role="group"
+              aria-label={labels.serveLabel}
+              sx={{
+                display: "grid",
+                gridTemplateColumns:
+                  icedIsChoice && canIsChoice ? "1fr 1fr" : "1fr",
+                gap: 1,
+                maxWidth: icedIsChoice && canIsChoice ? "none" : 260,
+                mx: "auto",
+                mb: 1.5,
+              }}
+            >
+              {icedIsChoice && (
+                <ToggleChip
+                  label={labels.iced}
+                  icon={<AcUnitRoundedIcon />}
+                  checked={choice.temp === "iced"}
+                  accent={palette.accent}
+                  onChange={(on) =>
+                    update({
+                      ...choice,
+                      temp: on ? "iced" : "hot",
+                      serve: on ? choice.serve : "takeaway",
+                    })
+                  }
+                />
+              )}
+              {canIsChoice && (
+                <ToggleChip
+                  label={labels.can}
+                  icon={<CanIcon />}
+                  checked={choice.serve === "can"}
+                  accent={palette.accent}
+                  onChange={(on) =>
+                    update({
+                      ...choice,
+                      serve: on ? "can" : "takeaway",
+                      temp: on && temps.includes("iced") ? "iced" : choice.temp,
+                    })
+                  }
+                />
+              )}
             </Box>
           )}
 
@@ -742,12 +763,6 @@ const GROUP_ICONS: Record<MenuGroup, React.ReactNode> = {
   drinks: <LocalCafeOutlinedIcon />,
   food: <BakeryDiningOutlinedIcon />,
   bags: <ShoppingBagOutlinedIcon />,
-};
-
-const SERVE_ICONS: Record<Serve, React.ReactNode> = {
-  sitIn: <StorefrontOutlinedIcon />,
-  takeaway: <TakeoutDiningOutlinedIcon />,
-  can: <Inventory2OutlinedIcon />,
 };
 
 function StatTile({

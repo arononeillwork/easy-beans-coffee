@@ -8,6 +8,12 @@
  * changed there: the agent's feed within five minutes, Square's snapshot
  * within fifteen. Nothing to redeploy, and the photo can never lag the price.
  *
+ * Except for made drinks: Square's photos of the coffees and smoothies are the
+ * café's sit-in mugs, and the menu only ever shows a takeaway cup or a can, so
+ * a drink with a temperature shows the site's own takeaway/can shot whenever
+ * there is one (./drinkArt `vesselArt`). For everything else, and a made drink
+ * with no such shot:
+ *
  * Which photo, most specific first:
  * 1. Square's photo for the variation being shown ("Iced", "Fanta").
  * 2. The agent's photo for the item.
@@ -19,7 +25,7 @@
  */
 
 import { variationFor } from './compose';
-import { artFolderFor, resolveArt } from './drinkArt';
+import { artFolderFor, resolveArt, vesselArt } from './drinkArt';
 import type { PricedItem, PricedVariation } from './priceBook';
 import type { Drink, DrinkChoice } from './types';
 
@@ -74,13 +80,22 @@ export function isLivePhoto(src: string | null): boolean {
   return src !== null && src.startsWith('/api/menu/photo');
 }
 
-/** The photo to show for a drink as configured: Square's, else the site's own. */
+/**
+ * The photo to show for a drink as configured.
+ *
+ * A made drink (one with a temperature) shows the café's own takeaway-cup or
+ * can shot first, because Square's photos of those are the sit-in mugs and the
+ * menu is takeaway only. Everything else, and any made drink with no such
+ * shot, shows Square's photo, then the site's own nearest frame.
+ */
 export function photoFor(
   drink: Drink,
   item: PricedItem | undefined,
   choice: DrinkChoice,
   width: number = STAGE_WIDTH,
 ): string | null {
+  const vessel = vesselArt(drink, choice);
+  if (vessel) return vessel;
   const live = livePhoto(item, item ? variationFor(drink, item, choice) : undefined);
   if (live) return optimized(live, width);
   return resolveArt(artFolderFor(drink, choice), choice.temp, choice.serve);

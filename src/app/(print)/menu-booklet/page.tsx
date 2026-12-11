@@ -18,7 +18,7 @@ import type { Metadata } from 'next';
 import { getPriceBookOrEmpty } from '@/server/square/priceCache';
 import { boardDrinks } from '@/features/menu/agentMenu';
 import { initialChoice, variationFor } from '@/features/menu/compose';
-import { DRINK_ART_BASE, isSceneFrame } from '@/features/menu/drinkArt';
+import { DRINK_ART_BASE, isSceneFrame, vesselArt } from '@/features/menu/drinkArt';
 import { SECTIONS } from '@/features/menu/drinks';
 import { isMenuPhotoHost, livePhoto, photoFor } from '@/features/menu/livePhoto';
 import { indexPriceBook, lowestCents, type PricedItem } from '@/features/menu/priceBook';
@@ -242,6 +242,9 @@ export default async function MenuBookletPage({
  * take (/api/menu/photo), so the booklet asks for it as it is.
  */
 function printPhoto(drink: Drink, item: PricedItem | undefined, choice: DrinkChoice): string | null {
+  // A made drink is printed in its takeaway cup, like on the website.
+  const vessel = vesselArt(drink, choice);
+  if (vessel) return vessel;
   const live = livePhoto(item, item ? variationFor(drink, item, choice) : undefined);
   if (live) {
     try {

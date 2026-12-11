@@ -23,11 +23,10 @@ test.describe('drink studio', () => {
     const order = await openStudio(page);
 
     await expect(order.drinkName()).toHaveText('Flat White');
-    // Local photography, served from our own origin — never a Square URL.
-    // (No takeaway shot of a hot flat white yet, so it falls back to the cup.)
+    // The café's own takeaway-cup shot: a made drink is never shown in a mug.
     await expect(order.photo('flat-white')).toHaveAttribute(
       'src',
-      '/media/drinks/flat-white/hot-sit-in.webp',
+      '/media/drinks/flat-white/hot-takeaway.webp',
     );
     await expect(order.price()).toContainText('€3,80');
   });
@@ -38,11 +37,11 @@ test.describe('drink studio', () => {
 
     await expect(order.photo('latte')).toHaveAttribute(
       'src',
-      '/media/drinks/latte/hot-sit-in.webp',
+      '/media/drinks/latte/hot-takeaway.webp',
     );
     await expect(order.price()).toContainText('€4');
 
-    await order.temperature('Con hielo').click();
+    await order.toggle('Con hielo').click();
 
     await expect(order.photo('latte')).toHaveAttribute(
       'src',
@@ -54,7 +53,7 @@ test.describe('drink studio', () => {
   test('there is no sit-in option: orders are for collection, in a takeaway cup', async ({ page }) => {
     const order = await openStudio(page);
     await order.railEntry('Latte').click();
-    await order.temperature('Con hielo').click();
+    await order.toggle('Con hielo').click();
 
     // One way to have a latte is left, so the "how you take it" switch is gone.
     await expect(page.getByRole('radiogroup', { name: 'Cómo la tomas' })).toHaveCount(0);
@@ -102,9 +101,9 @@ test.describe('drink studio', () => {
   test('changes the vessel without changing the price', async ({ page }) => {
     const order = await openStudio(page);
     await order.railEntry('Latte').click();
-    await order.temperature('Con hielo').click();
+    await order.toggle('Con hielo').click();
 
-    await page.getByRole('radio', { name: 'En lata', exact: true }).click();
+    await order.toggle('En lata').click();
 
     await expect(order.photo('latte')).toHaveAttribute(
       'src',
@@ -114,10 +113,23 @@ test.describe('drink studio', () => {
     await expect(order.price()).toContainText('€5');
   });
 
+  test('a can is always iced: the can switch ices the drink, and hot takes it out', async ({ page }) => {
+    const order = await openStudio(page);
+    await order.railEntry('Latte').click();
+
+    await order.toggle('En lata').click();
+    await expect(order.toggle('Con hielo')).toHaveAttribute('aria-checked', 'true');
+    await expect(order.photo('latte')).toHaveAttribute('src', '/media/drinks/latte/iced-can.webp');
+
+    await order.toggle('Con hielo').click();
+    await expect(order.toggle('En lata')).toHaveAttribute('aria-checked', 'false');
+    await expect(order.photo('latte')).toHaveAttribute('src', '/media/drinks/latte/hot-takeaway.webp');
+  });
+
   test('turns the cup into the caramel latte when caramel is chosen', async ({ page }) => {
     const order = await openStudio(page);
     await order.railEntry('Latte').click();
-    await order.temperature('Con hielo').click();
+    await order.toggle('Con hielo').click();
 
     await order.optionChip('Sirope', 'Caramel').click();
 
@@ -167,7 +179,7 @@ test.describe('drink studio', () => {
   test('shows a purée-flavoured matcha as the drink it becomes', async ({ page }) => {
     const order = await openStudio(page);
     await order.section('Especialidades').click();
-    await order.temperature('Con hielo').click();
+    await order.toggle('Con hielo').click();
 
     await order.optionChip('Puré', 'Strawberry').click();
 

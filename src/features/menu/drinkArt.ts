@@ -108,6 +108,36 @@ export function resolveArt(art: string, temp: Temp | null, serve: Serve): string
   return frame(art, frames[0]);
 }
 
+/**
+ * The café's own shot of a made drink in what it is handed over in: a takeaway
+ * cup, or a can when the customer asked for one. Null when there is none.
+ *
+ * Square's photos of the coffees and smoothies are the sit-in mugs, and the
+ * menu never shows a mug, so for anything with a temperature this wins over
+ * Square (see ./livePhoto). Food and bottled drinks have no temperature and
+ * keep Square's photo.
+ */
+export function vesselArt(
+  drink: Drink,
+  choice: Pick<DrinkChoice, 'options' | 'pickId' | 'temp' | 'serve'>,
+): string | null {
+  if (choice.temp === null) return null;
+  const folder = artFolderFor(drink, choice);
+
+  if (choice.serve === 'can') {
+    // A flavoured latte with no can shot of its own goes in the plain latte's
+    // can: the can reads the same, and it is the vessel that was asked for.
+    const key = `${choice.temp}-${SERVE_SLUG.can}`;
+    for (const art of [folder, baseArt(drink)]) {
+      if (ART_MANIFEST[art]?.includes(key)) return frame(art, key);
+    }
+  }
+
+  const takeaway = `-${SERVE_SLUG.takeaway}`;
+  if (!(ART_MANIFEST[folder] ?? []).some((key) => key.endsWith(takeaway))) return null;
+  return resolveArt(folder, choice.temp, 'takeaway');
+}
+
 function frame(art: string, key: string): string {
   return `${DRINK_ART_BASE}/${art}/${key}.webp`;
 }
