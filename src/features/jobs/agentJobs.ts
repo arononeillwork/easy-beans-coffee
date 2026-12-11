@@ -196,6 +196,22 @@ export function cleanLanguages(languages: readonly string[]): string[] {
 /** A language as this page shows it: a common one in the visitor's language, any other as typed. */
 export const languageLabel = (name: string, lang: Lang) => COMMON_LANGUAGES.find((l) => l.value === name)?.label[lang] ?? name;
 
+/** How well they speak it, best first. Sent in English, like the language names. */
+export const LANGUAGE_LEVELS = [
+  { value: 'Native', label: { en: 'Native', es: 'Nativo' } },
+  { value: 'Fluent', label: { en: 'Fluent', es: 'Fluido' } },
+  { value: 'Conversational', label: { en: 'Conversational', es: 'Conversación' } },
+  { value: 'Basic', label: { en: 'Basic', es: 'Básico' } },
+] as const satisfies readonly { value: string; label: Record<Lang, string> }[];
+
+export type LanguageLevel = (typeof LANGUAGE_LEVELS)[number]['value'];
+
+/**
+ * A language as sent to the agent, its level after it: "Spanish (Fluent)". The agent keeps each as a
+ * line of text (up to 40 characters), so the level travels inside it and Hiring shows it as written.
+ */
+export const withLevel = (name: string, level: LanguageLevel | null) => (level ? `${name} (${level})` : name);
+
 /** The CV a visitor may attach here: the site's own limit (a request to the site can't be much bigger), within the agent's. */
 export const SITE_CV_MAX_BYTES = 4 * 1024 * 1024;
 

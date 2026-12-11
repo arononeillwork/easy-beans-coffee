@@ -2,12 +2,13 @@
 
 import { useRef, useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
+import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
-import Chip from '@mui/material/Chip';
 import Collapse from '@mui/material/Collapse';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import Link from '@mui/material/Link';
 import MenuItem from '@mui/material/MenuItem';
@@ -16,11 +17,11 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import AttachFileRoundedIcon from '@mui/icons-material/AttachFileRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import InstagramIcon from '@mui/icons-material/Instagram';
 import type { Lang } from '@/i18n/config';
-import { COMMON_LANGUAGES, SITE_CV_MAX_BYTES, cleanLanguages, instagramHandle, instagramProfile, languageLabel } from '../agentJobs';
+import { COMMON_LANGUAGES, LANGUAGE_LEVELS, MAX_LANGUAGES, SITE_CV_MAX_BYTES, cleanLanguages, instagramHandle, instagramProfile, languageLabel, withLevel, type LanguageLevel } from '../agentJobs';
 import type { JobsCopy } from '../copy';
 import { brand, radius } from '@/theme/brand';
 
@@ -34,8 +35,8 @@ const FIELD_ERRORS = new Set<Problem>(['full_name', 'email', 'instagram', 'conta
  *
  * Their CV comes first, as what the café most wants; then their Instagram,
  * which is enough on its own (typed or pasted, with a link to check it's
- * them). Without it, a name and an email. Then the languages they speak: the
- * common ones to tap, any other typed. Everything else is optional, folded
+ * them). Without it, a name and an email. Then the languages they speak, one
+ * by one from a list (or typed), each with how well they speak it. Everything else is optional, folded
  * away under "Tell us more" so the form stays short.
  */
 export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
@@ -51,8 +52,8 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
   const [file, setFile] = useState<File | null>(null);
   const [instagram, setInstagram] = useState('');
   const [more, setMore] = useState(false);
-  const [languages, setLanguages] = useState<string[]>([]);
-  const [otherLanguage, setOtherLanguage] = useState('');
+  const [languages, setLanguages] = useState<{ name: string; level: LanguageLevel | null }[]>([]);
+  const [languageInput, setLanguageInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [done, setDone] = useState<null | { again: boolean }>(null);
@@ -76,10 +77,11 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
     form.set('lang', lang);
     form.delete('cv');
     if (file) form.set('cv', file);
-    // The languages tapped, and one typed but not added yet.
+    // The languages added, each with its level, and one typed but not added yet.
     form.delete('languages');
-    form.delete('language_other');
-    for (const l of cleanLanguages([...languages, otherLanguage])) form.append('languages', l);
+    form.delete('language_new');
+    const pending = cleanLanguages([languageInput]).filter((n) => !languages.some((l) => l.name === n));
+    for (const l of [...languages, ...pending.map((name) => ({ name, level: null }))]) form.append('languages', withLevel(l.name, l.level));
     try {
       const res = await fetch('/api/jobs/apply', { method: 'POST', body: form });
       const json = (await res.json().catch(() => ({}))) as { ok?: boolean; again?: boolean; error?: string };
@@ -110,14 +112,15 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
   const err = (f: Problem) => (problem === f ? copy.errors[f] : undefined);
   const pool = job === '';
   const handle = instagramHandle(instagram);
-  const toggleLanguage = (value: string) =>
-    setLanguages((ls) => (ls.includes(value) ? ls.filter((l) => l !== value) : cleanLanguages([...ls, value])));
-  const addLanguage = () => {
-    if (!otherLanguage.trim()) return;
-    setLanguages((ls) => cleanLanguages([...ls, otherLanguage]));
-    setOtherLanguage('');
+  const addLanguage = (typed: string) => {
+    const [name] = cleanLanguages([typed]);
+    if (name) setLanguages((ls) => (ls.some((l) => l.name === name) || ls.length >= MAX_LANGUAGES ? ls : [...ls, { name, level: null }]));
+    setLanguageInput('');
   };
-  const typedLanguages = languages.filter((l) => !COMMON_LANGUAGES.some((c) => c.value === l));
+  const setLevel = (name: string, level: LanguageLevel | null) =>
+    setLanguages((ls) => ls.map((l) => (l.name === name ? { ...l, level } : l)));
+  const removeLanguage = (name: string) => setLanguages((ls) => ls.filter((l) => l.name !== name));
+  const languageOptions = COMMON_LANGUAGES.filter((c) => !languages.some((l) => l.name === c.value));
 
   return (
     <Box component="form" onSubmit={submit} noValidate data-testid="apply-form">
@@ -165,25 +168,47 @@ export function ApplyForm({ lang, copy, jobs, jobId, accept }: {
 
         <Box data-testid="apply-languages" role="group" aria-labelledby="apply-languages-label">
           <Typography id="apply-languages-label" variant="body2" sx={{ fontWeight: 600, mb: 1 }}>{copy.languages}</Typography>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-            {COMMON_LANGUAGES.map((l) => {
-              const on = languages.includes(l.value);
-              return (
-                <Chip key={l.value} label={l.label[lang]} clickable onClick={() => toggleLanguage(l.value)} aria-pressed={on}
-                  color={on ? 'primary' : 'default'} variant={on ? 'filled' : 'outlined'} icon={on ? <CheckRoundedIcon /> : undefined} />
-              );
-            })}
-            {typedLanguages.map((l) => (
-              <Chip key={l} label={languageLabel(l, lang)} color="primary" onDelete={() => toggleLanguage(l)} />
-            ))}
-          </Box>
-          <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'flex-start' }}>
-            <TextField name="language_other" size="small" label={copy.languageOther} value={otherLanguage} sx={{ flex: 1, maxWidth: 320 }}
-              onChange={(e) => setOtherLanguage(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addLanguage(); } }}
-              error={!!err('languages')} helperText={err('languages')} slotProps={{ htmlInput: { maxLength: 40 } }} />
-            <Button variant="outlined" onClick={addLanguage} disabled={!otherLanguage.trim()} sx={{ minHeight: 40 }}>{copy.languageAdd}</Button>
-          </Stack>
+          {languages.length > 0 && (
+            <Stack component="ul" spacing={1} sx={{ listStyle: 'none', p: 0, m: 0, mb: 1.5 }}>
+              {languages.map((l) => {
+                const shown = languageLabel(l.name, lang);
+                return (
+                  <Box component="li" key={l.name} data-testid="apply-language"
+                    sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 2, pr: 0.5, py: 0.75, borderRadius: `${radius.md}px`, border: `1px solid ${brand.ink12}`, backgroundColor: brand.white }}>
+                    <Typography sx={{ flex: 1, minWidth: 0, fontWeight: 600, overflowWrap: 'anywhere', lineHeight: 1.3 }}>{shown}</Typography>
+                    <TextField select size="small" label={copy.languageLevel} value={l.level ?? ''}
+                      onChange={(e) => setLevel(l.name, (e.target.value || null) as LanguageLevel | null)}
+                      slotProps={{ select: { inputProps: { 'aria-label': `${copy.languageLevel}: ${shown}` } } }}
+                      sx={{ width: { xs: 140, sm: 180 }, flexShrink: 0 }}>
+                      {LANGUAGE_LEVELS.map((lv) => <MenuItem key={lv.value} value={lv.value}>{lv.label[lang]}</MenuItem>)}
+                    </TextField>
+                    <IconButton aria-label={`${copy.languageRemove} ${shown}`} onClick={() => removeLanguage(l.name)} size="small">
+                      <CloseRoundedIcon fontSize="small" />
+                    </IconButton>
+                  </Box>
+                );
+              })}
+            </Stack>
+          )}
+          {languages.length < MAX_LANGUAGES && (
+            <Autocomplete
+              freeSolo
+              options={languageOptions}
+              getOptionLabel={(o) => (typeof o === 'string' ? o : o.label[lang])}
+              value={null}
+              inputValue={languageInput}
+              onInputChange={(_, v, reason) => { if (reason !== 'reset') setLanguageInput(v); }}
+              onChange={(_, v) => { if (v) addLanguage(typeof v === 'string' ? v : v.value); }}
+              blurOnSelect
+              openOnFocus
+              sx={{ maxWidth: 360 }}
+              renderInput={(params) => (
+                <TextField {...params} name="language_new" size="small" label={copy.languageAdd}
+                  helperText={err('languages') ?? copy.languageAddHint} error={!!err('languages')}
+                  slotProps={{ htmlInput: { ...params.inputProps, maxLength: 40 } }} />
+              )}
+            />
+          )}
         </Box>
 
         {/* The rest is optional: folded away, still sent when filled in. */}

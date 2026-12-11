@@ -127,7 +127,7 @@ test('the form asks for a CV first, then an Instagram, and that alone is enough 
   expect(sent).toContain('instagram.com/ItsElmus');
 });
 
-test('they tap the languages they speak, and add any other', async ({ page }) => {
+test('they pick the languages they speak from a list, or type one, each with how well they speak it', async ({ page }) => {
   let sent: string | null = null;
   await page.route('**/api/jobs/apply', async (route) => {
     sent = route.request().postData();
@@ -137,16 +137,36 @@ test('they tap the languages they speak, and add any other', async ({ page }) =>
   const form = page.getByTestId('apply-form');
   await form.getByLabel('Tu Instagram').fill('@itselmus');
   const languages = form.getByTestId('apply-languages');
-  await languages.getByRole('button', { name: 'Español' }).click();
-  await languages.getByRole('button', { name: 'Inglés' }).click();
-  await expect(languages.getByRole('button', { name: 'Inglés' })).toHaveAttribute('aria-pressed', 'true');
-  await languages.getByLabel('Otro idioma').fill('Catalán');
-  await languages.getByRole('button', { name: 'Añadir' }).click();
-  await expect(languages).toContainText('Catalán');
+  const add = languages.getByRole('combobox', { name: 'Añade un idioma' });
+  // None listed until they open the list.
+  await expect(languages.getByTestId('apply-language')).toHaveCount(0);
+  await expect(page.getByRole('option')).toHaveCount(0);
+
+  await add.click();
+  await page.getByRole('option', { name: 'Español' }).click();
+  await add.click();
+  await page.getByRole('option', { name: 'Inglés' }).click();
+  // A language already added is not offered again.
+  await add.click();
+  await expect(page.getByRole('option', { name: 'Español' })).toHaveCount(0);
+  await add.fill('Catalán');
+  await add.press('Enter');
+  await expect(languages.getByTestId('apply-language')).toHaveCount(3);
+
+  await languages.getByRole('combobox', { name: 'Nivel: Español' }).click();
+  await page.getByRole('option', { name: 'Nativo' }).click();
+  await languages.getByRole('combobox', { name: 'Nivel: Inglés' }).click();
+  await page.getByRole('option', { name: 'Fluido' }).click();
+  await languages.getByRole('button', { name: 'Quitar Catalán' }).click();
+  await add.fill('Catalán');
+  await add.press('Enter');
+  await languages.getByRole('combobox', { name: 'Nivel: Catalán' }).click();
+  await page.getByRole('option', { name: 'Básico' }).click();
+
   await form.getByRole('checkbox').check();
   await form.getByRole('button', { name: 'Enviar mi solicitud' }).click();
   await expect(page.getByTestId('apply-done')).toBeVisible();
-  for (const l of ['Spanish', 'English', 'Catalán']) expect(sent).toContain(l);
+  for (const l of ['Spanish (Native)', 'English (Fluent)', 'Catalán (Basic)']) expect(sent).toContain(l);
 });
 
 test('without an Instagram or an email, the form says to add one', async ({ page }) => {
