@@ -113,6 +113,14 @@ test.describe('drink studio', () => {
     await expect(order.price()).toContainText('€5');
   });
 
+  test('a drink with no can shot of its own borrows the latte’s can', async ({ page }) => {
+    const order = await openStudio(page);
+    await expect(order.drinkName()).toHaveText('Flat White');
+
+    await order.toggle('En lata').click();
+    await expect(order.photo('flat-white')).toHaveAttribute('src', '/media/drinks/latte/iced-can.webp');
+  });
+
   test('a can is always iced: the can switch ices the drink, and hot takes it out', async ({ page }) => {
     const order = await openStudio(page);
     await order.railEntry('Latte').click();

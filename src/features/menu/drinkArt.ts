@@ -126,10 +126,11 @@ export function vesselArt(
 
   if (choice.serve === 'can') {
     // A flavoured latte with no can shot of its own goes in the plain latte's
-    // can: the can reads the same, and it is the vessel that was asked for.
+    // can, and a drink with none at all in the one it names (`canArt`): the
+    // can reads the same, and it is the vessel that was asked for.
     const key = `${choice.temp}-${SERVE_SLUG.can}`;
-    for (const art of [folder, baseArt(drink)]) {
-      if (ART_MANIFEST[art]?.includes(key)) return frame(art, key);
+    for (const art of [folder, baseArt(drink), drink.canArt]) {
+      if (art && ART_MANIFEST[art]?.includes(key)) return frame(art, key);
     }
   }
 
@@ -162,6 +163,15 @@ export function framesToPreload(drink: Drink, temps: Temp[]): string[] {
       const temp = key.split('-')[0] as Temp | 'na';
       if (temp !== 'na' && !temps.includes(temp)) continue;
       out.push(frame(folder, key));
+    }
+  }
+  // The borrowed can shot, and only that: not the rest of the lender's folder.
+  if (drink.canArt) {
+    for (const key of ART_MANIFEST[drink.canArt] ?? []) {
+      const temp = key.split('-')[0] as Temp | 'na';
+      if (key.endsWith(`-${SERVE_SLUG.can}`) && (temp === 'na' || temps.includes(temp))) {
+        out.push(frame(drink.canArt, key));
+      }
     }
   }
   return out;

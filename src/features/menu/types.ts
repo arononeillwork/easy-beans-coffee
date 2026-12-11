@@ -160,6 +160,12 @@ export interface Drink {
   /** Art folder when it differs from {@link id}. */
   art?: string;
   /**
+   * Another drink's art folder whose can shot this one borrows when it has no
+   * can shot of its own: an iced flat white in the café's can looks the same
+   * as an iced latte in it.
+   */
+  canArt?: string;
+  /**
    * Which brand tint the stage takes, when not the family's own. Presentation
    * only. The Café section is nine coffee-family drinks in a row; on one shared
    * wash, swiping through them reads as nothing changing. Hues are assigned so
