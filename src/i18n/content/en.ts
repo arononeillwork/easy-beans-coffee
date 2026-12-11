@@ -391,6 +391,8 @@ export const en = {
     cap: 'Up to {amount} a drink. Fancy something dearer? Just pay the difference.',
     cancel: 'Cancel any time.',
     join: 'Join the club',
+    /** The header's club button for someone who's already a member: to their pass. */
+    mine: 'My club',
     joining: 'Opening checkout…',
     closed: 'Not taking new members right now.',
     member: 'You’re already a member.',

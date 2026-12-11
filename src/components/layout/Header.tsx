@@ -31,6 +31,7 @@ import logo from '@/assets/logo-tight.png';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { localePath } from '@/i18n/config';
 import { useCartContext } from '@/features/order/client/CartProvider';
+import { useClubMember } from '@/features/club/client/useClubMember';
 import { brand } from '@/theme/brand';
 import { LangToggle } from './LangToggle';
 
@@ -56,7 +57,8 @@ const DRAWER_NAV = [
 
 /**
  * `hasClub`: the café runs a coffee club, so "Join the club" sits in the bar,
- * beside the order button on a computer and beside the cart on a phone.
+ * beside the order button on a computer and beside the cart on a phone. For a
+ * signed-in member it reads "My club" and opens their pass instead.
  */
 export function Header({ hasClub = false }: { hasClub?: boolean }) {
   const { t, lang } = useLanguage();
@@ -64,6 +66,9 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
   const pathname = usePathname();
   const cart = useCartContext();
   const close = () => setOpen(false);
+  // A member's button is "My club", to their pass at the top of the account page.
+  const member = useClubMember(hasClub);
+  const clubHref = localePath(lang, member ? '/account' : '/club');
 
   return (
     <AppBar
@@ -166,11 +171,11 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
         {hasClub && (
           <Button
             component={Link}
-            href={localePath(lang, '/club')}
+            href={clubHref}
             variant="outlined"
             size="small"
             data-testid="header-club"
-            aria-current={pathname === localePath(lang, '/club') ? 'page' : undefined}
+            aria-current={pathname === clubHref ? 'page' : undefined}
             sx={{
               flexShrink: 0,
               whiteSpace: 'nowrap',
@@ -180,7 +185,7 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
               '&:hover': { borderColor: brand.rosePinkDeep, backgroundColor: brand.rosePinkTint },
             }}
           >
-            {t.club.join}
+            {member ? t.club.mine : t.club.join}
           </Button>
         )}
 

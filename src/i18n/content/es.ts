@@ -356,6 +356,7 @@ export const es: SiteContent = {
     cap: 'Hasta {amount} por bebida. ¿Te apetece algo más caro? Pagas solo la diferencia.',
     cancel: 'Cancela cuando quieras.',
     join: 'Únete al club',
+    mine: 'Mi club',
     joining: 'Abriendo el pago…',
     closed: 'Ahora mismo no admitimos nuevos socios.',
     member: 'Ya eres del club.',

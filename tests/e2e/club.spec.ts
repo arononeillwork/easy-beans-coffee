@@ -144,6 +144,52 @@ test.describe('the header on a phone', () => {
   });
 });
 
+test.describe('the header for someone signed in', () => {
+  const b64url = (value: string) => Buffer.from(value).toString('base64url');
+  /**
+   * A stand-in Supabase session in the cookie the browser client reads (the
+   * suite's Supabase is e2e.supabase.test, so `sb-e2e-auth-token`). Unexpired,
+   * so nothing asks Supabase about it.
+   */
+  async function plantSession(page: Page, baseURL: string) {
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const user = { id: 'e2e-user', aud: 'authenticated', role: 'authenticated', email: 'e2e@easybeans.example', app_metadata: {}, user_metadata: {}, created_at: '2026-11-01T00:00:00Z' };
+    const jwt = [b64url('{"alg":"HS256","typ":"JWT"}'), b64url(JSON.stringify({ sub: user.id, exp, role: 'authenticated', email: user.email })), 'e2e'].join('.');
+    const session = { access_token: jwt, refresh_token: 'e2e-refresh', token_type: 'bearer', expires_in: 3600, expires_at: exp, user };
+    await page.context().addCookies([{ name: 'sb-e2e-auth-token', value: `base64-${b64url(JSON.stringify(session))}`, url: baseURL }]);
+  }
+  const answerClub = (page: Page, club: unknown) =>
+    page.route('**/api/account/club', (route) => route.fulfill({ json: { club, wallet: false } }));
+  const pass = { standing: 'active', used_this_week: 0, left_this_week: 1, week_start: '2026-11-23', started_on: '2026-11-26', ends_on: null, card_code: '7Q2K9XMB' };
+
+  test('a member sees "My club", to their pass on the account page', async ({ page, baseURL }) => {
+    await plantSession(page, baseURL!);
+    await answerClub(page, { name: 'E2E Coffee Club', price: 12, currency: 'EUR', coffees_per_week: 1, join_url: null, pass });
+    await open(page, '/en');
+
+    const mine = page.getByTestId('header-club');
+    await expect(mine).toHaveText('My club');
+    await expect(mine).toHaveAttribute('href', '/en/account');
+
+    await open(page, '/es');
+    await expect(page.getByTestId('header-club')).toHaveText('Mi club');
+  });
+
+  test('not a member: still "Join the club"', async ({ page, baseURL }) => {
+    await plantSession(page, baseURL!);
+    const asked: string[] = [];
+    await page.route('**/api/account/club', (route) => {
+      asked.push(route.request().url());
+      return route.fulfill({ json: { club: { name: 'E2E Coffee Club', price: 12, currency: 'EUR', coffees_per_week: 1, join_url: 'https://square.link/u/generic', pass: null }, wallet: false } });
+    });
+    await open(page, '/en');
+
+    await expect.poll(() => asked.length).toBeGreaterThan(0);
+    await expect(page.getByTestId('header-club')).toHaveText('Join the club');
+    await expect(page.getByTestId('header-club')).toHaveAttribute('href', '/en/club');
+  });
+});
+
 test.describe('joining', () => {
   test('signed in: asks for their checkout and goes there', async ({ page, baseURL }) => {
     const asked = await answerJoin(page, 200, { url: `${baseURL}/en/about?checkout=e2e` });
