@@ -67,6 +67,12 @@ campaigns can pick them. Unsubscribes and deleted accounts take that yes back th
 website key in `BUSINESS_AGENT_NEWSLETTER_KEY` (`docs/production-deploy.md`); without it, or when the
 agent is down, sign-ups here carry on as before. `src/server/businessAgent/newsletter.ts`.
 
+The popup's topics come from the agent too (`GET /api/site/<business>/newsletter/topics`): add, reword or
+remove one on Website & SEO → Newsletter sign-ups and the popup follows within a minute, with no deploy, and
+`/api/signup` takes exactly those. While the agent has never been read, the site's own list stands in
+(`src/shared/lib/interests.ts`). `src/server/businessAgent/topicsFeed.ts`; `BUSINESS_AGENT_TOPICS_URL` names
+another address, or `off`.
+
 ### Address, contacts and opening hours come from the Business Agent
 
 The footer (hours, the days the café is closed soon, address, WhatsApp, email, Instagram, TikTok), the

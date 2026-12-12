@@ -136,6 +136,17 @@ test.describe('home page sections', () => {
 });
 
 test.describe('newsletter popup', () => {
+  test('shows the topics set up in the Business Agent, in the page’s language', async ({ page }) => {
+    const home = new HomePage(page);
+    await home.open();
+
+    const popup = home.popup();
+    await expect(popup).toBeVisible();
+    const topics = popup.locator('.MuiChip-root:not([data-testid="interests-all"])');
+    // The stand-in agent (tests/e2e/mockFeeds.mjs) has "Latte art", which the site's own list doesn't.
+    await expect(topics).toHaveText(['Trucos de café', 'Aprender inglés', 'Ofertas', 'Arte latte']);
+  });
+
   test('"Todo" selects every topic, and clears them again', async ({ page }) => {
     const home = new HomePage(page);
     await home.open();

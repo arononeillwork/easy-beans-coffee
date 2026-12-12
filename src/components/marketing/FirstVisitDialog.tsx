@@ -12,7 +12,8 @@ import Typography from '@mui/material/Typography';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
 import { useLanguage } from '@/i18n/LanguageProvider';
-import { INTEREST_KEYS, type InterestKey } from '@/shared/lib/interests';
+import { builtInTopics } from '@/features/newsletter/agentTopics';
+import { useNewsletterTopics } from './NewsletterTopics';
 import { brand } from '@/theme/brand';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -44,7 +45,11 @@ export function FirstVisitDialog({
   const [open, setOpen] = useState(true);
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [interests, setInterests] = useState<InterestKey[]>([]);
+  // The Business Agent's topics (Website & SEO → Newsletter sign-ups), handed
+  // down by the site layout; the site's own list only outside it.
+  const topics = useNewsletterTopics() ?? builtInTopics(t.popup.interests);
+  const topicKeys = topics.map((topic) => topic.key);
+  const [interests, setInterests] = useState<string[]>([]);
   const [state, setState] = useState<
     'idle' | 'invalid' | 'invalidPhone' | 'sending' | 'done' | 'error'
   >('idle');
@@ -56,9 +61,9 @@ export function FirstVisitDialog({
     onClose?.();
   };
 
-  const allChosen = INTEREST_KEYS.every((key) => interests.includes(key));
+  const allChosen = topicKeys.length > 0 && topicKeys.every((key) => interests.includes(key));
 
-  const toggleInterest = (key: InterestKey) =>
+  const toggleInterest = (key: string) =>
     setInterests((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
 
   const submit = async () => {
@@ -157,7 +162,7 @@ export function FirstVisitDialog({
                 <Chip
                   label={t.popup.allInterests}
                   onClick={() =>
-                    setInterests(allChosen ? [] : [...INTEREST_KEYS])
+                    setInterests(allChosen ? [] : [...topicKeys])
                   }
                   aria-pressed={allChosen}
                   data-testid="interests-all"
@@ -173,12 +178,12 @@ export function FirstVisitDialog({
                     },
                   }}
                 />
-                {INTEREST_KEYS.map((key) => {
+                {topics.map(({ key, label }) => {
                   const selected = interests.includes(key);
                   return (
                     <Chip
                       key={key}
-                      label={t.popup.interests[key]}
+                      label={label}
                       onClick={() => toggleInterest(key)}
                       aria-pressed={selected}
                       icon={selected ? <CheckIcon sx={{ fontSize: 15 }} /> : undefined}
