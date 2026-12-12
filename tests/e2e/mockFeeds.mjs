@@ -152,6 +152,28 @@ function agentJobs() {
   };
 }
 
+/**
+ * The Business Agent's newsletter topics (GET /api/site/1/newsletter/topics), as
+ * docs/WEBSITE.md in business-agent has it. "Latte art" is only here, not in the
+ * site's own list, so a chip for it shows the popup read the agent.
+ */
+function agentTopics() {
+  const topic = (key, en, es) => ({ key, label: en, labels: { en, es } });
+  return {
+    version: 1,
+    business: { id: 1 },
+    topics: [
+      topic('coffee', 'Coffee tips', 'Trucos de café'),
+      topic('english', 'Learning English', 'Aprender inglés'),
+      topic('offers', 'Offers', 'Ofertas'),
+      topic('latte-art', 'Latte art', 'Arte latte'),
+    ],
+    ask_name: false,
+    ask_phone: true,
+    generated_at: new Date().toISOString(),
+  };
+}
+
 /** One post by its id, as the café TV's picture route asks for it. */
 function instagramPost(id) {
   const i = FIXTURE.posts.findIndex((post) => post.id === id);
@@ -176,6 +198,7 @@ createServer((req, res) => {
   if (pathname === '/agent/api/site/1/reviews') return json(res, 200, agentReviews());
   if (pathname === '/agent/api/site/1/posts') return json(res, 200, agentPosts());
   if (pathname === '/agent/api/site/1/jobs') return json(res, 200, agentJobs());
+  if (pathname === '/agent/api/site/1/newsletter/topics') return json(res, 200, agentTopics());
   if (pathname === '/agent/api/site/1/club') {
     return clubMode === 'none' ? json(res, 404, { error: 'Not found' }) : json(res, 200, agentClub());
   }

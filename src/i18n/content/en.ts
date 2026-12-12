@@ -212,7 +212,7 @@ export const en = {
     headline: '10% off our online shop',
     body: 'For 6 months from launch, when you subscribe.',
     interestsLabel: 'I want to hear about',
-    /** Pill labels — two words max so they sit on one line. Keys mirror `INTEREST_KEYS`. */
+    /** Pill labels — two words max so they sit on one line. Keys mirror `INTEREST_KEYS`; only shown while the Business Agent's topics can't be read. */
     interests: {
       coffee: 'Coffee tips',
       spanish: 'Learning Spanish',

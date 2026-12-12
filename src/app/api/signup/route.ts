@@ -4,7 +4,8 @@ import { captureLead, getUnsubscribeToken, recentSignupCount } from '@/server/le
 import { sendOfferEmail } from '@/server/email/offerEmail';
 import { upsertNewsletterSubscriber } from '@/server/square/customers';
 import { sendSignupToAgent } from '@/server/businessAgent/newsletter';
-import { INTEREST_KEYS } from '@/shared/lib/interests';
+import { TOPIC_KEY_RE, topicKeys } from '@/features/newsletter/agentTopics';
+import { getAgentTopics } from '@/server/businessAgent/topicsFeed';
 
 /**
  * Consent is decided here, from the form the submission came through — never
@@ -31,9 +32,10 @@ const bodySchema = z.object({
   source: z
     .enum(['first_visit_popup', 'newsletter_section', 'announcement_bar', 'shop_page'])
     .default('first_visit_popup'),
-  // Only the known topic keys survive; anything else is a 400, same as a bad
-  // source. Deduplicated before storage.
-  interests: z.array(z.enum(INTEREST_KEYS)).max(INTEREST_KEYS.length * 2).default([]),
+  // Topic keys as the Business Agent makes them. Which ones it has right now
+  // is checked below, against its topics (or the site's own while it can't
+  // be read), so a topic added there needs no deploy here.
+  interests: z.array(z.string().regex(TOPIC_KEY_RE)).max(40).default([]),
   // Nice-to-have, kept for Square customer records later. The dialog validates
   // the same shape, so a 400 here only ever hits a client that skipped it.
   phone: z
@@ -63,6 +65,10 @@ export async function POST(request: Request) {
 
   const ip = clientIp(request);
   const consent = CONSENT_BY_SOURCE[parsed.source];
+  // Only the topics there are now, deduplicated: a popup left open while one
+  // was taken off in the Business Agent still signs the visitor up, without it.
+  const known = topicKeys(await getAgentTopics());
+  const interests = [...new Set(parsed.interests)].filter((key) => known.includes(key));
 
   try {
     if (ip && (await recentSignupCount(ip, RATE_LIMIT_WINDOW_MIN)) >= RATE_LIMIT_MAX) {
@@ -73,7 +79,7 @@ export async function POST(request: Request) {
       email: parsed.email,
       source: parsed.source,
       lang: parsed.lang ?? null,
-      interests: [...new Set(parsed.interests)],
+      interests,
       phone: parsed.phone ?? null,
       ip,
       userAgent: request.headers.get('user-agent'),
@@ -103,7 +109,7 @@ export async function POST(request: Request) {
     after(async () => {
       await sendSignupToAgent({
         email: parsed.email,
-        interests: parsed.interests,
+        interests,
         phone: parsed.phone ?? null,
         lang: parsed.lang ?? null,
         place: parsed.source,

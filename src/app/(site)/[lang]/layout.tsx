@@ -7,11 +7,14 @@ import { AnnouncementBar } from '@/components/layout/AnnouncementBar';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { FirstVisitPopup } from '@/components/marketing/FirstVisitPopup';
+import { NewsletterTopicsProvider } from '@/components/marketing/NewsletterTopics';
+import { topicsFor } from '@/features/newsletter/agentTopics';
 import { CartProvider } from '@/features/order/client/CartProvider';
 import { CartDrawer } from '@/features/order/client/CartDrawer';
 import { LANGS, isLang } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionary';
 import { getAgentClub } from '@/server/businessAgent/clubFeed';
+import { getAgentTopics } from '@/server/businessAgent/topicsFeed';
 import { brand } from '@/theme/brand';
 import { fontVariables } from '@/theme/fonts';
 
@@ -84,36 +87,42 @@ export default async function SiteLayout({
   if (!isLang(lang)) notFound();
   const t = getDictionary(lang);
   // The header's "Join the club" shows while the café has a club in the Business Agent.
-  const hasClub = (await getAgentClub()) !== null;
+  // The subscribe popup's topics, as set up in the Business Agent (Website &
+  // SEO → Newsletter sign-ups); the site's own list while it can't be read.
+  const [club, agentTopics] = await Promise.all([getAgentClub(), getAgentTopics()]);
+  const hasClub = club !== null;
+  const topics = topicsFor(agentTopics, lang, t.popup.interests);
 
   return (
     <html lang={lang} className={fontVariables}>
       <body>
         <AppRouterCacheProvider>
           <Providers lang={lang} t={t}>
-            <CartProvider>
-              <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
-                {/* Banner and header stay pinned together at the top of every
-                    page, so the offer is always one tap away. */}
-                <Box
-                  sx={{
-                    position: 'sticky',
-                    top: 0,
-                    // theme.zIndex.appBar; a number, as this is a server component.
-                    zIndex: 1100,
-                  }}
-                >
-                  <AnnouncementBar />
-                  <Header hasClub={hasClub} />
+            <NewsletterTopicsProvider topics={topics}>
+              <CartProvider>
+                <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
+                  {/* Banner and header stay pinned together at the top of every
+                      page, so the offer is always one tap away. */}
+                  <Box
+                    sx={{
+                      position: 'sticky',
+                      top: 0,
+                      // theme.zIndex.appBar; a number, as this is a server component.
+                      zIndex: 1100,
+                    }}
+                  >
+                    <AnnouncementBar />
+                    <Header hasClub={hasClub} />
+                  </Box>
+                  <Box component="main" sx={{ flexGrow: 1 }}>
+                    {children}
+                  </Box>
+                  <Footer t={t} lang={lang} />
+                  <FirstVisitPopup />
+                  <CartDrawer />
                 </Box>
-                <Box component="main" sx={{ flexGrow: 1 }}>
-                  {children}
-                </Box>
-                <Footer t={t} lang={lang} />
-                <FirstVisitPopup />
-                <CartDrawer />
-              </Box>
-            </CartProvider>
+              </CartProvider>
+            </NewsletterTopicsProvider>
           </Providers>
         </AppRouterCacheProvider>
       </body>
