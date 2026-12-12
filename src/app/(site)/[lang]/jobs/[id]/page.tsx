@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -11,6 +11,7 @@ import { isLang, localePath, type Lang } from '@/i18n/config';
 import { applyRoutes, descriptionIn, isJobId, jobDate, jobFacts, paragraphs, type AgentJob } from '@/features/jobs/agentJobs';
 import { fill, jobsCopy } from '@/features/jobs/copy';
 import { HowToApply } from '@/features/jobs/HowToApply';
+import { JOBS_ON_SITE } from '@/features/jobs/onSite';
 import { ApplyForm } from '@/features/jobs/client/ApplyForm';
 import { getAgentJobs } from '@/server/businessAgent/jobsFeed';
 import { jobContact } from '@/server/businessAgent/jobContact';
@@ -69,6 +70,8 @@ function jobPostingLd(job: AgentJob, lang: Lang, address: string | null) {
 export default async function JobPage({ params }: { params: Promise<{ lang: string; id: string }> }) {
   const { lang, id } = await params;
   if (!isLang(lang)) notFound();
+  // Jobs are off for now (src/features/jobs/onSite.ts): a poster's QR code lands on the home page.
+  if (!JOBS_ON_SITE) redirect(`/${lang}`);
   const copy = jobsCopy(lang);
   const feed = await getAgentJobs();
   const job = isJobId(id) ? feed.jobs.find((j) => j.id === id) ?? null : null;

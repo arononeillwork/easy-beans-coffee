@@ -49,7 +49,9 @@ export default async function AboutPage({ params }: { params: Promise<{ lang: st
       <Box sx={{ display: 'grid', width: '100%', gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' }, gridTemplateRows: { md: 'minmax(0, 1fr)' }, gap: { xs: 5, md: 8 }, alignItems: { xs: 'end', md: 'center' } }}>
         <Stack spacing={{ xs: 3, md: 'clamp(1rem, 3vh, 2rem)' }}>
           <Typography variant="h1" sx={{ fontSize: { xs: 'clamp(2.5rem, 11vw, 3.75rem)', md: 'clamp(2.75rem, min(6vw, 10.5vh), 5.5rem)' }, lineHeight: 0.98, letterSpacing: '-0.04em', maxWidth: '12ch' }}>
-            {t.story.headline}
+            {t.story.headline.split(t.story.headlineCoffee).flatMap((part, i) =>
+              i === 0 ? [part] : [<Box key={i} component="span" sx={{ color: brand.coffee }}>{t.story.headlineCoffee}</Box>, part],
+            )}
           </Typography>
           {t.story.paragraphs.map((p) => (
             <Typography key={p.slice(0, 24)} sx={{ fontSize: { xs: '1.0625rem', md: '1.1875rem' }, color: brand.ink70, maxWidth: '40ch' }}>

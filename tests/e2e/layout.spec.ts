@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { JOBS_ON_SITE } from '../../src/features/jobs/onSite';
 import { HomePage, OrderPage } from './builders/pages';
 import { priceBookFixture } from './builders/menuBuilder';
 
@@ -26,7 +27,7 @@ test.describe('phone menu', () => {
       ['shop', 'Tienda'],
       ['story', 'Sobre nosotros'],
       ['findUs', 'Visítanos'],
-      ['jobs', 'Empleo'],
+      ...(JOBS_ON_SITE ? [['jobs', 'Empleo'] as const] : []),
       ['account', 'Mi cuenta'],
     ] as const) {
       const item = page.getByTestId(`drawer-${key}`);
@@ -48,7 +49,20 @@ test.describe('computer bar', () => {
   // Spanish, whose words are the longest.
   test.use({ viewport: { width: 900, height: 800 } });
 
+  test('has no Jobs while the jobs pages are off, and /jobs goes home', async ({ page }) => {
+    test.skip(JOBS_ON_SITE, 'the jobs pages are on (src/features/jobs/onSite.ts)');
+    const home = new HomePage(page);
+    await home.withPopupDismissed();
+    await home.open();
+
+    await expect(page.locator('header nav').first().getByRole('link', { name: 'Empleo' })).toHaveCount(0);
+    await expect(page.locator('footer').getByRole('link', { name: 'Empleo' })).toHaveCount(0);
+    await page.goto('/es/jobs');
+    await expect(page).toHaveURL(/\/es$/, { timeout: 30_000 });
+  });
+
   test('has Jobs beside the other pages, fitting a small laptop', async ({ page }) => {
+    test.skip(!JOBS_ON_SITE, 'the jobs pages are off (src/features/jobs/onSite.ts)');
     const home = new HomePage(page);
     await home.withPopupDismissed();
     await home.open();

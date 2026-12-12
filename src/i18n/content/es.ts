@@ -56,7 +56,8 @@ export const es: SiteContent = {
   },
   story: {
     title: 'Nosotros',
-    headline: 'Una idea nacida en Irlanda, y hecha realidad en San Pedro.',
+    headline: 'Una idea nacida en Irlanda, y hecha realidad por 2 adictos al café en San Pedro',
+    headlineCoffee: 'adictos al café',
     body: 'Cafetería de especialidad de dueños irlandeses en San Pedro de Alcántara.',
     paragraphs: [
       'Hospitalidad irlandesa, sol andaluz y una carta que te hará volver.',

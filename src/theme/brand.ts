@@ -38,6 +38,9 @@ export const brand = {
   //     Never a fill for graphics ---
   materialSageCeramic: '#8FBFA8',
   materialTerrazzo: '#F6EDE7',
+
+  // --- Coffee brown: text only, for the "coffee addicts" on About ---
+  coffee: '#6F4E37',
 } as const;
 
 /**

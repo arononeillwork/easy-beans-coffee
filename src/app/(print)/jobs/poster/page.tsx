@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { JOBS_ON_SITE } from '@/features/jobs/onSite';
 import { PosterPage, type PosterSearch } from '@/features/jobs/poster/PosterPage';
 import { getAgentJobs } from '@/server/businessAgent/jobsFeed';
 import { jobContact } from '@/server/businessAgent/jobContact';
@@ -14,6 +16,7 @@ const shortHost = siteUrl.replace(/^https?:\/\/(www\.)?/, '');
  * wanted is `?title=` (Baristas unless said).
  */
 export default async function HiringPosterPage({ searchParams }: { searchParams: Promise<PosterSearch> }) {
+  if (!JOBS_ON_SITE) notFound();
   const search = await searchParams;
   const contact = await jobContact(await getAgentJobs());
   const lang = search.langs === 'en' ? 'en' : 'es';

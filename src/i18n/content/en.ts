@@ -63,7 +63,9 @@ export const en = {
   },
   story: {
     title: 'About us',
-    headline: 'An idea born in Ireland, and brought to life in San Pedro.',
+    headline: 'An idea born in Ireland, and brought to life by 2 coffee addicts in San Pedro',
+    /** The words in the headline shown in coffee brown. */
+    headlineCoffee: 'coffee addicts',
     body: 'Irish-owned specialty café in San Pedro de Alcántara.',
     paragraphs: [
       'Irish hospitality, Spanish sunshine, and a menu worth coming back for.',

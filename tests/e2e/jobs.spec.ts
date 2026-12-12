@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SitePage } from './builders/pages';
 import { FIXTURE } from './mockFeedsFixture.mjs';
+import { JOBS_ON_SITE } from '../../src/features/jobs/onSite';
+
+test.skip(!JOBS_ON_SITE, 'the jobs pages are off (src/features/jobs/onSite.ts)');
 
 /**
  * Jobs: the openings come from the Business Agent's jobs feed (stood in by

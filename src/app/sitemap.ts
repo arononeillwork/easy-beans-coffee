@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { LANGS } from '@/i18n/config';
 import { RETAIL_COLLECTIONS } from '@/features/shop/retail';
+import { JOBS_ON_SITE } from '@/features/jobs/onSite';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://easybeans.es';
 
@@ -16,7 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/shop',
     ...RETAIL_COLLECTIONS.map((slug) => `/shop/${slug}`),
     '/about',
-    '/jobs',
+    ...(JOBS_ON_SITE ? ['/jobs'] : []),
     '/competition',
     '/competition-terms',
   ];

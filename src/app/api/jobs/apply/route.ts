@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { SITE_CV_MAX_BYTES, isJobId } from '@/features/jobs/agentJobs';
 import { readApplicationForm } from '@/features/jobs/applicationForm';
+import { JOBS_ON_SITE } from '@/features/jobs/onSite';
 import { getAgentJobs } from '@/server/businessAgent/jobsFeed';
 import { sendApplication } from '@/server/businessAgent/jobs';
 
@@ -44,6 +45,8 @@ const field = (form: FormData, name: string, max: number) => {
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 export async function POST(request: Request) {
+  // Jobs are off for now (src/features/jobs/onSite.ts).
+  if (!JOBS_ON_SITE) return NextResponse.json({ error: 'unavailable' }, { status: 404 });
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || null;
   let form: FormData;
   try {

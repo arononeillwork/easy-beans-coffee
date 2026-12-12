@@ -32,6 +32,7 @@ import { useLanguage } from '@/i18n/LanguageProvider';
 import { localePath } from '@/i18n/config';
 import { useCartContext } from '@/features/order/client/CartProvider';
 import { useClubMember } from '@/features/club/client/useClubMember';
+import { JOBS_ON_SITE } from '@/features/jobs/onSite';
 import { brand } from '@/theme/brand';
 import { LangToggle } from './LangToggle';
 
@@ -42,9 +43,9 @@ const NAV = [
   { href: '/shop', key: 'shop', Icon: StorefrontOutlinedIcon },
   { href: '/about', key: 'story', Icon: FavoriteBorderRoundedIcon },
   { href: '/#visit', key: 'findUs', Icon: PlaceOutlinedIcon },
-  // The café is always hiring baristas, so Jobs is on the bar on a computer
-  // too, not only in the phone menu.
-  { href: '/jobs', key: 'jobs', Icon: WorkOutlineRoundedIcon },
+  // On the bar on a computer too, not only in the phone menu, while the jobs
+  // pages are on (src/features/jobs/onSite.ts).
+  ...(JOBS_ON_SITE ? [{ href: '/jobs', key: 'jobs', Icon: WorkOutlineRoundedIcon } as const] : []),
 ] as const;
 
 /** The phone menu: every page plus the account, each with its icon. */

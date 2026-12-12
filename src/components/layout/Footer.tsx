@@ -9,6 +9,7 @@ import { localePath, type Lang } from '@/i18n/config';
 import type { SiteContent } from '@/i18n/content/en';
 import { getCafeDetails } from '@/server/businessAgent/detailsFeed';
 import { groupOpeningHours, type HoursRow, type HoursSegment } from '@/shared/lib/openingHours';
+import { JOBS_ON_SITE } from '@/features/jobs/onSite';
 import { brand } from '@/theme/brand';
 
 /** "24 Dec", or "24 – 26 Dec" for a closure of several days, in the page's language. */
@@ -70,7 +71,7 @@ export async function Footer({ t, lang }: { t: SiteContent; lang: Lang }) {
     { label: t.nav.club, href: localePath(lang, '/club') },
     { label: t.nav.shop, href: localePath(lang, '/shop') },
     { label: t.nav.story, href: localePath(lang, '/about') },
-    { label: t.nav.jobs, href: localePath(lang, '/jobs') },
+    ...(JOBS_ON_SITE ? [{ label: t.nav.jobs, href: localePath(lang, '/jobs') }] : []),
     { label: t.nav.account, href: localePath(lang, '/account') },
   ];
   // Only what the café has filled in, in the agent.

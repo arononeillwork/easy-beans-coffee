@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { isJobId } from '@/features/jobs/agentJobs';
+import { JOBS_ON_SITE } from '@/features/jobs/onSite';
 import { PosterPage, type PosterSearch } from '@/features/jobs/poster/PosterPage';
 import { getAgentJobs } from '@/server/businessAgent/jobsFeed';
 import { jobContact } from '@/server/businessAgent/jobContact';
@@ -21,7 +22,7 @@ export default async function JobPosterPage({ params, searchParams }: {
 }) {
   const { id } = await params;
   const search = await searchParams;
-  if (!isJobId(id)) notFound();
+  if (!JOBS_ON_SITE || !isJobId(id)) notFound();
   const feed = await getAgentJobs();
   const job = feed.jobs.find((j) => j.id === id);
   if (!job) notFound();

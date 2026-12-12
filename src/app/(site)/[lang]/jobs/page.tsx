@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
@@ -7,6 +7,7 @@ import { LANGS, isLang } from '@/i18n/config';
 import { applyRoutes } from '@/features/jobs/agentJobs';
 import { jobsCopy } from '@/features/jobs/copy';
 import { HowToApply } from '@/features/jobs/HowToApply';
+import { JOBS_ON_SITE } from '@/features/jobs/onSite';
 import { ApplyForm } from '@/features/jobs/client/ApplyForm';
 import { getAgentJobs } from '@/server/businessAgent/jobsFeed';
 import { jobContact } from '@/server/businessAgent/jobContact';
@@ -39,6 +40,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function JobsPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
+  // Jobs are off for now (src/features/jobs/onSite.ts): anyone with an old link lands on the home page.
+  if (!JOBS_ON_SITE) redirect(`/${lang}`);
   const copy = jobsCopy(lang);
   const feed = await getAgentJobs();
   const routes = applyRoutes(await jobContact(feed), null, lang);
