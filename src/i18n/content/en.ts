@@ -220,6 +220,7 @@ export const en = {
       menu: 'Menu updates',
       events: 'Events',
       offers: 'Offers',
+      dropshipping: 'Dropshipping',
     },
     allInterests: 'All',
     emailLabel: 'Your email',
