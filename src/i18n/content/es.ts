@@ -209,6 +209,7 @@ export const es: SiteContent = {
       menu: 'Novedades',
       events: 'Eventos',
       offers: 'Ofertas',
+      dropshipping: 'Dropshipping',
     },
     allInterests: 'Todo',
     emailLabel: 'Tu email',
