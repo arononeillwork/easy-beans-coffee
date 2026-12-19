@@ -175,8 +175,11 @@ selection; a spontaneous scroll reset â€” rotation, resize, screenshot capture â
 the absence of any input and snapped back. Programmatic scrolls settle on arrival, yield to
 any human input, and jump instantly if something cancels them mid-flight.
 
-The header carries the order as a jug that counts up as drinks go in and opens the cart. The
-search and account icons beside it are inert affordances for features that don't exist yet.
+The header carries the order as a jug that counts up as drinks go in and opens the cart. On a
+phone the jug only shows once something is in it, and the Spanish / English flags sit on the
+bar in its place, so a visitor who scanned the table QR code can switch language without
+opening the menu. The search and account icons beside it are inert affordances for features
+that don't exist yet.
 
 Each drink also carries one of the five brand tints as its stage colour (`hue` in
 `drinks.ts`), assigned so no two neighbours share a wash. One deliberate blend exists:

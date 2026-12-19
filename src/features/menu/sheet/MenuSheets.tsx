@@ -326,8 +326,20 @@ function SheetView({ sheet, ctx }: { sheet: Sheet; ctx: Ctx }) {
 }
 
 function BlockHeading({ block, lang }: { block: SheetBlock; lang: Lang }) {
+  // Centred over their part of the page, on phones and computers alike (the
+  // owner's choice), with any note under the title so the title itself sits
+  // in the middle.
   return (
-    <Box sx={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 1.25, mb: 1.25 }}>
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        textAlign: 'center',
+        rowGap: 0.25,
+        mb: 1.25,
+      }}
+    >
       <Box
         component="h3"
         sx={{
@@ -661,7 +673,7 @@ function Boxes({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
         </Box>
       ))}
       {block.canIt && (
-        <Box sx={{ backgroundColor: brand.rosePinkTint, borderRadius: `${radius.lg}px`, p: { xs: 2, md: 2.25 } }}>
+        <Box sx={{ backgroundColor: brand.rosePinkTint, borderRadius: `${radius.lg}px`, p: { xs: 2, md: 2.25 }, textAlign: 'center' }}>
           <Box component="h3" sx={{ m: 0, mb: 0.75, fontFamily: DISPLAY, fontWeight: 600, fontSize: '1.0625rem', color: brand.rosePinkDeep, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
             {t.canIt.title}
           </Box>
@@ -680,14 +692,15 @@ function Boxes({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
 function OptionBox({ group, lang, ink }: { group: OptionGroup; lang: Lang; ink: string }) {
   return (
     <>
-      <Box sx={{ display: 'flex', alignItems: 'baseline', columnGap: 1, flexWrap: 'wrap', mb: 0.75 }}>
+      {/* Centred, like every heading on the page. */}
+      <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', textAlign: 'center', columnGap: 1, flexWrap: 'wrap', mb: 0.75 }}>
         <Box component="h3" sx={{ m: 0, fontFamily: DISPLAY, fontWeight: 600, fontSize: '1.0625rem', color: ink, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
           {say(group.title, lang)}
         </Box>
         {group.cents ? <Box sx={{ ...priceText, color: ink }}>+{price(group.cents, lang)}</Box> : null}
         {group.note && <Box component="span" sx={small}>{say(group.note, lang)}</Box>}
       </Box>
-      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexWrap: 'wrap', columnGap: 1.75, rowGap: 0.5 }}>
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 1.75, rowGap: 0.5 }}>
         {group.options.map((option) => (
           <Box component="li" key={say(option.name, lang)} sx={{ fontSize: '0.875rem', color: BROWN }}>
             {say(option.name, lang)}
@@ -890,7 +903,8 @@ function Band({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
         rowGap: 1,
       }}
     >
-      <Box component="h3" sx={{ m: 0, fontFamily: DISPLAY, fontWeight: 600, fontSize: { xs: '1.125rem', md: '1.25rem' }, textTransform: 'uppercase', letterSpacing: '0.03em', color: TONE[block.tone] }}>
+      {/* Centred on a line of its own, like every heading on the page. */}
+      <Box component="h3" sx={{ m: 0, flexBasis: '100%', textAlign: 'center', fontFamily: DISPLAY, fontWeight: 600, fontSize: { xs: '1.125rem', md: '1.25rem' }, textTransform: 'uppercase', letterSpacing: '0.03em', color: TONE[block.tone] }}>
         {say(block.title, lang)}
       </Box>
       <Box

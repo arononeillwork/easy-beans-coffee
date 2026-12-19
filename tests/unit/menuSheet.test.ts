@@ -59,16 +59,39 @@ const sheets = menuSheets({
 
 const block = (all: Sheet[], id: string) => all.flatMap((sheet) => sheet.blocks).find((b) => b.id === id);
 const itemNames = (all: Sheet[], id: string) => block(all, id)?.items.map((item) => item.name.en);
+const itemNamed = (id: string, name: string) => block(sheets, id)!.items.find((item) => item.name.en === name)!;
 
 test('each section lands on its part of the page, in the page’s order', () => {
   assert.deepEqual(
     sheets.map((sheet) => sheet.id),
     ['drinks', 'blend', 'food', 'tostadas'],
   );
-  assert.deepEqual(itemNames(sheets, 'classics'), ['Flat White', 'Americano']);
+  assert.deepEqual(itemNames(sheets, 'classics'), ['Americano', 'Flat White']);
   assert.deepEqual(itemNames(sheets, 'bakes'), ['Croissant', 'Almond Croissant']);
   // "Tostada – " is the block's title, not each line's.
   assert.deepEqual(itemNames(sheets, 'tostadas'), ['Spanish Classic']);
+});
+
+test('each part runs cheapest first, the dearest last', () => {
+  const menu = parseAgentMenu({
+    ...feed,
+    sections: [
+      {
+        name: 'Classics / Clásicos',
+        items: [
+          { name: 'Latte', price: 4 },
+          { name: 'Bumble Coffee', price_label: 'Iced', price: 6 },
+          { name: 'Espresso', price: 2.4 },
+          { name: 'Flat White', price: 3.8, price_label: 'Hot', variants: [{ name: 'Iced', price: 4.8 }] },
+          { name: 'Not priced yet' },
+          { name: 'Double Espresso', price: 2.4 },
+        ],
+      },
+    ],
+  });
+  const ordered = menuSheets({ menu, book: EMPTY_PRICE_BOOK });
+  // By the lowest price each is sold at; equal prices keep the agent's order; unpriced last.
+  assert.deepEqual(itemNames(ordered, 'classics'), ['Espresso', 'Double Espresso', 'Flat White', 'Latte', 'Bumble Coffee', 'Not priced yet']);
 });
 
 test('a section the page doesn’t know still shows, under its own name', () => {
@@ -98,10 +121,10 @@ test('what is off the website, hidden by name or the shop’s stays off', () => 
 });
 
 test('prices: hot and iced in their columns, in cents', () => {
-  const flatWhite = block(sheets, 'classics')!.items[0];
+  const flatWhite = itemNamed('classics', 'Flat White');
   assert.equal(flatWhite.hot, 320);
   assert.equal(flatWhite.iced, 360);
-  const americano = block(sheets, 'classics')!.items[1];
+  const americano = itemNamed('classics', 'Americano');
   assert.equal(americano.hot, 250);
   assert.equal(americano.iced, null);
 });
@@ -118,13 +141,13 @@ test('extras lists are the boxes, and one kept for an item is that item’s line
   );
   // Not a second milk box.
   assert.equal(boxes.groups.filter((group) => group.title.en === 'Choose your milk').length, 1);
-  const americano = block(sheets, 'classics')!.items[1];
+  const americano = itemNamed('classics', 'Americano');
   assert.equal(americano.with?.cents, 20);
   assert.deepEqual(block(sheets, 'classics')!.addOns.map((group) => [group.title.en, group.cents]), [['Extra shot', 60]]);
 });
 
 test('allergen dots: the agent’s when it has them, the printed menu’s until then', () => {
-  const [croissant, almond] = block(sheets, 'bakes')!.items;
+  const [croissant, almond] = [itemNamed('bakes', 'Croissant'), itemNamed('bakes', 'Almond Croissant')];
   assert.deepEqual(croissant.marks, ['gluten', 'milk', 'egg']);
   assert.deepEqual(almond.marks, ['gluten', 'nuts']);
   assert.deepEqual(marksFor('Tostada – Spanish Classic'), ['gluten', 'vegan']);

@@ -463,7 +463,7 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
         title: spec.title,
         note: spec.note ?? null,
         tone: spec.tone,
-        items: items.map((item) => toItem(item, spec)),
+        items: byPrice(items.map((item) => toItem(item, spec))),
         addOns: extrasMatching(spec.addOns),
         groups,
         ...(spec.canIt ? { canIt: true } : {}),
@@ -486,7 +486,7 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
         title: bilingual(section.name ?? ''),
         note: null,
         tone: 'matcha',
-        items: items.map((item) => toItem(item, null)),
+        items: byPrice(items.map((item) => toItem(item, null))),
         addOns: [],
         groups: [],
       },
@@ -518,6 +518,23 @@ function displayName(agentName: string, drink: Drink | undefined, trim: RegExp |
   if (named.en !== named.es) return { en, es: cut(named.es) };
   const sameAsSite = drink && normalizeName(drink.name.en) === normalizeName(named.en);
   return { en, es: sameAsSite ? cut(drink.name.es) : en };
+}
+
+/**
+ * Cheapest first, the dearest last, in every part of the page (the owner's
+ * choice): an espresso heads the coffees. An item is placed by the lowest price
+ * it is sold at; one without a price goes last; equal prices keep the agent's
+ * order.
+ */
+function byPrice(items: SheetItem[]): SheetItem[] {
+  const lowest = (item: SheetItem) => {
+    const known = item.prices.flatMap((price) => (price.cents === null ? [] : [price.cents]));
+    return known.length ? Math.min(...known) : Number.POSITIVE_INFINITY;
+  };
+  return [...items].sort((a, b) => {
+    const [x, y] = [lowest(a), lowest(b)];
+    return x === y ? 0 : x - y;
+  });
 }
 
 /** The item an extras list is kept for, from its name's last brackets: "Milk / Leche (Americano)" → "americano". */

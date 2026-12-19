@@ -200,7 +200,9 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
           {t.nav.orderCta}
         </Button>
 
-        <Box sx={{ display: { xs: 'none', md: 'flex' } }}>
+        {/* English / Spanish, on the bar on phones too, where it's seen
+            without opening the menu. */}
+        <Box sx={{ display: 'flex' }}>
           <LangToggle />
         </Box>
 
@@ -215,9 +217,13 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
         </IconButton>
 
         {/* The jug is the order: it counts up as drinks go in, and opens the
-            cart. Kept on the bar on phones too — it is the one thing a
-            customer mid-order needs without opening the menu. */}
-        <IconButton aria-label={t.order.cart} onClick={cart.openCart}>
+            cart. On a phone it shows once something is in it, so an empty
+            one doesn't crowd out the language switch. */}
+        <IconButton
+          aria-label={t.order.cart}
+          onClick={cart.openCart}
+          sx={{ display: { xs: cart.count > 0 ? 'inline-flex' : 'none', md: 'inline-flex' } }}
+        >
           <Badge badgeContent={cart.count} color="primary">
             <CoffeeOutlinedIcon />
           </Badge>

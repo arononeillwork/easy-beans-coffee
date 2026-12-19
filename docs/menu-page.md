@@ -13,6 +13,11 @@ them and an "Order for collection" button that goes to `/order`.
 
 A part with nothing on it today is left out.
 
+Within every block the items run cheapest first and dearest last, an espresso heading the
+coffees (`byPrice` in `menuSheet.ts`; an item goes by the lowest price it is sold at, equal
+prices keep the agent's order, unpriced items go last). Every heading is centred: the block
+titles with any note under them, the milk and syrup boxes, Can it! and the alcohol strip.
+
 The table QR code ("Scan for the menu", `easybeanscoffee.com/menu`) opens this page, so it shows
 no newsletter: neither the first-visit popup nor the bar above the header
 (`isMenuPage` in `components/marketing/offerSeen.ts`). Visitors get the offer on the next page
