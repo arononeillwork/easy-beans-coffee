@@ -1,8 +1,9 @@
 /**
  * The menu page's sheets, drawn like the printed menu: a cream sheet per part
  * of the menu on the rose ground, white cards on it, coffee as a hot/iced price
- * table, bakes and toasties as photo cards, pancakes and tostadas as rows with
- * a photo, and the lettered allergen dots with their key under each sheet.
+ * table, bakes as photo cards, the blend bar and toasties as lists, pancakes
+ * and tostadas as rows with a photo, and the lettered allergen dots with their
+ * key under each sheet.
  *
  * What goes on it is worked out in ./menuSheet; this only draws it. No hooks
  * and no state, so it renders on the server and ships no script.
@@ -29,6 +30,12 @@ interface Ctx {
 const DISPLAY = 'var(--font-poppins), system-ui, sans-serif';
 
 /** The sheet: a warm paper white, a shade lighter than the site's cream. */
+/**
+ * The site header, pinned at the top. This page has no newsletter bar above
+ * it (see components/marketing/offerSeen), so the header alone.
+ */
+const PINNED_HEADER = { xs: 60, md: 68 } as const;
+
 const PAPER = '#FBF7F2';
 const BROWN = '#2E2420';
 
@@ -76,7 +83,8 @@ export function MenuSheets({ sheets, lang, t }: { sheets: Sheet[]; lang: Lang; t
   return (
     <Box sx={{ backgroundColor: brand.rosePink, pb: { xs: 4, md: 7 } }}>
       <Box sx={{ maxWidth: 1120, mx: 'auto', px: { xs: 1.25, sm: 2.5, md: 3 } }}>
-        <Masthead sheets={sheets} ctx={ctx} />
+        <Masthead ctx={ctx} />
+        <JumpLinks sheets={sheets} ctx={ctx} />
         <Box sx={{ display: 'grid', gap: { xs: 2.5, md: 4 } }}>
           {sheets.map((sheet) => (
             <SheetView key={sheet.id} sheet={sheet} ctx={ctx} />
@@ -90,10 +98,10 @@ export function MenuSheets({ sheets, lang, t }: { sheets: Sheet[]; lang: Lang; t
 
 // ── The top: title, the way to each sheet, ordering ──────────────────────────
 
-function Masthead({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
-  const { t, lang } = ctx;
+function Masthead({ ctx }: { ctx: Ctx }) {
+  const { t } = ctx;
   return (
-    <Box component="header" sx={{ textAlign: 'center', pt: { xs: 3, md: 5 }, pb: { xs: 2, md: 3 } }}>
+    <Box component="header" sx={{ textAlign: 'center', pt: { xs: 3, md: 5 } }}>
       <Box
         component="img"
         src="/logo.png"
@@ -130,61 +138,50 @@ function Masthead({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
         {t.intro}
       </Box>
 
-      <Box
-        component="nav"
-        aria-label={t.jump}
-        sx={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 2,
-          mt: { xs: 2, md: 2.5 },
-          mx: { xs: -1.25, sm: 0 },
-          py: 1,
-          px: { xs: 1.25, sm: 0 },
-          display: 'flex',
-          gap: 1,
-          justifyContent: { xs: 'flex-start', sm: 'center' },
-          overflowX: 'auto',
-          scrollbarWidth: 'none',
-          '&::-webkit-scrollbar': { display: 'none' },
-          backgroundColor: brand.rosePink,
-        }}
-      >
-        {sheets.map((sheet) => (
-          <Box
-            key={sheet.id}
-            component="a"
-            href={`#${sheet.id}`}
-            sx={{
-              flexShrink: 0,
-              px: 2,
-              py: 0.875,
-              borderRadius: `${radius.pill}px`,
-              backgroundColor: PAPER,
-              color: BROWN,
-              fontFamily: DISPLAY,
-              fontWeight: 600,
-              fontSize: '0.8125rem',
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
-              textDecoration: 'none',
-              whiteSpace: 'nowrap',
-              '&:hover, &:focus-visible': { backgroundColor: brand.white },
-            }}
-          >
-            {say(sheet.title, lang)}
-          </Box>
-        ))}
+    </Box>
+  );
+}
+
+/**
+ * The way to each sheet, and to ordering. Its own block beside the sheets, not
+ * in the masthead, so it stays pinned under the header the whole way down.
+ */
+function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
+  const { t, lang } = ctx;
+  return (
+    <Box
+      component="nav"
+      aria-label={t.jump}
+      sx={{
+        position: 'sticky',
+        top: PINNED_HEADER,
+        zIndex: 2,
+        mt: { xs: 2, md: 2.5 },
+        mb: { xs: 2, md: 3 },
+        mx: { xs: -1.25, sm: 0 },
+        py: 1,
+        px: { xs: 1.25, sm: 0 },
+        display: 'flex',
+        gap: 1,
+        justifyContent: { xs: 'flex-start', sm: 'center' },
+        overflowX: 'auto',
+        scrollbarWidth: 'none',
+        '&::-webkit-scrollbar': { display: 'none' },
+        backgroundColor: brand.rosePink,
+      }}
+    >
+      {sheets.map((sheet) => (
         <Box
-          component={Link}
-          href={localePath(lang, '/order')}
+          key={sheet.id}
+          component="a"
+          href={`#${sheet.id}`}
           sx={{
             flexShrink: 0,
             px: 2,
             py: 0.875,
             borderRadius: `${radius.pill}px`,
-            backgroundColor: BROWN,
-            color: PAPER,
+            backgroundColor: PAPER,
+            color: BROWN,
             fontFamily: DISPLAY,
             fontWeight: 600,
             fontSize: '0.8125rem',
@@ -192,10 +189,32 @@ function Masthead({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
             textTransform: 'uppercase',
             textDecoration: 'none',
             whiteSpace: 'nowrap',
+            '&:hover, &:focus-visible': { backgroundColor: brand.white },
           }}
         >
-          {t.orderCta}
+          {say(sheet.title, lang)}
         </Box>
+      ))}
+      <Box
+        component={Link}
+        href={localePath(lang, '/order')}
+        sx={{
+          flexShrink: 0,
+          px: 2,
+          py: 0.875,
+          borderRadius: `${radius.pill}px`,
+          backgroundColor: BROWN,
+          color: PAPER,
+          fontFamily: DISPLAY,
+          fontWeight: 600,
+          fontSize: '0.8125rem',
+          letterSpacing: '0.06em',
+          textTransform: 'uppercase',
+          textDecoration: 'none',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {t.orderCta}
       </Box>
     </Box>
   );
@@ -253,7 +272,8 @@ function SheetView({ sheet, ctx }: { sheet: Sheet; ctx: Ctx }) {
       id={sheet.id}
       aria-labelledby={`${sheet.id}-title`}
       sx={{
-        scrollMarginTop: 64,
+        // Below the pinned header and the row of links that stays under it.
+        scrollMarginTop: { xs: PINNED_HEADER.xs + 60, md: PINNED_HEADER.md + 64 },
         backgroundColor: PAPER,
         borderRadius: { xs: `${radius.lg}px`, md: '28px' },
         px: { xs: 1.75, sm: 3, md: 5 },
@@ -758,10 +778,10 @@ function Photo({ src, alt, width, sx }: { src: string | null; alt: string; width
   return <Box component="img" src={photoSrc(src, width)} alt={alt} loading="lazy" decoding="async" sx={{ ...sx, objectFit: 'cover', display: 'block' }} />;
 }
 
-/** Photo cards: the bakes, the cakes, the toasties. */
+/** Photo cards: the bakes and cakes. */
 function Cards({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
   const { lang } = ctx;
-  // Three to five across on a computer, so two toasties are cards, not banners.
+  // Three to five across on a computer, so a short row is cards, not banners.
   const across = Math.max(3, Math.min(5, block.items.length));
   return (
     <Box

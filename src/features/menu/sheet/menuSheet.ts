@@ -246,7 +246,8 @@ const BLOCKS: BlockSpec[] = [
   {
     id: 'toasties',
     sheet: 'food',
-    layout: 'cards',
+    // A list like the blend bar's, without photos: the owner's choice.
+    layout: 'list',
     title: { en: 'Toasties', es: 'Sándwiches' },
     note: { en: 'Freshly made', es: 'Recién hechos' },
     tone: 'matcha',
@@ -278,6 +279,12 @@ const BLOCKS: BlockSpec[] = [
 
 /** Coffee to take home is the shop's (/shop), not the menu's. */
 const NOT_ON_THE_MENU = /^((coffee )?bags?|(coffee )?beans|retail|cafe en (bolsa|grano)|bolsas?( de cafe)?)$/;
+
+/**
+ * Items the owner leaves off this page while they stay on sale, so still on
+ * /order and the screens. By the English half of the name, without accents.
+ */
+const NOT_ON_THIS_PAGE = /^(apple crumble cheesecake|granola (yogurt |yoghurt )?pot)$/;
 
 /** Where a section the page doesn't know goes, under its own name. */
 const UNKNOWN_SHEET: SheetId = 'food';
@@ -419,7 +426,7 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
       : [];
 
   const regular = sections.filter((section) => !section.extras);
-  const visible = (item: AgentMenuItem) => !hidden(item.name);
+  const visible = (item: AgentMenuItem) => !hidden(item.name) && !NOT_ON_THIS_PAGE.test(matchKey(item.name));
 
   // Items a block takes by name come out of the section they are kept in.
   const claimed = new Map<BlockSpec, AgentMenuItem[]>();

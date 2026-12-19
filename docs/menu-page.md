@@ -8,10 +8,15 @@ them and an "Order for collection" button that goes to `/order`.
 | --- | --- |
 | Drinks | Daily grind and Specialties as price tables (hot / iced), the milk and syrup boxes with Can it!, cold drinks, alcohol |
 | Smoothies & Bakes | Fresh bakes (and cakes) as photo cards, the blend bar with its boosts |
-| Food | Breakfast, crêpes & pancakes, the açaí bowl with its granola, toppings and sauces, from the kitchen, toasties |
+| Food | Breakfast, crêpes & pancakes, the açaí bowl with its granola, toppings and sauces, from the kitchen, toasties (a list, like the blend bar) |
 | Tostadas | The tostadas (on sourdough) with their extra toppings, deals |
 
 A part with nothing on it today is left out.
+
+The table QR code ("Scan for the menu", `easybeanscoffee.com/menu`) opens this page, so it shows
+no newsletter: neither the first-visit popup nor the bar above the header
+(`isMenuPage` in `components/marketing/offerSeen.ts`). Visitors get the offer on the next page
+they open.
 
 ## Live from the Business Agent
 
@@ -23,6 +28,8 @@ regenerates every five minutes (`revalidate = 300`).
 - Only what the owner ticked for the website shows (`forWebsite()`, the agent's Menu → Website).
 - Names hidden by `SQUARE_EXCLUDE_RULES` (test items, promos) never show.
 - Coffee bags are the shop's (`/shop`), not the menu's.
+- A few items are left off this page while they stay on sale on `/order`: the Apple Crumble
+  Cheesecake and the Granola Yogurt Pot (`NOT_ON_THIS_PAGE` in `menuSheet.ts`).
 - Without the feed (local dev, or the agent down) the page falls back on the site's own board
   (`features/menu/drinks.ts`), like `/order` does.
 

@@ -26,6 +26,17 @@ test.describe('the menu', () => {
     await expect(jump.getByRole('link', { name: 'Pedir para recoger' })).toHaveAttribute('href', '/es/order');
   });
 
+  test('shows no newsletter: no popup and no bar, as people scan it to read the menu', async ({ page }) => {
+    // No popup dismissed beforehand: a first visit, from the table QR code.
+    await page.goto('/es/menu');
+    await expect(page.getByRole('heading', { level: 1, name: 'Menú' })).toBeVisible();
+    // The popup would have opened by now (FirstVisitPopup waits 1.6s).
+    await page.waitForTimeout(2500);
+    // The offer itself, not any dialog: the dev server can show its own.
+    await expect(page.getByRole('dialog').filter({ hasText: /no, gracias/i })).toHaveCount(0);
+    await expect(page.getByText('Suscríbete', { exact: false })).toHaveCount(0);
+  });
+
   test('speaks English at /en/menu, and a bare /menu lands in Spanish', async ({ page }) => {
     await new SitePage(page).withPopupDismissed();
     await page.goto('/en/menu');

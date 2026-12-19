@@ -32,6 +32,9 @@ const feed = {
       ],
     },
     { name: 'Fresh bakes / Bollería', items: [{ name: 'Croissant', price: 1.9 }, { name: 'Almond Croissant', price: 2.8, allergens: ['Gluten', 'Frutos secos'] }] },
+    { name: 'Cake / Tarta', items: [{ name: 'Apple Crumble Cheesecake', price: 4.9 }] },
+    { name: 'Food / Comida', items: [{ name: 'Chia Fruit Parfait', price: 5.5 }, { name: 'Granola Yogurt Pot', price: 5.5 }] },
+    { name: 'Sambos / Toasties', items: [{ name: 'Ham And Cheese Sambo', price: 4.5 }, { name: 'Bacon And Egg Sambo', price: 6 }] },
     { name: 'Tostadas', items: [{ name: 'Tostada – Spanish Classic', price: 4.5 }, { name: 'Tostada – Avocado & Eggs', price: 6, on_website: false }] },
     { name: 'Coffee bags', items: [{ name: 'House blend 250g', price: 12 }] },
     { name: 'Weekend Specials / Especiales', items: [{ name: 'Pumpkin Bread', price: 3 }] },
@@ -73,6 +76,18 @@ test('a section the page doesn’t know still shows, under its own name', () => 
   assert.ok(extra);
   assert.deepEqual(extra.title, { en: 'Weekend Specials', es: 'Especiales' });
   assert.deepEqual(extra.items.map((item) => item.name.en), ['Pumpkin Bread']);
+});
+
+test('the toasties are a list like the blend bar’s, named without "Sambo"', () => {
+  const toasties = block(sheets, 'toasties')!;
+  assert.equal(toasties.layout, 'list');
+  assert.equal(block(sheets, 'smoothies')?.layout ?? 'list', 'list');
+  assert.deepEqual(toasties.items.map((item) => item.name.en), ['Ham & Cheese', 'Bacon & Egg']);
+});
+
+test('the cheesecake and the granola pot stay off this page only', () => {
+  assert.deepEqual(itemNames(sheets, 'bakes'), ['Croissant', 'Almond Croissant']);
+  assert.deepEqual(itemNames(sheets, 'kitchen'), ['Chia Fruit Parfait']);
 });
 
 test('what is off the website, hidden by name or the shop’s stays off', () => {
