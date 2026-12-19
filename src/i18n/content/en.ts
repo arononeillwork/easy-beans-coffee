@@ -424,6 +424,24 @@ export const en = {
     contactTitle: 'Contact',
     rights: '© 2026 Easy Beans Coffee',
   },
+  /** The menu page (/menu): the café's menu laid out like the printed one. */
+  menuSheet: {
+    title: 'Menu',
+    metaDescription:
+      'The Easy Beans Coffee menu: specialty coffee, matcha, smoothies, fresh bakes, crêpes, pancakes and tostadas, with today’s prices and allergens.',
+    intro: 'Everything we make, with today’s prices.',
+    allergyNote: 'Please tell our team about any allergies or dietary requirements.',
+    orderLine: 'Want it ready when you get here?',
+    orderCta: 'Order for collection',
+    jump: 'Parts of the menu',
+    hot: 'hot',
+    iced: 'iced',
+    /** "With milk +€0.20", for a list kept for one item. */
+    with: 'With',
+    canIt: { title: 'Can it!', text: 'Any iced drink in a can,', strong: 'at no extra cost.' },
+    soldOut: 'Sold out today',
+    allergens: 'Allergens',
+  },
   menuPage: {
     eyebrow: 'The menu',
     headline: 'Made the same way, every time.',

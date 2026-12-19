@@ -61,12 +61,10 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: '/', destination: '/es', permanent: false },
-      // The menu and the ordering page are one page now, at /order. Everything
-      // that ever pointed at /menu — print, Instagram bio, bookmarks — lands on
-      // it. The /order subroutes (confirmation, status) are untouched: these
-      // sources match the exact path only.
-      { source: '/menu', destination: '/es/order', permanent: false },
-      { source: '/:lang(es|en)/menu', destination: '/:lang/order', permanent: false },
+      // /menu is the menu, laid out like the printed one; ordering for
+      // collection is its own page at /order. (Until 2026-12 /menu sent people
+      // to /order, when the two were one screen.)
+      { source: '/menu', destination: '/es/menu', permanent: false },
       // The page is "About us" now; the old slug keeps working for anything
       // already linked or printed.
       { source: '/our-story', destination: '/es/about', permanent: false },

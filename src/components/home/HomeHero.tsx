@@ -71,7 +71,7 @@ export function HomeHero({ t, lang }: { t: SiteContent; lang: Lang }) {
             </Button>
             <Button
               component={Link}
-              href={localePath(lang, '/order')}
+              href={localePath(lang, '/menu')}
               variant="contained"
               sx={{ backgroundColor: brand.roseWash, color: brand.ink, '&:hover': { backgroundColor: brand.rosePinkTint } }}
             >

@@ -251,15 +251,4 @@ test.describe('drink studio', () => {
     await expect(order.photo('flat-white')).toBeVisible();
     await expect(order.price()).toContainText('Pregunta en barra');
   });
-
-  test('/menu redirects to the one page', async ({ page }) => {
-    const order = new OrderPage(page);
-    await order.withPopupDismissed();
-    await order.withPrices(priceBookFixture());
-
-    await page.goto('/es/menu');
-
-    await expect(page).toHaveURL(/\/es\/order$/);
-    await expect(order.drinkName()).toHaveText('Flat White');
-  });
 });

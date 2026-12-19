@@ -36,6 +36,8 @@ test.describe('phone menu', () => {
     // Language, as flags with names, inside the menu.
     await expect(page.getByRole('link', { name: 'English' }).last()).toBeVisible();
 
+    // "Menú" is the menu to read; ordering for collection has its own button.
+    await expect(page.getByTestId('drawer-menu')).toHaveAttribute('href', '/es/menu');
     await expect(page.getByTestId('drawer-account')).toHaveAttribute('href', '/es/account');
     await page.getByTestId('drawer-account').click();
     // The dev server compiles /account on first visit, so allow it time.

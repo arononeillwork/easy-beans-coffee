@@ -28,7 +28,7 @@ npm run media:drinks         # pull the drink photography from Drive and encode 
 | Route | What |
 | --- | --- |
 | `/` | Marketing site (ES default, EN toggle) |
-| `/menu` | Redirects to `/order` — the menu and ordering are one screen |
+| `/menu` | The menu to read, laid out like the printed one (drinks, smoothies & bakes, food, tostadas), with allergen dots; live from the Business Agent's menu feed like `/order`. Links on to `/order` |
 | `/shop` | Retail collections (beans, matcha & chai, gift sets) from Square |
 | `/shop/[collection]` · `/shop/[collection]/[handle]` | Product grid and product page |
 | `/order` | The drink studio: build a drink, then cart → Square hosted checkout |
@@ -39,6 +39,12 @@ npm run media:drinks         # pull the drink photography from Drive and encode 
 | `/api/menu·prices·checkout·orders/[token]/status·webhooks/square·signup` | Server endpoints |
 
 ## The menu
+
+`/menu` is the whole menu on one page, laid out like the café's printed menu: price tables
+for the coffees (hot and iced), the milk and syrup boxes, cards for the bakes, the blend bar,
+the food and the tostadas, each with its photo and its allergen dots. It reads the same Business
+Agent feed as `/order`, every five minutes, and shows only what is ticked for the website. See
+`docs/menu-page.md`.
 
 `/order` is the drink studio: one screen showing one drink at full size, which you swipe
 sideways to change and reconfigure in place — hot or iced, sit in / takeaway / can, milk,
@@ -139,6 +145,7 @@ website key for sign-ups and accounts. A new feed is one call to `agentFeed()` w
 
 ## Docs
 
+- `docs/menu-page.md` — `/menu`: where each of the agent's sections goes, the allergen dots
 - `docs/menu.md` — the drink studio, the photography pipeline and the price book
 - `docs/shop.md` — how retail stock is modelled, badged and fulfilled
 - `docs/social-feed-setup.md` — Instagram: the grid reads it from the Business Agent; the token here is only for the café TV's poster mode
