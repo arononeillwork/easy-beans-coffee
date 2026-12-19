@@ -181,6 +181,10 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
               flexShrink: 0,
               whiteSpace: 'nowrap',
               ml: { md: 1 },
+              // On the narrowest phones there's no room for it beside the
+              // flags, the basket and the menu button once the basket has
+              // something in it; it's in the menu as well.
+              '@media (max-width: 379.95px)': cart.count > 0 ? { display: 'none' } : {},
               color: brand.rosePinkDeep,
               borderColor: brand.rosePink,
               '&:hover': { borderColor: brand.rosePinkDeep, backgroundColor: brand.rosePinkTint },
