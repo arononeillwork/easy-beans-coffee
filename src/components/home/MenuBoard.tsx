@@ -77,7 +77,7 @@ export function MenuBoard({ t, lang, prices }: { t: SiteContent; lang: Lang; pri
           </Typography>
           <Box
             component={Link}
-            href={localePath(lang, '/order')}
+            href={localePath(lang, '/menu')}
             sx={{ color: brand.rosePinkDeep, fontWeight: 500, textUnderlineOffset: 4, '&:hover': { color: brand.ink } }}
           >
             {t.board.all}

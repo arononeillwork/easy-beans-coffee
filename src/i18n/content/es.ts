@@ -385,6 +385,22 @@ export const es: SiteContent = {
     contactTitle: 'Contacto',
     rights: '© 2026 Easy Beans Coffee',
   },
+  menuSheet: {
+    title: 'Menú',
+    metaDescription:
+      'El menú de Easy Beans Coffee: café de especialidad, matcha, batidos, bollería del día, crepes, tortitas y tostadas, con los precios de hoy y sus alérgenos.',
+    intro: 'Todo lo que preparamos, con los precios de hoy.',
+    allergyNote: 'Si tienes alguna alergia o intolerancia, díselo a nuestro equipo.',
+    orderLine: '¿Lo quieres listo al llegar?',
+    orderCta: 'Pedir para recoger',
+    jump: 'Partes del menú',
+    hot: 'caliente',
+    iced: 'con hielo',
+    with: 'Con',
+    canIt: { title: '¡En lata!', text: 'Cualquier bebida fría, en lata,', strong: 'sin coste extra.' },
+    soldOut: 'Agotado hoy',
+    allergens: 'Alérgenos',
+  },
   menuPage: {
     eyebrow: 'El menú',
     headline: 'Hecho igual, todas las veces.',

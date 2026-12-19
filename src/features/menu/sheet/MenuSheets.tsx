@@ -1,0 +1,982 @@
+/**
+ * The menu page's sheets, drawn like the printed menu: a cream sheet per part
+ * of the menu on the rose ground, white cards on it, coffee as a hot/iced price
+ * table, bakes as photo cards, the blend bar and toasties as lists, pancakes
+ * and tostadas as rows with a photo, and the lettered allergen dots with their
+ * key under each sheet.
+ *
+ * What goes on it is worked out in ./menuSheet; this only draws it. No hooks
+ * and no state, so it renders on the server and ships no script.
+ */
+import Link from 'next/link';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import type { Lang } from '@/i18n/config';
+import { localePath } from '@/i18n/config';
+import type { SiteContent } from '@/i18n/content/en';
+import { brand, radius, shadow } from '@/theme/brand';
+import { isMenuPhotoHost, optimized } from '../livePhoto';
+import type { Bilingual } from '../types';
+import { MARK_LABEL, MARK_LETTER, MARKS, type Mark } from './marks';
+import type { OptionGroup, Sheet, SheetBlock, SheetItem, SheetPrice, Tone } from './menuSheet';
+
+type Copy = SiteContent['menuSheet'];
+
+interface Ctx {
+  lang: Lang;
+  t: Copy;
+}
+
+const DISPLAY = 'var(--font-poppins), system-ui, sans-serif';
+
+/** The sheet: a warm paper white, a shade lighter than the site's cream. */
+/**
+ * The site header, pinned at the top. This page has no newsletter bar above
+ * it (see components/marketing/offerSeen), so the header alone.
+ */
+const PINNED_HEADER = { xs: 60, md: 68 } as const;
+
+const PAPER = '#FBF7F2';
+const BROWN = '#2E2420';
+
+const TONE: Record<Tone, string> = {
+  rose: brand.rosePinkDeep,
+  matcha: brand.matchaGreenDeep,
+  ink: BROWN,
+};
+
+/**
+ * The allergen dots, coloured as on the printed menu so a regular reads them
+ * at a glance; V (vegan) is a ring rather than a dot.
+ */
+const DOT: Record<Mark, string> = {
+  gluten: '#C8834E',
+  milk: '#5B8ED6',
+  egg: '#E2A93B',
+  nuts: '#C0464F',
+  soy: '#4E8A5C',
+  vegan: '#4E8A5C',
+};
+
+/** "€3.80" / "€3,80": always two decimals, so a column of prices lines up. */
+function price(cents: number, lang: Lang): string {
+  return `€${new Intl.NumberFormat(lang === 'es' ? 'es-ES' : 'en-IE', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(cents / 100)}`;
+}
+
+/** Square's photos go through the site's optimizer at the size shown; the site's own are served as they are. */
+function photoSrc(url: string, width: number): string {
+  if (url.startsWith('/')) return url;
+  try {
+    return isMenuPhotoHost(new URL(url)) ? optimized(url, width) : url;
+  } catch {
+    return url;
+  }
+}
+
+const say = (value: Bilingual, lang: Lang) => value[lang];
+
+export function MenuSheets({ sheets, lang, t }: { sheets: Sheet[]; lang: Lang; t: Copy }) {
+  const ctx: Ctx = { lang, t };
+  return (
+    <Box sx={{ backgroundColor: brand.rosePink, pb: { xs: 4, md: 7 } }}>
+      <Box sx={{ maxWidth: 1120, mx: 'auto', px: { xs: 1.25, sm: 2.5, md: 3 } }}>
+        <Masthead ctx={ctx} />
+        <JumpLinks sheets={sheets} ctx={ctx} />
+        <Box sx={{ display: 'grid', gap: { xs: 2.5, md: 4 } }}>
+          {sheets.map((sheet) => (
+            <SheetView key={sheet.id} sheet={sheet} ctx={ctx} />
+          ))}
+        </Box>
+        <OrderBand ctx={ctx} />
+      </Box>
+    </Box>
+  );
+}
+
+// ── The top: title, the way to each sheet, ordering ──────────────────────────
+
+function Masthead({ ctx }: { ctx: Ctx }) {
+  const { t } = ctx;
+  return (
+    <Box component="header" sx={{ textAlign: 'center', pt: { xs: 3, md: 5 } }}>
+      <Box
+        component="img"
+        src="/logo.png"
+        alt=""
+        width={96}
+        height={96}
+        sx={{
+          width: { xs: 76, md: 96 },
+          height: 'auto',
+          borderRadius: '50%',
+          backgroundColor: brand.white,
+          boxShadow: `0 0 0 4px ${brand.white}`,
+          display: 'block',
+          mx: 'auto',
+          mb: 1.5,
+        }}
+      />
+      <Box
+        component="h1"
+        sx={{
+          fontFamily: DISPLAY,
+          fontWeight: 600,
+          textTransform: 'uppercase',
+          letterSpacing: '0.04em',
+          fontSize: { xs: '2.5rem', md: '3.5rem' },
+          lineHeight: 1,
+          color: BROWN,
+          m: 0,
+        }}
+      >
+        {t.title}
+      </Box>
+      <Box component="p" sx={{ m: 0, mt: 1, color: BROWN, fontSize: { xs: '0.95rem', md: '1.05rem' } }}>
+        {t.intro}
+      </Box>
+
+    </Box>
+  );
+}
+
+/**
+ * The way to each sheet, and to ordering. Its own block beside the sheets, not
+ * in the masthead, so it stays pinned under the header the whole way down.
+ */
+function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
+  const { t, lang } = ctx;
+  return (
+    <Box
+      component="nav"
+      aria-label={t.jump}
+      sx={{
+        position: 'sticky',
+        top: PINNED_HEADER,
+        zIndex: 2,
+        mt: { xs: 2, md: 2.5 },
+        mb: { xs: 2, md: 3 },
+        mx: { xs: -1.25, sm: 0 },
+        py: 1,
+        px: { xs: 1.25, sm: 0 },
+        display: 'flex',
+        gap: 1,
+        justifyContent: { xs: 'flex-start', sm: 'center' },
+        overflowX: 'auto',
+        scrollbarWidth: 'none',
+        '&::-webkit-scrollbar': { display: 'none' },
+        backgroundColor: brand.rosePink,
+      }}
+    >
+      {sheets.map((sheet) => (
+        <Box
+          key={sheet.id}
+          component="a"
+          href={`#${sheet.id}`}
+          sx={{
+            flexShrink: 0,
+            px: 2,
+            py: 0.875,
+            borderRadius: `${radius.pill}px`,
+            backgroundColor: PAPER,
+            color: BROWN,
+            fontFamily: DISPLAY,
+            fontWeight: 600,
+            fontSize: '0.8125rem',
+            letterSpacing: '0.06em',
+            textTransform: 'uppercase',
+            textDecoration: 'none',
+            whiteSpace: 'nowrap',
+            '&:hover, &:focus-visible': { backgroundColor: brand.white },
+          }}
+        >
+          {say(sheet.title, lang)}
+        </Box>
+      ))}
+      <Box
+        component={Link}
+        href={localePath(lang, '/order')}
+        sx={{
+          flexShrink: 0,
+          px: 2,
+          py: 0.875,
+          borderRadius: `${radius.pill}px`,
+          backgroundColor: BROWN,
+          color: PAPER,
+          fontFamily: DISPLAY,
+          fontWeight: 600,
+          fontSize: '0.8125rem',
+          letterSpacing: '0.06em',
+          textTransform: 'uppercase',
+          textDecoration: 'none',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {t.orderCta}
+      </Box>
+    </Box>
+  );
+}
+
+function OrderBand({ ctx }: { ctx: Ctx }) {
+  const { t, lang } = ctx;
+  return (
+    <Box
+      sx={{
+        mt: { xs: 2.5, md: 4 },
+        p: { xs: 2.5, md: 3 },
+        borderRadius: `${radius.xl}px`,
+        backgroundColor: PAPER,
+        display: 'flex',
+        flexDirection: { xs: 'column', sm: 'row' },
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 2,
+        textAlign: 'center',
+      }}
+    >
+      <Box component="p" sx={{ m: 0, fontFamily: DISPLAY, fontWeight: 600, fontSize: '1.125rem', color: BROWN }}>
+        {t.orderLine}
+      </Box>
+      <Button component={Link} href={localePath(lang, '/order')} variant="contained" size="large">
+        {t.orderCta}
+      </Button>
+    </Box>
+  );
+}
+
+// ── A sheet ──────────────────────────────────────────────────────────────────
+
+function SheetView({ sheet, ctx }: { sheet: Sheet; ctx: Ctx }) {
+  const { lang, t } = ctx;
+  const marked = new Set(
+    sheet.blocks.flatMap((block) => [
+      ...block.items.flatMap((item) => item.marks),
+      ...[...block.groups, ...block.addOns].flatMap((group) => group.options.flatMap((option) => option.marks)),
+    ]),
+  );
+
+  // Two price tables side by side, as on the printed menu.
+  const rows: SheetBlock[][] = [];
+  for (const block of sheet.blocks) {
+    const last = rows.at(-1);
+    if (block.layout === 'table' && last?.length === 1 && last[0].layout === 'table') last.push(block);
+    else rows.push([block]);
+  }
+
+  return (
+    <Box
+      component="section"
+      id={sheet.id}
+      aria-labelledby={`${sheet.id}-title`}
+      sx={{
+        // Below the pinned header and the row of links that stays under it.
+        scrollMarginTop: { xs: PINNED_HEADER.xs + 60, md: PINNED_HEADER.md + 64 },
+        backgroundColor: PAPER,
+        borderRadius: { xs: `${radius.lg}px`, md: '28px' },
+        px: { xs: 1.75, sm: 3, md: 5 },
+        pt: { xs: 3, md: 4.5 },
+        pb: { xs: 2.5, md: 3.5 },
+      }}
+    >
+      <Box
+        component="h2"
+        id={`${sheet.id}-title`}
+        sx={{
+          m: 0,
+          mb: { xs: 2.5, md: 3.5 },
+          textAlign: 'center',
+          fontFamily: DISPLAY,
+          fontWeight: 600,
+          textTransform: 'uppercase',
+          letterSpacing: '0.03em',
+          fontSize: { xs: '2rem', md: '2.75rem' },
+          lineHeight: 1.05,
+          color: BROWN,
+        }}
+      >
+        {say(sheet.title, lang)}
+      </Box>
+
+      <Box sx={{ display: 'grid', gap: { xs: 3, md: 4 } }}>
+        {rows.map((row) =>
+          row.length === 2 ? (
+            <Box
+              key={row.map((block) => block.id).join('+')}
+              sx={{ display: 'grid', gap: { xs: 3, md: 4 }, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, alignItems: 'start' }}
+            >
+              {row.map((block) => (
+                <BlockView key={block.id} block={block} ctx={ctx} />
+              ))}
+            </Box>
+          ) : (
+            <BlockView key={row[0].id} block={row[0]} ctx={ctx} />
+          ),
+        )}
+      </Box>
+
+      {marked.size > 0 && <MarkKey marks={MARKS.filter((mark) => marked.has(mark))} lang={lang} label={t.allergens} />}
+      <Box component="p" sx={{ m: 0, mt: 2, textAlign: 'center', fontSize: '0.8125rem', fontWeight: 600, color: BROWN }}>
+        {t.allergyNote}
+      </Box>
+    </Box>
+  );
+}
+
+function BlockHeading({ block, lang }: { block: SheetBlock; lang: Lang }) {
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 1.25, mb: 1.25 }}>
+      <Box
+        component="h3"
+        sx={{
+          m: 0,
+          fontFamily: DISPLAY,
+          fontWeight: 600,
+          textTransform: 'uppercase',
+          letterSpacing: '0.03em',
+          fontSize: { xs: '1.25rem', md: '1.375rem' },
+          color: TONE[block.tone],
+        }}
+      >
+        {say(block.title, lang)}
+      </Box>
+      {block.note && (
+        <Box component="span" sx={{ fontSize: '0.875rem', color: brand.ink70 }}>
+          {say(block.note, lang)}
+        </Box>
+      )}
+    </Box>
+  );
+}
+
+function BlockView({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
+  const { lang } = ctx;
+  const body = (() => {
+    switch (block.layout) {
+      case 'table':
+        return <PriceTable block={block} ctx={ctx} />;
+      case 'boxes':
+        return <Boxes block={block} ctx={ctx} />;
+      case 'cards':
+        return <Cards block={block} ctx={ctx} />;
+      case 'rows':
+        return <Rows block={block} ctx={ctx} />;
+      case 'band':
+        return <Band block={block} ctx={ctx} />;
+      case 'feature':
+        return <Feature block={block} ctx={ctx} />;
+      default:
+        return <List block={block} ctx={ctx} />;
+    }
+  })();
+  return (
+    <Box data-block={block.id}>
+      {block.layout !== 'boxes' && block.layout !== 'band' && <BlockHeading block={block} lang={lang} />}
+      {body}
+    </Box>
+  );
+}
+
+// ── The pieces ───────────────────────────────────────────────────────────────
+
+const card = {
+  backgroundColor: brand.white,
+  borderRadius: `${radius.lg}px`,
+  boxShadow: shadow.soft,
+} as const;
+
+const itemName = {
+  fontFamily: DISPLAY,
+  fontWeight: 600,
+  textTransform: 'uppercase',
+  letterSpacing: '0.06em',
+  fontSize: { xs: '0.8125rem', md: '0.875rem' },
+  lineHeight: 1.35,
+  color: BROWN,
+} as const;
+
+const small = { fontSize: '0.8125rem', lineHeight: 1.45, color: brand.ink70 } as const;
+
+const priceText = {
+  fontFamily: DISPLAY,
+  fontWeight: 600,
+  fontSize: { xs: '0.875rem', md: '0.9375rem' },
+  color: BROWN,
+  whiteSpace: 'nowrap',
+  fontVariantNumeric: 'tabular-nums',
+} as const;
+
+function Dots({ marks, lang }: { marks: Mark[]; lang: Lang }) {
+  if (marks.length === 0) return null;
+  return (
+    <Box
+      component="span"
+      role="img"
+      aria-label={marks.map((mark) => MARK_LABEL[mark][lang]).join(', ')}
+      sx={{ display: 'inline-flex', gap: 0.375, verticalAlign: 'middle', ml: 0.75 }}
+    >
+      {marks.map((mark) => (
+        <Dot key={mark} mark={mark} lang={lang} />
+      ))}
+    </Box>
+  );
+}
+
+function Dot({ mark, lang, size = 18 }: { mark: Mark; lang: Lang; size?: number }) {
+  const ring = mark === 'vegan';
+  return (
+    <Box
+      component="span"
+      aria-hidden
+      title={MARK_LABEL[mark][lang]}
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: size,
+        height: size,
+        borderRadius: '50%',
+        fontFamily: DISPLAY,
+        fontWeight: 600,
+        fontSize: size * 0.55,
+        lineHeight: 1,
+        letterSpacing: 0,
+        textTransform: 'none',
+        backgroundColor: ring ? 'transparent' : DOT[mark],
+        color: ring ? DOT[mark] : brand.white,
+        boxShadow: ring ? `inset 0 0 0 1.5px ${DOT[mark]}` : 'none',
+        flexShrink: 0,
+      }}
+    >
+      {MARK_LETTER[mark][lang]}
+    </Box>
+  );
+}
+
+function MarkKey({ marks, lang, label }: { marks: Mark[]; lang: Lang; label: string }) {
+  return (
+    <Box
+      aria-label={label}
+      role="list"
+      sx={{
+        mt: { xs: 3, md: 4 },
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+        columnGap: 2,
+        rowGap: 1,
+      }}
+    >
+      {marks.map((mark) => (
+        <Box key={mark} role="listitem" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, fontSize: '0.8125rem', color: BROWN }}>
+          <Dot mark={mark} lang={lang} />
+          {MARK_LABEL[mark][lang]}
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+function SoldOut({ ctx }: { ctx: Ctx }) {
+  return (
+    <Box
+      component="span"
+      sx={{
+        ml: 1,
+        px: 0.875,
+        py: 0.25,
+        borderRadius: `${radius.pill}px`,
+        backgroundColor: brand.limewashTint,
+        color: brand.ink70,
+        fontSize: '0.6875rem',
+        fontWeight: 600,
+        letterSpacing: '0.04em',
+        textTransform: 'uppercase',
+        whiteSpace: 'nowrap',
+        verticalAlign: 'middle',
+      }}
+    >
+      {ctx.t.soldOut}
+    </Box>
+  );
+}
+
+/** The item's name with its dots, sold-out tag and own extras line. */
+function ItemTitle({ item, ctx }: { item: SheetItem; ctx: Ctx }) {
+  const { lang, t } = ctx;
+  return (
+    <>
+      <Box sx={itemName}>
+        {say(item.name, lang)}
+        <Dots marks={item.marks} lang={lang} />
+        {item.soldOut && <SoldOut ctx={ctx} />}
+      </Box>
+      {item.with && (
+        <Box sx={small}>
+          {t.with} {say(item.with.name, lang).toLowerCase()}
+          {item.with.cents ? ` +${price(item.with.cents, lang)}` : ''}
+        </Box>
+      )}
+    </>
+  );
+}
+
+/**
+ * What's left to say about the ways it's sold: one price for every flavour
+ * ("Coca-Cola · Fanta…"), or each with its own.
+ */
+function VariantsLine({ prices, lang }: { prices: SheetPrice[]; lang: Lang }) {
+  const named = prices.filter((entry) => entry.label);
+  if (named.length < 2) return null;
+  const same = new Set(prices.map((entry) => entry.cents)).size === 1;
+  return (
+    <Box sx={small}>
+      {named
+        .map((entry) => (same || entry.cents === null ? say(entry.label!, lang) : `${say(entry.label!, lang)} ${price(entry.cents, lang)}`))
+        .join(' · ')}
+    </Box>
+  );
+}
+
+/** The item's one price, or its lowest when its variants differ ("from" is implied by the line under it). */
+function mainPrice(prices: SheetPrice[]): number | null {
+  const known = prices.flatMap((entry) => (entry.cents === null ? [] : [entry.cents]));
+  return known.length ? Math.min(...known) : null;
+}
+
+function PriceTable({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
+  const { lang, t } = ctx;
+  const cols = '1fr 4.25rem 4.25rem';
+  const head = { fontSize: '0.75rem', color: brand.ink45, textAlign: 'right' } as const;
+  return (
+    <Box sx={{ ...card, px: { xs: 2, md: 2.5 }, py: { xs: 1.5, md: 2 } }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: cols, pb: 0.5 }} aria-hidden>
+        <span />
+        <Box sx={head}>{t.hot}</Box>
+        <Box sx={head}>{t.iced}</Box>
+      </Box>
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        {block.items.map((item) => (
+          <Box
+            component="li"
+            key={item.id}
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: cols,
+              alignItems: 'baseline',
+              py: 1,
+              '& + &': { borderTop: `1px solid ${brand.ink12}` },
+            }}
+          >
+            <Box sx={{ pr: 1 }}>
+              <ItemTitle item={item} ctx={ctx} />
+            </Box>
+            <Cell cents={item.hot} lang={lang} label={t.hot} />
+            <Cell cents={item.iced} lang={lang} label={t.iced} />
+          </Box>
+        ))}
+      </Box>
+      <AddOns groups={block.addOns} ctx={ctx} />
+    </Box>
+  );
+}
+
+function Cell({ cents, lang, label }: { cents: number | null; lang: Lang; label: string }) {
+  return (
+    <Box sx={{ ...priceText, textAlign: 'right' }}>
+      {cents === null ? (
+        <Box component="span" aria-label={`${label}: —`} sx={{ color: brand.ink45, fontWeight: 400 }}>
+          —
+        </Box>
+      ) : (
+        <>
+          <Box component="span" sx={visuallyHidden}>
+            {label}{' '}
+          </Box>
+          {price(cents, lang)}
+        </>
+      )}
+    </Box>
+  );
+}
+
+// In px: MUI reads a bare 1 as 100%.
+const visuallyHidden = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  margin: '-1px',
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+} as const;
+
+/** "+ Extra shot €0.50", and a list's options after it when it has more than one. */
+function AddOns({ groups, ctx }: { groups: OptionGroup[]; ctx: Ctx }) {
+  const { lang } = ctx;
+  if (groups.length === 0) return null;
+  return (
+    <Box sx={{ mt: 1, pt: 1, borderTop: `1px dashed ${brand.ink12}`, display: 'grid', gap: 0.75 }}>
+      {groups.map((group) => {
+        const each = group.cents ?? (group.options.length === 1 ? group.options[0].cents : null);
+        return (
+          <Box key={group.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, alignItems: 'baseline' }}>
+            <Box>
+              <Box component="span" sx={{ ...itemName, color: brand.ink70 }}>
+                + {say(group.title, lang)}
+              </Box>
+              {group.options.length > 1 && (
+                <Box sx={small}>{group.options.map((option) => say(option.name, lang)).join(' · ')}</Box>
+              )}
+            </Box>
+            {each ? <Box sx={priceText}>+{price(each, lang)}</Box> : null}
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}
+
+/** The milks, the syrups and "Can it!", side by side. */
+function Boxes({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
+  const { lang, t } = ctx;
+  const fills = [brand.matchaTint, '#FBE4D2', brand.lilacTint];
+  const inks = [brand.matchaGreenDeep, '#9A5A2B', '#6E5A93'];
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        gap: { xs: 1.5, md: 2 },
+        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: `repeat(${block.groups.length + (block.canIt ? 1 : 0)}, 1fr)` },
+      }}
+    >
+      {block.groups.map((group, index) => (
+        <Box
+          key={group.id}
+          sx={{ backgroundColor: fills[index % fills.length], borderRadius: `${radius.lg}px`, p: { xs: 2, md: 2.25 } }}
+        >
+          <OptionBox group={group} lang={lang} ink={inks[index % inks.length]} />
+        </Box>
+      ))}
+      {block.canIt && (
+        <Box sx={{ backgroundColor: brand.rosePinkTint, borderRadius: `${radius.lg}px`, p: { xs: 2, md: 2.25 } }}>
+          <Box component="h3" sx={{ m: 0, mb: 0.75, fontFamily: DISPLAY, fontWeight: 600, fontSize: '1.0625rem', color: brand.rosePinkDeep, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+            {t.canIt.title}
+          </Box>
+          <Box component="p" sx={{ m: 0, fontSize: '0.9375rem', color: BROWN }}>
+            {t.canIt.text}{' '}
+            <Box component="strong" sx={{ color: brand.rosePinkDeep }}>
+              {t.canIt.strong}
+            </Box>
+          </Box>
+        </Box>
+      )}
+    </Box>
+  );
+}
+
+function OptionBox({ group, lang, ink }: { group: OptionGroup; lang: Lang; ink: string }) {
+  return (
+    <>
+      <Box sx={{ display: 'flex', alignItems: 'baseline', columnGap: 1, flexWrap: 'wrap', mb: 0.75 }}>
+        <Box component="h3" sx={{ m: 0, fontFamily: DISPLAY, fontWeight: 600, fontSize: '1.0625rem', color: ink, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+          {say(group.title, lang)}
+        </Box>
+        {group.cents ? <Box sx={{ ...priceText, color: ink }}>+{price(group.cents, lang)}</Box> : null}
+        {group.note && <Box component="span" sx={small}>{say(group.note, lang)}</Box>}
+      </Box>
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexWrap: 'wrap', columnGap: 1.75, rowGap: 0.5 }}>
+        {group.options.map((option) => (
+          <Box component="li" key={say(option.name, lang)} sx={{ fontSize: '0.875rem', color: BROWN }}>
+            {say(option.name, lang)}
+            <Dots marks={option.marks} lang={lang} />
+            {!group.cents && option.cents ? (
+              <Box component="span" sx={{ ml: 0.75, fontWeight: 600 }}>
+                +{price(option.cents, lang)}
+              </Box>
+            ) : null}
+          </Box>
+        ))}
+      </Box>
+    </>
+  );
+}
+
+/** Name, what's in it and the price, a line each: smoothies, cold drinks. */
+function List({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
+  const { lang } = ctx;
+  return (
+    <>
+      <Box sx={{ ...card, px: { xs: 2, md: 2.5 }, py: { xs: 0.75, md: 1 } }}>
+        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+          {block.items.map((item) => {
+            const cents = mainPrice(item.prices);
+            return (
+              <Box
+                component="li"
+                key={item.id}
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'baseline',
+                  gap: 2,
+                  py: 1.25,
+                  '& + &': { borderTop: `1px solid ${brand.ink12}` },
+                }}
+              >
+                <Box sx={{ minWidth: 0 }}>
+                  <ItemTitle item={item} ctx={ctx} />
+                  {item.description && <Box sx={small}>{say(item.description, lang)}</Box>}
+                  <VariantsLine prices={item.prices} lang={lang} />
+                </Box>
+                {cents !== null && <Box sx={priceText}>{price(cents, lang)}</Box>}
+              </Box>
+            );
+          })}
+        </Box>
+        <AddOns groups={block.addOns} ctx={ctx} />
+      </Box>
+      {block.groups.length > 0 && (
+        <Box
+          sx={{
+            mt: 2,
+            borderRadius: `${radius.lg}px`,
+            backgroundColor: brand.matchaTint,
+            p: { xs: 2, md: 2.5 },
+            display: 'grid',
+            gap: 1.5,
+          }}
+        >
+          {block.groups.map((group) => (
+            <OptionBox key={group.id} group={group} lang={lang} ink={brand.matchaGreenDeep} />
+          ))}
+        </Box>
+      )}
+    </>
+  );
+}
+
+function Photo({ src, alt, width, sx }: { src: string | null; alt: string; width: number; sx: object }) {
+  if (!src) {
+    return (
+      <Box
+        aria-hidden
+        sx={{
+          ...sx,
+          backgroundColor: brand.roseWash,
+          backgroundImage: 'url(/logo.png)',
+          backgroundRepeat: 'no-repeat',
+          backgroundPosition: 'center',
+          backgroundSize: 'auto 46%',
+          opacity: 0.9,
+        }}
+      />
+    );
+  }
+  return <Box component="img" src={photoSrc(src, width)} alt={alt} loading="lazy" decoding="async" sx={{ ...sx, objectFit: 'cover', display: 'block' }} />;
+}
+
+/** Photo cards: the bakes and cakes. */
+function Cards({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
+  const { lang } = ctx;
+  // Three to five across on a computer, so a short row is cards, not banners.
+  const across = Math.max(3, Math.min(5, block.items.length));
+  return (
+    <Box
+      component="ul"
+      sx={{
+        listStyle: 'none',
+        m: 0,
+        p: 0,
+        display: 'grid',
+        gap: { xs: 1.25, md: 1.75 },
+        gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: `repeat(${across}, 1fr)` },
+      }}
+    >
+      {block.items.map((item) => {
+        const cents = mainPrice(item.prices);
+        return (
+          <Box component="li" key={item.id} sx={{ ...card, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            <Photo src={item.photo} alt={say(item.name, lang)} width={384} sx={{ width: '100%', aspectRatio: '4 / 3' }} />
+            <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 0.75, flexGrow: 1 }}>
+              <Box sx={itemName}>
+                {say(item.name, lang)}
+                {item.soldOut && <SoldOut ctx={ctx} />}
+              </Box>
+              {item.description && <Box sx={small}>{say(item.description, lang)}</Box>}
+              <VariantsLine prices={item.prices} lang={lang} />
+              <Box sx={{ mt: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                <Box sx={{ ml: -0.75 }}>
+                  <Dots marks={item.marks} lang={lang} />
+                </Box>
+                {cents !== null && <Box sx={priceText}>{price(cents, lang)}</Box>}
+              </Box>
+            </Box>
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}
+
+/** A photo on the left, then the name, what's in it and the price: pancakes, tostadas. */
+function Rows({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
+  const { lang } = ctx;
+  return (
+    <Box sx={{ ...card, px: { xs: 1.5, md: 2 }, py: { xs: 0.75, md: 1 } }}>
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        {block.items.map((item) => {
+          const cents = mainPrice(item.prices);
+          return (
+            <Box
+              component="li"
+              key={item.id}
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '88px 1fr auto', md: '168px 1fr auto' },
+                alignItems: 'center',
+                columnGap: { xs: 1.5, md: 2.5 },
+                py: 1,
+                '& + &': { borderTop: `1px solid ${brand.ink12}` },
+              }}
+            >
+              <Photo
+                src={item.photo}
+                alt={say(item.name, lang)}
+                width={384}
+                sx={{ width: '100%', aspectRatio: { xs: '1 / 1', md: '16 / 9' }, borderRadius: `${radius.md}px` }}
+              />
+              <Box sx={{ minWidth: 0 }}>
+                <ItemTitle item={item} ctx={ctx} />
+                {item.description && <Box sx={small}>{say(item.description, lang)}</Box>}
+                <VariantsLine prices={item.prices} lang={lang} />
+              </Box>
+              {cents !== null ? <Box sx={priceText}>{price(cents, lang)}</Box> : <span />}
+            </Box>
+          );
+        })}
+      </Box>
+      <AddOns groups={block.addOns} ctx={ctx} />
+    </Box>
+  );
+}
+
+/** One line: the beers, or a deal. */
+function Band({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
+  const { lang } = ctx;
+  const deal = block.id === 'deals';
+  // A beer sold two ways (Corona, Corona Cero) is two entries on the line.
+  const entries = block.items.flatMap((item) => {
+    const named = item.prices.filter((entry) => entry.label);
+    if (named.length >= 2) {
+      return named.map((entry) => ({ key: `${item.id}-${entry.label!.en}`, name: say(entry.label!, lang), cents: entry.cents, item }));
+    }
+    return [{ key: item.id, name: say(item.name, lang), cents: mainPrice(item.prices), item }];
+  });
+  return (
+    <Box
+      sx={{
+        ...card,
+        backgroundColor: deal ? brand.rosePinkTint : brand.white,
+        boxShadow: deal ? 'none' : shadow.soft,
+        px: { xs: 2, md: 2.5 },
+        py: { xs: 1.5, md: 1.75 },
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        columnGap: { xs: 2, md: 3 },
+        rowGap: 1,
+      }}
+    >
+      <Box component="h3" sx={{ m: 0, fontFamily: DISPLAY, fontWeight: 600, fontSize: { xs: '1.125rem', md: '1.25rem' }, textTransform: 'uppercase', letterSpacing: '0.03em', color: TONE[block.tone] }}>
+        {say(block.title, lang)}
+      </Box>
+      <Box
+        component="ul"
+        sx={{
+          listStyle: 'none',
+          m: 0,
+          p: 0,
+          flex: '1 1 320px',
+          display: 'grid',
+          gridTemplateColumns: deal ? '1fr' : { xs: '1fr', sm: 'repeat(auto-fit, minmax(170px, 1fr))' },
+          columnGap: 3,
+          rowGap: 1,
+        }}
+      >
+        {entries.map(({ key, name, cents, item }) => (
+          <Box component="li" key={key} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 1.5 }}>
+            <Box sx={{ minWidth: 0 }}>
+              <Box sx={itemName}>
+                {name}
+                <Dots marks={item.marks} lang={lang} />
+                {item.soldOut && <SoldOut ctx={ctx} />}
+              </Box>
+              {deal && item.description && <Box sx={small}>{say(item.description, lang)}</Box>}
+            </Box>
+            {cents !== null && <Box sx={priceText}>{price(cents, lang)}</Box>}
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  );
+}
+
+/** The açaí bowl: its photo, and every list to build it from. */
+function Feature({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
+  const { lang } = ctx;
+  return (
+    <Box sx={{ display: 'grid', gap: 1.5 }}>
+      {block.items.map((item) => {
+        const cents = mainPrice(item.prices);
+        return (
+          <Box
+            key={item.id}
+            sx={{
+              borderRadius: `${radius.lg}px`,
+              backgroundColor: brand.rosePinkTint,
+              p: { xs: 1.5, md: 2.5 },
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: '220px 1fr', md: '300px 1fr' },
+              gap: { xs: 1.75, md: 3 },
+              alignItems: 'center',
+            }}
+          >
+            <Photo src={item.photo} alt={say(item.name, lang)} width={640} sx={{ width: '100%', aspectRatio: '4 / 3', borderRadius: `${radius.md}px` }} />
+            <Box sx={{ display: 'grid', gap: 1.25 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 2 }}>
+                {/* The heading already says "Açaí bowl"; its name again only when there are two. */}
+                <Box>{block.items.length > 1 ? <ItemTitle item={item} ctx={ctx} /> : <Dots marks={item.marks} lang={lang} />}</Box>
+                {cents !== null && <Box sx={{ ...priceText, fontSize: '1.125rem' }}>{price(cents, lang)}</Box>}
+              </Box>
+              {item.description && <Box sx={{ ...small, fontSize: '0.875rem' }}>{say(item.description, lang)}</Box>}
+              <VariantsLine prices={item.prices} lang={lang} />
+              {block.groups.map((group) => (
+                <Box key={group.id} sx={{ pt: 1.25, borderTop: `1px solid rgba(168, 90, 104, 0.2)` }}>
+                  <Box sx={{ display: 'flex', gap: 1, alignItems: 'baseline' }}>
+                    <Box component="h4" sx={{ m: 0, fontFamily: DISPLAY, fontWeight: 600, fontSize: '0.8125rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: brand.rosePinkDeep }}>
+                      {say(group.title, lang)}
+                    </Box>
+                    {group.cents ? <Box sx={{ ...priceText, fontSize: '0.8125rem', color: brand.rosePinkDeep }}>+{price(group.cents, lang)}</Box> : null}
+                  </Box>
+                  <Box sx={{ fontSize: '0.875rem', color: BROWN, mt: 0.25 }}>
+                    {group.options.map((option, index) => (
+                      <Box component="span" key={say(option.name, lang)}>
+                        {index > 0 && ' · '}
+                        {say(option.name, lang)}
+                        {!group.cents && option.cents ? ` +${price(option.cents, lang)}` : ''}
+                        <Dots marks={option.marks} lang={lang} />
+                      </Box>
+                    ))}
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}

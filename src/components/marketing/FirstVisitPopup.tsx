@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { FirstVisitDialog } from './FirstVisitDialog';
-import { hasSeenOffer, markOfferSeen } from './offerSeen';
+import { hasSeenOffer, isMenuPage, markOfferSeen } from './offerSeen';
 
 /**
  * First-visit subscribe offer: the newsletter modal with its 10%-for-6-months
@@ -21,9 +21,10 @@ import { hasSeenOffer, markOfferSeen } from './offerSeen';
 export function FirstVisitPopup() {
   const [show, setShow] = useState(false);
   // The competition page has its own sign-up form; a second offer modal on
-  // top of it would only get in the way.
+  // top of it would only get in the way. The menu page is what the table QR
+  // code opens: people are there to read the menu.
   const pathname = usePathname();
-  const suppressed = /\/competition/.test(pathname ?? '');
+  const suppressed = /\/competition/.test(pathname ?? '') || isMenuPage(pathname);
 
   useEffect(() => {
     if (suppressed || hasSeenOffer()) return;

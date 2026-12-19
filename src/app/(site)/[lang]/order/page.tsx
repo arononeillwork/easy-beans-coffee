@@ -26,10 +26,9 @@ export async function generateMetadata({
   const { lang } = await params;
   if (!isLang(lang)) return {};
   const t = getDictionary(lang);
-  // This is the menu as well as the ordering page — /menu redirects here — so
-  // the title leads with the word people actually search for.
+  // Ordering for collection. The menu to read is its own page, /menu.
   return {
-    title: `${t.menuPage.eyebrow} · ${t.order.title}`,
+    title: t.order.title,
     description: `${t.menuPage.headline} ${t.order.subtitle}`,
     alternates: {
       canonical: `/${lang}/order`,
@@ -39,7 +38,8 @@ export async function generateMetadata({
 }
 
 /**
- * The menu and collection ordering, one page: the drink studio.
+ * Collection ordering: the drink studio. (The menu to read, laid out like the
+ * printed one, is /menu.)
  *
  * What we serve, how it is described and how it is photographed ships with the
  * site (features/menu, public/media/drinks). Square is asked only what things

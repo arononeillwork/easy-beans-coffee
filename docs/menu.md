@@ -1,6 +1,6 @@
 # The drink studio
 
-`/order` is the menu and the ordering flow, one screen. It shows one drink at full size, and
+`/order` is the ordering flow (the menu to read is `/menu`, see `docs/menu-page.md`). It shows one drink at full size, and
 every choice on it changes the photograph in front of you rather than a line of text in a
 modal.
 
@@ -92,7 +92,7 @@ has to build is in `docs/business-agent-website-menu.md`.
 
 What the site reads from the menu feed for it (`src/features/menu/agentMenu.ts`):
 
-- `on_website` on each item. `false` keeps the item off `/order`, the home page run and
+- `on_website` on each item. `false` keeps the item off `/order`, `/menu`, the home page run and
   `/api/prices` (`forWebsite()`, applied in `getPriceBook()`). The in-café screens
   (`/display-menu`) read the whole menu and are not affected. Absent counts as `true`, so an
   agent that doesn't send it yet changes nothing.

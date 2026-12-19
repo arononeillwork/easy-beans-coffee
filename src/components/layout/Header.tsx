@@ -36,9 +36,10 @@ import { brand } from '@/theme/brand';
 import { LangToggle } from './LangToggle';
 
 const NAV = [
-  // Browsing and ordering are one screen at /order, labelled "Menú" — not
-  // "Carta", which browser translators render as "Letter".
-  { href: '/order', key: 'menu', Icon: LocalCafeOutlinedIcon },
+  // The menu, laid out like the printed one, labelled "Menú" — not "Carta",
+  // which browser translators render as "Letter". Ordering for collection is
+  // the button beside the bar, at /order.
+  { href: '/menu', key: 'menu', Icon: LocalCafeOutlinedIcon },
   { href: '/shop', key: 'shop', Icon: StorefrontOutlinedIcon },
   { href: '/about', key: 'story', Icon: FavoriteBorderRoundedIcon },
   { href: '/#visit', key: 'findUs', Icon: PlaceOutlinedIcon },

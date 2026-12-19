@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { FirstVisitDialog } from '@/components/marketing/FirstVisitDialog';
-import { markOfferSeen } from '@/components/marketing/offerSeen';
+import { isMenuPage, markOfferSeen } from '@/components/marketing/offerSeen';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { brand } from '@/theme/brand';
 
@@ -19,11 +20,14 @@ import { brand } from '@/theme/brand';
  * stops the popup interrupting the same visitor a moment later.
  *
  * Pinned with the header (see the site layout), so the offer stays at the top
- * of every page however far down the visitor scrolls.
+ * of every page however far down the visitor scrolls. Not on the menu page,
+ * which the table QR code opens (see offerSeen).
  */
 export function AnnouncementBar() {
   const { t } = useLanguage();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const pathname = usePathname();
+  if (isMenuPage(pathname)) return null;
 
   return (
     <>

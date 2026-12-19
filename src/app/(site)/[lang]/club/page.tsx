@@ -55,7 +55,7 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
           {copy.unavailable}
         </Typography>
         <Typography sx={{ color: brand.ink70, mb: 4 }}>{copy.unavailableBody}</Typography>
-        <Button component={Link} href={localePath(lang, '/order')} variant="outlined">
+        <Button component={Link} href={localePath(lang, '/menu')} variant="outlined">
           {copy.unavailableCta}
         </Button>
       </Container>

@@ -8,9 +8,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
   // Product pages are omitted: the catalog is live, so a static sitemap would
   // advertise items that may already be off sale.
-  // /menu is not listed: it redirects to /order, which is the menu now.
   const paths = [
     '',
+    '/menu',
     '/order',
     '/club',
     '/shop',
@@ -26,7 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${siteUrl}/${lang}${path}`,
       lastModified: now,
       changeFrequency:
-        path === '/order' || path.startsWith('/shop')
+        path === '/menu' || path === '/order' || path.startsWith('/shop')
           ? ('weekly' as const)
           : ('monthly' as const),
       priority: path === '' ? 1 : 0.7,

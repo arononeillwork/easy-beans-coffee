@@ -60,6 +60,12 @@ export interface AgentMenuItem {
    * absent (an agent from before the choice existed) counts as true.
    */
   on_website?: boolean;
+  /**
+   * The allergens the agent keeps for the item, as it names them ("gluten",
+   * "milk"…); absent while it has none for it. Read by the menu page
+   * (./sheet/marks), which shows the café's own list for an item until then.
+   */
+  allergens?: string[] | null;
 }
 
 /** The owner's website settings, as the agent sends them with the menu. */
@@ -115,6 +121,7 @@ export function parseAgentMenu(raw: unknown): AgentMenu | null {
           : [],
         square_id: text(item.square_id),
         ...(typeof item.on_website === 'boolean' ? { on_website: item.on_website } : {}),
+        ...withAllergens(allergenNames(item.allergens)),
       });
     }
     sections.push({ name: text(section.name), extras: section.extras === true, items });
@@ -132,6 +139,22 @@ export function parseAgentMenu(raw: unknown): AgentMenu | null {
     ...(isObject(raw.website) ? { website: { photo_cache_seconds: photoCacheSeconds(raw.website.photo_cache_seconds) } } : {}),
   };
 }
+
+/**
+ * The agent's allergens for an item: a list of names, or one string of them
+ * separated by commas. Null when it sends none (the field is null until the
+ * agent has allergens for the item).
+ */
+function allergenNames(value: unknown): string[] | null {
+  const list = Array.isArray(value) ? value : typeof value === 'string' ? value.split(/[,;]/) : null;
+  if (!list) return null;
+  const names = list
+    .map((entry) => (typeof entry === 'string' ? entry : isObject(entry) ? (text(entry.name) ?? text(entry.id)) : null))
+    .flatMap((entry) => (entry?.trim() ? [entry.trim()] : []));
+  return names.length ? names : null;
+}
+
+const withAllergens = (allergens: string[] | null) => (allergens ? { allergens } : {});
 
 function photoCacheSeconds(value: unknown): number | null {
   const seconds = amount(value);
