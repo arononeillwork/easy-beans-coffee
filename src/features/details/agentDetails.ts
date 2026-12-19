@@ -38,6 +38,8 @@ export interface AgentDetails {
     instagram: { handle: string; url: string } | null;
     tiktok: { handle: string; url: string } | null;
   };
+  /** Where people order for delivery: the café's store on Glovo, null while it has none (no button). */
+  order: { glovo: string | null };
   timezone: string;
   hours: Record<DayKey, Hours | null>;
   closures: Array<{ from: string; to: string; reason: string }>;
@@ -59,6 +61,8 @@ export interface CafeDetails {
   email: string | null;
   instagram: { handle: string; url: string } | null;
   tiktok: { handle: string; url: string } | null;
+  /** The café's store on Glovo, for an "Order on Glovo" button; null: no button. */
+  glovoUrl: string | null;
   timeZone: string;
   /** The usual week. */
   week: DayHours[];
@@ -83,6 +87,8 @@ const social = (v: unknown) => {
   return s && isText(s.handle) && isText(s.url) && /^https:\/\//.test(s.url) ? { handle: s.handle, url: s.url } : null;
 };
 const https = (v: unknown) => (isText(v) && /^https:\/\//.test(v) ? v : null);
+/** Only a store on Glovo, over https (as the agent keeps it). */
+const glovo = (v: unknown) => (isText(v) && /^https:\/\/([a-z0-9-]+\.)*glovoapp\.com\/\S*$/i.test(v.trim()) ? v.trim() : null);
 
 /** The agent's answer, checked; null when it isn't a version 1 details feed. */
 export function parseAgentDetails(json: unknown): AgentDetails | null {
@@ -108,6 +114,8 @@ export function parseAgentDetails(json: unknown): AgentDetails | null {
     email: textOrNull(d.email),
     website: https(d.website),
     social: { instagram: social(d.social?.instagram), tiktok: social(d.social?.tiktok) },
+    // An agent from before the Glovo link leaves `order` out: no button.
+    order: { glovo: glovo(d.order?.glovo) },
     timezone: d.timezone,
     hours,
     closures,
@@ -166,6 +174,7 @@ export function cafeDetails(details: AgentDetails): CafeDetails {
     email: details.email,
     instagram: details.social.instagram,
     tiktok: details.social.tiktok,
+    glovoUrl: details.order.glovo,
     timeZone: details.timezone,
     week: weekOf(details),
     nextWeek: nextWeekOf(details),
@@ -195,6 +204,7 @@ export const FALLBACK_DETAILS: AgentDetails = {
     instagram: { handle: 'easy.beans.coffee', url: 'https://www.instagram.com/easy.beans.coffee' },
     tiktok: { handle: 'easybeanscoffee', url: 'https://www.tiktok.com/@easybeanscoffee' },
   },
+  order: { glovo: null },
   timezone: 'Europe/Madrid',
   // The same week as the cart's built-in one (FALLBACK_HOURS in features/order/lib/pickupTimes).
   hours: {

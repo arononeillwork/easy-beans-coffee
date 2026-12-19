@@ -118,6 +118,7 @@ export const en = {
     address: 'C. Pizarro 8, 29670 San Pedro de Alcántara, Málaga',
     directions: 'Get directions',
     whatsapp: 'WhatsApp',
+    glovo: 'Order on Glovo',
     amenities: ['Dogs welcome', 'Wifi', 'Terrace'],
     photoAlt: 'The terrace on Calle Pizarro',
   },
