@@ -241,3 +241,50 @@ test('reads only a version 1 menu, and every item named', () => {
   const parsed = parseAgentMenu(JSON.parse(JSON.stringify({ ...LIVE, extra_field: true })));
   assert.deepEqual(parsed, LIVE);
 });
+
+test('sections named in both languages, as the agent sends them, put each item where the menu page does', () => {
+  const book = toPriceBook(
+    normalizeCatalog(
+      [
+        item('SQ-TT', 'Tropical Touch', [variation('tt-in', 'Sit In', 650), variation('tt-out', 'Takeaway', 650)]),
+        item('SQ-GM', 'Green Machine', [variation('gm-in', 'Sit In', 650), variation('gm-out', 'Takeaway', 650)]),
+        item('SQ-GT', 'Green Tea', [variation('gt', 'Regular', 250)]),
+        item('SQ-ESP', 'Espresso - Single Shot', [variation('esp', 'Regular', 240)]),
+        item('SQ-CC', 'Chocolate Croissant', [variation('cc', 'Regular', 330)]),
+        item('SQ-ACAI', 'Acai Bowl / Bowl de Açaí', [variation('acai', 'Regular', 1100)]),
+        item('SQ-BEER', 'Alhambra Reserva 1925', [variation('beer', 'Regular', 350)]),
+        item('SQ-PUCH', 'Puchero', [variation('puch', '250g', 1500)]),
+      ],
+      LOCATION,
+    ),
+    '2026-12-20',
+  );
+  const menu = agentMenu([
+    { name: 'Speciality / Especialidades', extras: false, items: [entry('Green Tea', { square_id: 'SQ-GT' })] },
+    { name: 'Classics / Clásicos', extras: false, items: [entry('Espresso - Single Shot', { square_id: 'SQ-ESP' })] },
+    {
+      name: 'Smoothies / Batidos',
+      extras: false,
+      items: [entry('Tropical Touch', { square_id: 'SQ-TT' }), entry('Green Machine', { square_id: 'SQ-GM' })],
+    },
+    { name: 'Bakery / Panadería', extras: false, items: [entry('Chocolate Croissant', { square_id: 'SQ-CC' })] },
+    { name: 'Alcohol / Alcohol', extras: false, items: [entry('Alhambra Reserva 1925', { square_id: 'SQ-BEER' })] },
+    { name: 'Food / Comida', extras: false, items: [entry('Acai Bowl / Bowl de Açaí', { square_id: 'SQ-ACAI' })] },
+    { name: 'Coffee Bags / Bolsas de Café', extras: false, items: [entry('Puchero', { square_id: 'SQ-PUCH' })] },
+  ]);
+  const board = boardDrinks(applyAgentMenu(book, menu).book);
+  const sectionOf = (square: string) => board.find((drink) => drink.square === square)?.section;
+  assert.equal(sectionOf('Tropical Touch'), 'smoothies');
+  assert.equal(sectionOf('Green Machine'), 'smoothies');
+  assert.equal(sectionOf('Green Tea'), 'speciality');
+  assert.equal(sectionOf('Espresso - Single Shot'), 'coffee');
+  assert.equal(sectionOf('Chocolate Croissant'), 'bakery');
+  assert.equal(sectionOf('Alhambra Reserva 1925'), 'cold');
+  assert.equal(sectionOf('Acai Bowl / Bowl de Açaí'), 'food');
+  assert.equal(sectionOf('Puchero'), 'bags');
+  // An item named in both languages reads in each.
+  assert.deepEqual(board.find((drink) => drink.square === 'Acai Bowl / Bowl de Açaí')?.name, {
+    en: 'Acai Bowl',
+    es: 'Bowl de Açaí',
+  });
+});

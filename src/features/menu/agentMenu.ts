@@ -285,17 +285,34 @@ export function applyAgentMenu(
 
 /** The agent's section names, as this site's sections. Anything else is food. */
 const SECTION_OF: Array<[RegExp, Section]> = [
-  [/^(classics?|coffees?|cafes?|hot drinks?|bebidas calientes)$/, 'coffee'],
+  [/^(classics?|clasicos?|coffees?|cafes?|hot drinks?|bebidas calientes)$/, 'coffee'],
   [/^(speciality|specialty|specials?|especialidad(es)?)$/, 'speciality'],
   [/^(smoothies?|batidos?|juices?|zumos?)$/, 'smoothies'],
   [/^(cold drinks?|soft drinks?|drinks|bebidas( frias)?|refrescos|the fridge|la nevera|alcohol|beers?|cervezas?|wines?|water)$/, 'cold'],
-  [/^(bakery|pastr(y|ies)|cakes?|sweet things|bolleria|pasteleria|tartas?|dulces)$/, 'bakery'],
+  [/^(bakery|panaderia|pastr(y|ies)|cakes?|sweet things|bolleria|pasteleria|tartas?|dulces)$/, 'bakery'],
   [/^((coffee )?bags?|(coffee )?beans|retail|cafe en (bolsa|grano)|bolsas?( de cafe)?)$/, 'bags'],
 ];
 
+/**
+ * The agent names its sections in both languages, "English / Español"
+ * ("Smoothies / Batidos"), so each half is read on its own: the whole name
+ * matches none of the patterns, and every item the site has no copy for
+ * would land under food.
+ */
 function sectionFor(name: string | null): Section {
-  const key = normalizeName(name ?? '');
-  return SECTION_OF.find(([pattern]) => pattern.test(key))?.[1] ?? 'food';
+  const halves = normalizeName(name ?? '').split('/').map((half) => half.trim());
+  for (const key of halves) {
+    const found = SECTION_OF.find(([pattern]) => pattern.test(key));
+    if (found) return found[1];
+  }
+  return 'food';
+}
+
+/** "Acai Bowl / Bowl de Açaí" as its two languages; any other name is the same in both. */
+function bilingualName(value: string): Bilingual {
+  const parts = value.split(' / ').map((part) => part.trim());
+  if (parts.length === 2 && parts[0] && parts[1]) return { en: parts[0], es: parts[1] };
+  return same(value.trim());
 }
 
 const FAMILY: Record<Section, Family> = {
@@ -374,7 +391,7 @@ function drinkFromAgent(item: PricedItem & { listing: Listing }, id: string): Dr
     square: item.name,
     section,
     family: FAMILY[section],
-    name: same(item.listing.name),
+    name: bilingualName(item.listing.name),
     tagline: blurb ?? same(''),
     description: withSize(item.listing.description ?? '', variations, section),
     variations,
