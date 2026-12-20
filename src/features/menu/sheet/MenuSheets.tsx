@@ -38,6 +38,8 @@ const PINNED_HEADER = { xs: 60, md: 68 } as const;
 
 const PAPER = '#FBF7F2';
 const BROWN = '#2E2420';
+/** The order button pressed or hovered: the deep rose a step darker. */
+const ORDER_HOVER = '#94495A';
 
 const TONE: Record<Tone, string> = {
   rose: brand.rosePinkDeep,
@@ -165,26 +167,63 @@ function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
           {say(sheet.title, lang)}
         </Box>
       ))}
+      {/*
+        Not one of the parts but the way to order, so a button of its own: set apart from them by a line, deep rose
+        with a white border to lift it off the pink bar. On a phone it stays at the bar's right end while the parts
+        scroll under it.
+      */}
       <Box
-        component={Link}
-        href={localePath(lang, '/order')}
         sx={{
           flexShrink: 0,
-          px: 2,
-          py: 0.875,
-          borderRadius: `${radius.pill}px`,
-          backgroundColor: BROWN,
-          color: PAPER,
-          fontFamily: DISPLAY,
-          fontWeight: 600,
-          fontSize: '0.8125rem',
-          letterSpacing: '0.06em',
-          textTransform: 'uppercase',
-          textDecoration: 'none',
-          whiteSpace: 'nowrap',
+          position: { xs: 'sticky', sm: 'static' },
+          right: 0,
+          zIndex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          ml: { xs: 'auto', sm: 1 },
+          pl: { xs: 2.5, sm: 2 },
+          background: { xs: `linear-gradient(to right, transparent, ${brand.rosePink} 16px)`, sm: 'none' },
+          borderLeft: { sm: '2px solid rgba(255, 255, 255, 0.65)' },
         }}
       >
-        {t.orderCta}
+        <Box
+          component={Link}
+          href={localePath(lang, '/order')}
+          sx={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 0.875,
+            px: { xs: 1.75, md: 2.25 },
+            py: 0.75,
+            border: `2px solid ${brand.white}`,
+            borderRadius: `${radius.pill}px`,
+            backgroundColor: brand.rosePinkDeep,
+            color: brand.white,
+            boxShadow: '0 6px 16px -6px rgba(110, 40, 55, 0.6)',
+            fontFamily: DISPLAY,
+            fontWeight: 600,
+            fontSize: { xs: '0.875rem', md: '0.9375rem' },
+            textDecoration: 'none',
+            whiteSpace: 'nowrap',
+            transition: 'background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease',
+            '& .order-arrow': { transition: 'transform 150ms ease' },
+            '&:hover, &:focus-visible': {
+              backgroundColor: ORDER_HOVER,
+              boxShadow: '0 8px 20px -6px rgba(110, 40, 55, 0.7)',
+              transform: 'translateY(-1px)',
+            },
+            '&:hover .order-arrow, &:focus-visible .order-arrow': { transform: 'translateX(3px)' },
+            '&:focus-visible': { outline: `3px solid ${BROWN}`, outlineOffset: 2 },
+          }}
+        >
+          <Box component="svg" viewBox="0 0 24 24" aria-hidden sx={{ width: 18, height: 18, fill: 'currentColor', flexShrink: 0 }}>
+            <path d="M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2m-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2m6 16H6V8h2v2c0 .55.45 1 1 1s1-.45 1-1V8h4v2c0 .55.45 1 1 1s1-.45 1-1V8h2z" />
+          </Box>
+          {t.orderCta}
+          <Box component="span" className="order-arrow" aria-hidden>
+            →
+          </Box>
+        </Box>
       </Box>
     </Box>
   );

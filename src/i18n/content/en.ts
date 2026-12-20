@@ -361,14 +361,14 @@ export const en = {
     metaDescription: 'A coffee on us every week, for one monthly price. Join the Easy Beans coffee club.',
     offerOne: '1 coffee a week for {price} a month',
     offerMany: '{n} coffees a week for {price} a month',
-    /** One a day ("{hours}": " (9:00–11:00)", or nothing). */
-    offerDaily: '1 coffee a day{hours} for {price} a month',
-    offerDailyMany: '{n} coffees a day{hours} for {price} a month',
+    /** One a day. A club with set times gets a star after the line, and the times in the small print (anyCoffeeAt). */
+    offerDaily: '1 coffee a day for {price} a month',
+    offerDailyMany: '{n} coffees a day for {price} a month',
     /** So many a month: the calendar month. */
-    offerMonthly: '1 coffee a month{hours} for {price} a month',
-    offerMonthlyMany: '{n} coffees a month{hours} for {price} a month',
-    /** As many as they like at the times ("{hours}": " (9:00–11:00)"), one per order. */
-    offerUnlimited: 'Unlimited coffees{hours} for {price} a month',
+    offerMonthly: '1 coffee a month for {price} a month',
+    offerMonthlyMany: '{n} coffees a month for {price} a month',
+    /** As many as they like at the times (in the small print), one per order. */
+    offerUnlimited: 'Unlimited coffees for {price} a month',
     lead: 'Join once, then come in and enjoy. We’ll take care of the rest.',
     stepsTitle: 'How it works',
     steps: [
@@ -389,7 +389,9 @@ export const en = {
     freeMonthlyMany: 'Your coffee’s free, {n} times a month.',
     eyebrowMonthly: 'Your monthly coffee',
     metaDescriptionMonthly: 'Coffee on us every month, for one monthly price. Join the Easy Beans coffee club.',
-    cap: 'Up to {amount} a drink. Fancy something dearer? Just pay the difference.',
+    /** The small print under the button: what the free coffee can be; with set times, the footnote to the offer's star ("{hours}": "9:00–10:30"). */
+    anyCoffee: 'Any coffee.',
+    anyCoffeeAt: '*Any coffee, {hours}.',
     cancel: 'Cancel any time.',
     join: 'Join the club',
     /** The header's club button for someone who's already a member: to their pass. */
