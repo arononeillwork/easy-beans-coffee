@@ -81,9 +81,11 @@ const say = (value: Bilingual, lang: Lang) => value[lang];
 export function MenuSheets({ sheets, lang, t }: { sheets: Sheet[]; lang: Lang; t: Copy }) {
   const ctx: Ctx = { lang, t };
   return (
-    <Box sx={{ backgroundColor: brand.rosePink, pb: { xs: 4, md: 7 } }}>
+    // Padding, not the jump links' margin, above them: with nothing over them
+    // a margin would fall through the rose ground and show a cream strip.
+    <Box sx={{ backgroundColor: brand.rosePink, pt: { xs: 1, md: 2 }, pb: { xs: 4, md: 7 } }}>
       <Box sx={{ maxWidth: 1120, mx: 'auto', px: { xs: 1.25, sm: 2.5, md: 3 } }}>
-        <Masthead ctx={ctx} />
+        <Title ctx={ctx} />
         <JumpLinks sheets={sheets} ctx={ctx} />
         <Box sx={{ display: 'grid', gap: { xs: 2.5, md: 4 } }}>
           {sheets.map((sheet) => (
@@ -96,55 +98,24 @@ export function MenuSheets({ sheets, lang, t }: { sheets: Sheet[]; lang: Lang; t
   );
 }
 
-// ── The top: title, the way to each sheet, ordering ──────────────────────────
+// ── The top: the way to each sheet, ordering ─────────────────────────────────
 
-function Masthead({ ctx }: { ctx: Ctx }) {
-  const { t } = ctx;
+/**
+ * No masthead: the sheets start straight under the header, with only the jump
+ * links above them. The page still has its h1, for screen readers and search,
+ * the way /order does.
+ */
+function Title({ ctx }: { ctx: Ctx }) {
   return (
-    <Box component="header" sx={{ textAlign: 'center', pt: { xs: 3, md: 5 } }}>
-      <Box
-        component="img"
-        src="/logo.png"
-        alt=""
-        width={96}
-        height={96}
-        sx={{
-          width: { xs: 76, md: 96 },
-          height: 'auto',
-          borderRadius: '50%',
-          backgroundColor: brand.white,
-          boxShadow: `0 0 0 4px ${brand.white}`,
-          display: 'block',
-          mx: 'auto',
-          mb: 1.5,
-        }}
-      />
-      <Box
-        component="h1"
-        sx={{
-          fontFamily: DISPLAY,
-          fontWeight: 600,
-          textTransform: 'uppercase',
-          letterSpacing: '0.04em',
-          fontSize: { xs: '2.5rem', md: '3.5rem' },
-          lineHeight: 1,
-          color: BROWN,
-          m: 0,
-        }}
-      >
-        {t.title}
-      </Box>
-      <Box component="p" sx={{ m: 0, mt: 1, color: BROWN, fontSize: { xs: '0.95rem', md: '1.05rem' } }}>
-        {t.intro}
-      </Box>
-
+    <Box component="h1" sx={visuallyHidden}>
+      {ctx.t.title}
     </Box>
   );
 }
 
 /**
- * The way to each sheet, and to ordering. Its own block beside the sheets, not
- * in the masthead, so it stays pinned under the header the whole way down.
+ * The way to each sheet, and to ordering. Its own block beside the sheets, so
+ * it stays pinned under the header the whole way down.
  */
 function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
   const { t, lang } = ctx;
@@ -156,7 +127,6 @@ function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
         position: 'sticky',
         top: PINNED_HEADER,
         zIndex: 2,
-        mt: { xs: 2, md: 2.5 },
         mb: { xs: 2, md: 3 },
         mx: { xs: -1.25, sm: 0 },
         py: 1,

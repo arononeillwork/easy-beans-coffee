@@ -135,7 +135,7 @@ test.describe('the club page', () => {
 test.describe('the header on a phone', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test('keeps "Join the club" in the bar, beside the cart, without spilling over', async ({ page }) => {
+  test('keeps "Join the club" in the bar, beside the flags, without spilling over', async ({ page }) => {
     await open(page, '/en');
     const join = page.getByTestId('header-club');
     await expect(join).toBeVisible();

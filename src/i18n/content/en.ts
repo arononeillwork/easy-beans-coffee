@@ -429,7 +429,6 @@ export const en = {
     title: 'Menu',
     metaDescription:
       'The Easy Beans Coffee menu: specialty coffee, matcha, smoothies, fresh bakes, crêpes, pancakes and tostadas, with today’s prices and allergens.',
-    intro: 'Everything we make, with today’s prices.',
     allergyNote: 'Please tell our team about any allergies or dietary requirements.',
     orderLine: 'Want it ready when you get here?',
     orderCta: 'Order for collection',

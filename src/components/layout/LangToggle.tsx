@@ -14,10 +14,10 @@ const NAMES: Record<Lang, string> = { es: 'Español', en: 'English' };
  * Switching language is a navigation, not state: `/es/menu` ↔ `/en/menu`.
  * That is what lets both locales be prerendered and cached as static HTML.
  *
- * Shown as flags: flags only in the desktop header; `labelled` (the phone
- * menu) puts the language name beside each flag.
+ * Shown as flags, on the bar on a computer and on a phone alike; each flag's
+ * language name is its label and tooltip.
  */
-export function LangToggle({ labelled = false }: { labelled?: boolean }) {
+export function LangToggle() {
   const { lang } = useLanguage();
   const pathname = usePathname();
 
@@ -27,7 +27,7 @@ export function LangToggle({ labelled = false }: { labelled?: boolean }) {
       aria-label="Language"
       // Language names are already in their own language; never translate them.
       translate="no"
-      sx={{ display: 'flex', alignItems: 'center', gap: labelled ? 1 : 0.5 }}
+      sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
     >
       {LANGS.map((code) => {
         const current = code === lang;
@@ -44,22 +44,16 @@ export function LangToggle({ labelled = false }: { labelled?: boolean }) {
             sx={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 1,
-              p: labelled ? '6px 14px 6px 6px' : '3px',
+              p: '3px',
               borderRadius: 999,
               textDecoration: 'none',
-              color: brand.ink,
-              fontSize: '0.9375rem',
-              fontWeight: current ? 600 : 400,
-              border: labelled ? `1px solid ${current ? brand.ink : brand.ink12}` : 'none',
-              boxShadow: !labelled && current ? `0 0 0 2px ${brand.rosePink}` : 'none',
-              opacity: current || labelled ? 1 : 0.55,
+              boxShadow: current ? `0 0 0 2px ${brand.rosePink}` : 'none',
+              opacity: current ? 1 : 0.55,
               transition: `opacity ${motion.fast} linear, box-shadow ${motion.fast} linear`,
               '&:hover': { opacity: 1 },
             }}
           >
-            <Flag lang={code} size={labelled ? 24 : 22} />
-            {labelled && NAMES[code]}
+            <Flag lang={code} size={22} />
           </Box>
         );
       })}

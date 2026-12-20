@@ -389,7 +389,6 @@ export const es: SiteContent = {
     title: 'Menú',
     metaDescription:
       'El menú de Easy Beans Coffee: café de especialidad, matcha, batidos, bollería del día, crepes, tortitas y tostadas, con los precios de hoy y sus alérgenos.',
-    intro: 'Todo lo que preparamos, con los precios de hoy.',
     allergyNote: 'Si tienes alguna alergia o intolerancia, díselo a nuestro equipo.',
     orderLine: '¿Lo quieres listo al llegar?',
     orderCta: 'Pedir para recoger',

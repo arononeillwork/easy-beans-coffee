@@ -20,6 +20,12 @@ test.describe('phone menu', () => {
     const box = await button.boundingBox();
     expect(box && box.x + box.width).toBeGreaterThan(390 - 40);
 
+    // Language, as flags, on the bar itself; the basket is not on the bar.
+    const bar = page.locator('header');
+    await expect(bar.getByRole('link', { name: 'English' })).toBeVisible();
+    await expect(bar.getByRole('link', { name: 'English' }).locator('svg')).toHaveCount(1);
+    await expect(bar.getByRole('button', { name: 'Tu pedido' })).toBeHidden();
+
     await button.click();
     for (const [key, name] of [
       ['menu', 'Menú'],
@@ -33,8 +39,9 @@ test.describe('phone menu', () => {
       await expect(item).toContainText(name);
       await expect(item.locator('svg')).toHaveCount(1);
     }
-    // Language, as flags with names, inside the menu.
-    await expect(page.getByRole('link', { name: 'English' }).last()).toBeVisible();
+    // The basket is in the menu instead, and opens the cart.
+    await expect(page.getByTestId('drawer-cart')).toContainText('Tu pedido');
+    await expect(page.getByTestId('drawer-cart').locator('svg')).toHaveCount(1);
 
     // "Menú" is the menu to read; ordering for collection has its own button.
     await expect(page.getByTestId('drawer-menu')).toHaveAttribute('href', '/es/menu');
@@ -42,6 +49,17 @@ test.describe('phone menu', () => {
     await page.getByTestId('drawer-account').click();
     // The dev server compiles /account on first visit, so allow it time.
     await expect(page).toHaveURL(/\/es\/account$/, { timeout: 30_000 });
+  });
+
+  test('opens the basket from the menu', async ({ page }) => {
+    const home = new HomePage(page);
+    await home.withPopupDismissed();
+    await home.open();
+
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await page.getByTestId('drawer-cart').click();
+    await expect(page.getByTestId('drawer-cart')).toBeHidden();
+    await expect(page.getByRole('dialog').filter({ hasText: 'Tu pedido' })).toBeVisible();
   });
 });
 

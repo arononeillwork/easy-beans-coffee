@@ -265,9 +265,12 @@ export class OrderPage extends SitePage {
     return this.page.getByRole('button', { name: /bebida anterior|previous drink/i });
   }
 
-  /** The basket count in the sticky site header — the studio has no FAB. */
+  /**
+   * The basket count on the jug in the sticky site header — the studio has no
+   * FAB. (The phone menu button carries a count too; this is the jug's.)
+   */
   cartBadge() {
-    return this.page.locator('header .MuiBadge-badge');
+    return this.page.locator('header').getByRole('button', { name: /tu pedido|your order/i }).locator('.MuiBadge-badge');
   }
 
   /** No session: the cart asks the visitor to sign in before they can pay. */
