@@ -58,7 +58,7 @@ const DRAWER_NAV = [
 
 /**
  * `hasClub`: the café runs a coffee club, so "Join the club" sits in the bar,
- * beside the order button on a computer and beside the cart on a phone. For a
+ * beside the order button on a computer and beside the flags on a phone. For a
  * signed-in member it reads "My club" and opens their pass instead.
  */
 export function Header({ hasClub = false }: { hasClub?: boolean }) {
@@ -200,7 +200,9 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
           {t.nav.orderCta}
         </Button>
 
-        <Box sx={{ display: { xs: 'none', md: 'flex' } }}>
+        {/* The flags, on phones too: switching language is one tap, not a
+            trip into the menu. */}
+        <Box sx={{ display: 'flex', flexShrink: 0 }}>
           <LangToggle />
         </Box>
 
@@ -215,15 +217,20 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
         </IconButton>
 
         {/* The jug is the order: it counts up as drinks go in, and opens the
-            cart. Kept on the bar on phones too — it is the one thing a
-            customer mid-order needs without opening the menu. */}
-        <IconButton aria-label={t.order.cart} onClick={cart.openCart}>
+            cart. On the bar on a computer; on a phone it is in the menu, and
+            the menu button carries the count instead. */}
+        <IconButton
+          aria-label={t.order.cart}
+          onClick={cart.openCart}
+          sx={{ display: { xs: 'none', md: 'inline-flex' } }}
+        >
           <Badge badgeContent={cart.count} color="primary">
             <CoffeeOutlinedIcon />
           </Badge>
         </IconButton>
 
-        {/* Phones: the menu button sits top right, after the cart. */}
+        {/* Phones: the menu button sits top right, after the flags. A count on
+            it says there is an order inside, now the jug lives in the menu. */}
         <IconButton
           edge="end"
           aria-label="Menu"
@@ -231,7 +238,9 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
           onClick={() => setOpen(true)}
           sx={{ display: { md: 'none' } }}
         >
-          <MenuIcon sx={{ fontSize: 30 }} />
+          <Badge badgeContent={cart.count} color="primary" data-testid="menu-cart-count">
+            <MenuIcon sx={{ fontSize: 30 }} />
+          </Badge>
         </IconButton>
       </Toolbar>
 
@@ -281,8 +290,27 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
             })}
           </List>
 
-          <Box sx={{ mt: 2, pt: 2, borderTop: `1px solid ${brand.ink12}` }}>
-            <LangToggle labelled />
+          {/* The order, under the pages: the jug and its count, opening the
+              cart. On a computer it is on the bar. */}
+          <Box sx={{ mt: 1, pt: 1, mx: -1, borderTop: `1px solid ${brand.ink12}` }}>
+            <ListItemButton
+              onClick={() => {
+                close();
+                cart.openCart();
+              }}
+              data-testid="drawer-cart"
+              sx={{ borderRadius: 3, py: 1.25 }}
+            >
+              <ListItemIcon sx={{ minWidth: 44, color: brand.rosePinkDeep }}>
+                <Badge badgeContent={cart.count} color="primary">
+                  <CoffeeOutlinedIcon />
+                </Badge>
+              </ListItemIcon>
+              <ListItemText
+                primary={t.order.cart}
+                primaryTypographyProps={{ fontSize: '1.0625rem', fontWeight: 500 }}
+              />
+            </ListItemButton>
           </Box>
 
           <Box sx={{ flexGrow: 1 }} />
