@@ -14,6 +14,7 @@ import { CartDrawer } from '@/features/order/client/CartDrawer';
 import { LANGS, isLang } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionary';
 import { getAgentClub } from '@/server/businessAgent/clubFeed';
+import { jobsOnWebsite } from '@/server/businessAgent/jobsFeed';
 import { getAgentTopics } from '@/server/businessAgent/topicsFeed';
 import { brand } from '@/theme/brand';
 import { fontVariables } from '@/theme/fonts';
@@ -89,7 +90,8 @@ export default async function SiteLayout({
   // The header's "Join the club" shows while the café has a club in the Business Agent.
   // The subscribe popup's topics, as set up in the Business Agent (Website &
   // SEO → Newsletter sign-ups); the site's own list while it can't be read.
-  const [club, agentTopics] = await Promise.all([getAgentClub(), getAgentTopics()]);
+  // Jobs is in the header and footer while the agent lists a job on the website.
+  const [club, agentTopics, hasJobs] = await Promise.all([getAgentClub(), getAgentTopics(), jobsOnWebsite()]);
   const hasClub = club !== null;
   const topics = topicsFor(agentTopics, lang, t.popup.interests);
 
@@ -112,12 +114,12 @@ export default async function SiteLayout({
                     }}
                   >
                     <AnnouncementBar />
-                    <Header hasClub={hasClub} />
+                    <Header hasClub={hasClub} hasJobs={hasJobs} />
                   </Box>
                   <Box component="main" sx={{ flexGrow: 1 }}>
                     {children}
                   </Box>
-                  <Footer t={t} lang={lang} />
+                  <Footer t={t} lang={lang} hasJobs={hasJobs} />
                   <FirstVisitPopup />
                   <CartDrawer />
                 </Box>

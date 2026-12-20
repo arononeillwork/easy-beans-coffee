@@ -112,6 +112,11 @@ lost. Each job also has window posters to print, `/jobs/<id>/poster` (and `/jobs
 general one): three designs (Rosa, Crema, Matcha with tear-off tabs), ES + EN or one language, A4 or A3, each
 with a QR code that opens the job. `src/features/jobs`, `src/server/businessAgent/jobs.ts`.
 
+**The jobs page is switched on and off in the agent.** While no job is switched **On our website** on Hiring (the
+feed answers 404), the site has no jobs page: `/jobs` and `/jobs/<id>` are not found, and Jobs leaves the header,
+the phone menu, the footer and the sitemap. Switch a job on and they're back within a minute or two
+(`jobsOnWebsite` in `src/server/businessAgent/jobsFeed.ts`). The posters (`/jobs/…/poster`) stay, for printing.
+
 A job's description can be written in both languages on the agent's Hiring page, each half after a line that
 names it ("Español", then "English"): `/es/jobs/<id>` shows the Spanish half and `/en/jobs/<id>` the English one,
 so the site's language toggle switches it (`descriptionIn` in `src/features/jobs/agentJobs.ts`). Written once, it
@@ -127,8 +132,8 @@ They also tap the languages they speak: the ten most common, shown in the page's
 and added. They're sent by their English name (others as typed) and kept on the applicant on Hiring
 (`COMMON_LANGUAGES` in `src/features/jobs/agentJobs.ts`).
 
-The café is always taking CVs for baristas, so `/jobs` always shows its **Barista** job (part time), even while the
-agent's feed is off or doesn't list it: the site keeps its own copy of that job from Hiring (same id, so the agent's
+The café is always taking CVs for baristas, so while the jobs page is on, `/jobs` always has its **Barista** job
+(part time), even while the agent doesn't list it: the site keeps its own copy of that job from Hiring (same id, so the agent's
 links and posters work). Once the agent lists it, the agent's version shows instead, once. An application for it
 while the agent doesn't list it reaches the agent's CV pool wanting "Barista" (the agent would refuse a job it doesn't
 list as closed), or the café's inbox. To stop showing it, take it out of `STANDING_JOBS` in

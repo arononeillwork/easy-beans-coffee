@@ -12,7 +12,7 @@ import { applyRoutes, descriptionIn, isJobId, jobDate, jobFacts, paragraphs, typ
 import { fill, jobsCopy } from '@/features/jobs/copy';
 import { HowToApply } from '@/features/jobs/HowToApply';
 import { ApplyForm } from '@/features/jobs/client/ApplyForm';
-import { getAgentJobs } from '@/server/businessAgent/jobsFeed';
+import { getAgentJobs, jobsOnWebsite } from '@/server/businessAgent/jobsFeed';
 import { jobContact } from '@/server/businessAgent/jobContact';
 import { bandGround, brand, radius, shadow } from '@/theme/brand';
 
@@ -69,6 +69,8 @@ function jobPostingLd(job: AgentJob, lang: Lang, address: string | null) {
 export default async function JobPage({ params }: { params: Promise<{ lang: string; id: string }> }) {
   const { lang, id } = await params;
   if (!isLang(lang)) notFound();
+  // No job pages while the Business Agent has no job on the website.
+  if (!(await jobsOnWebsite())) notFound();
   const copy = jobsCopy(lang);
   const feed = await getAgentJobs();
   const job = isJobId(id) ? feed.jobs.find((j) => j.id === id) ?? null : null;
