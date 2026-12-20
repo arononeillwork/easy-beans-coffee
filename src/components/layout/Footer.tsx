@@ -57,7 +57,8 @@ function HoursLine({ segment, breakNote }: { segment: HoursSegment; breakNote: s
  * Google Maps shows the same). Server-rendered, no JavaScript.
  * Cream, because the roundel is only approved on cream, white or limewash.
  */
-export async function Footer({ t, lang }: { t: SiteContent; lang: Lang }) {
+/** `hasJobs`: Jobs is listed while the Business Agent has a job on the website (see jobsOnWebsite). */
+export async function Footer({ t, lang, hasJobs = false }: { t: SiteContent; lang: Lang; hasJobs?: boolean }) {
   const details = await getCafeDetails();
   const liveHours = groupOpeningHours(details.week, lang, { closed: t.footer.closed, allDay: t.footer.allDay });
   const hours: HoursRow[] = liveHours.length > 0 ? liveHours : t.footer.hours;
@@ -71,7 +72,7 @@ export async function Footer({ t, lang }: { t: SiteContent; lang: Lang }) {
     { label: t.nav.club, href: localePath(lang, '/club') },
     { label: t.nav.shop, href: localePath(lang, '/shop') },
     { label: t.nav.story, href: localePath(lang, '/about') },
-    { label: t.nav.jobs, href: localePath(lang, '/jobs') },
+    ...(hasJobs ? [{ label: t.nav.jobs, href: localePath(lang, '/jobs') }] : []),
     { label: t.nav.account, href: localePath(lang, '/account') },
   ];
   // Only what the café has filled in, in the agent.

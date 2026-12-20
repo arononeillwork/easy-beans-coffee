@@ -8,7 +8,7 @@ import { applyRoutes } from '@/features/jobs/agentJobs';
 import { jobsCopy } from '@/features/jobs/copy';
 import { HowToApply } from '@/features/jobs/HowToApply';
 import { ApplyForm } from '@/features/jobs/client/ApplyForm';
-import { getAgentJobs } from '@/server/businessAgent/jobsFeed';
+import { getAgentJobs, jobsOnWebsite } from '@/server/businessAgent/jobsFeed';
 import { jobContact } from '@/server/businessAgent/jobContact';
 import { brand, radius, shadow } from '@/theme/brand';
 
@@ -39,6 +39,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function JobsPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
+  // No page while the Business Agent has no job on the website.
+  if (!(await jobsOnWebsite())) notFound();
   const copy = jobsCopy(lang);
   const feed = await getAgentJobs();
   const routes = applyRoutes(await jobContact(feed), null, lang);

@@ -1,11 +1,14 @@
 import type { MetadataRoute } from 'next';
 import { LANGS } from '@/i18n/config';
 import { RETAIL_COLLECTIONS } from '@/features/shop/retail';
+import { jobsOnWebsite } from '@/server/businessAgent/jobsFeed';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://easybeans.es';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
+  // /jobs only while the Business Agent has a job on the website.
+  const jobs = await jobsOnWebsite();
   // Product pages are omitted: the catalog is live, so a static sitemap would
   // advertise items that may already be off sale.
   const paths = [
@@ -16,7 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/shop',
     ...RETAIL_COLLECTIONS.map((slug) => `/shop/${slug}`),
     '/about',
-    '/jobs',
+    ...(jobs ? ['/jobs'] : []),
     '/competition',
     '/competition-terms',
   ];

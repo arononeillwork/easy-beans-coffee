@@ -43,8 +43,8 @@ const NAV = [
   { href: '/shop', key: 'shop', Icon: StorefrontOutlinedIcon },
   { href: '/about', key: 'story', Icon: FavoriteBorderRoundedIcon },
   { href: '/#visit', key: 'findUs', Icon: PlaceOutlinedIcon },
-  // The café is always hiring baristas, so Jobs is on the bar on a computer
-  // too, not only in the phone menu.
+  // On the bar on a computer too, not only in the phone menu — while the
+  // Business Agent has a job on the website (`hasJobs`).
   { href: '/jobs', key: 'jobs', Icon: WorkOutlineRoundedIcon },
 ] as const;
 
@@ -60,8 +60,11 @@ const DRAWER_NAV = [
  * `hasClub`: the café runs a coffee club, so "Join the club" sits in the bar,
  * beside the order button on a computer and beside the flags on a phone. For a
  * signed-in member it reads "My club" and opens their pass instead.
+ *
+ * `hasJobs`: Jobs is on the bar and in the phone menu only while the Business
+ * Agent lists a job on the website (see jobsOnWebsite).
  */
-export function Header({ hasClub = false }: { hasClub?: boolean }) {
+export function Header({ hasClub = false, hasJobs = false }: { hasClub?: boolean; hasJobs?: boolean }) {
   const { t, lang } = useLanguage();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -70,6 +73,8 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
   // A member's button is "My club", to their pass at the top of the account page.
   const member = useClubMember(hasClub);
   const clubHref = localePath(lang, member ? '/account' : '/club');
+  const nav = NAV.filter((item) => hasJobs || item.key !== 'jobs');
+  const drawerNav = DRAWER_NAV.filter((item) => hasJobs || item.key !== 'jobs');
 
   return (
     <AppBar
@@ -132,7 +137,7 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
         <Box sx={{ flexGrow: 1 }} />
 
         <Box component="nav" sx={{ display: { xs: 'none', md: 'flex' }, gap: { md: 1.25, lg: 3 }, alignItems: 'center' }}>
-          {NAV.map((item) => {
+          {nav.map((item) => {
             const href = localePath(lang, item.href);
             const active = pathname === href;
             return (
@@ -261,7 +266,7 @@ export function Header({ hasClub = false }: { hasClub?: boolean }) {
           </Box>
 
           <List component="nav" aria-label="Menu" sx={{ mx: -1 }}>
-            {DRAWER_NAV.map(({ key, href, Icon }) => {
+            {drawerNav.map(({ key, href, Icon }) => {
               const to = localePath(lang, href);
               const active = pathname === to;
               return (

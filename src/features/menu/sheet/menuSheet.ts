@@ -2,7 +2,8 @@
  * The menu page (/menu): the café's menu laid out the way its printed menu is
  * (Easy Beans Menu, Draft 42) — sheets of Drinks, Smoothies & Bakes, Food and
  * Tostadas; coffee as a hot/iced price table; bakes as photo cards; smoothies
- * with what's in them; the allergen dots on every item that has them.
+ * with what's in them; the allergen dots on every item that has them. Each
+ * part lists its items cheapest first ({@link byPrice}).
  *
  * What is on it is the Business Agent's, read the same way, from the same feed,
  * as the collection page (/order): the agent's menu feed with what the owner
@@ -77,7 +78,7 @@ export interface SheetOption {
   marks: Mark[];
 }
 
-/** An extras list from the agent: the milks, the syrups, the boosts, the açaí toppings. */
+/** An extras list from the agent: the milks, the syrups, the açaí toppings. */
 export interface OptionGroup {
   id: string;
   title: Bilingual;
@@ -204,7 +205,8 @@ const BLOCKS: BlockSpec[] = [
     title: { en: 'Blend bar', es: 'Blend bar' },
     tone: 'rose',
     sections: /^(smoothies?|batidos?|juices?|zumos?|blend bar)$/,
-    groups: /^boosts?\b/,
+    // No boosts box (spirulina, protein): the owner's choice. They are still
+    // added to a smoothie when ordering.
   },
   {
     id: 'breakfast',
@@ -306,7 +308,6 @@ export function bilingual(value: string): Bilingual {
 const LIST_TITLES: Array<[RegExp, Bilingual, Bilingual?]> = [
   [/^milks?$/, { en: 'Choose your milk', es: 'Elige tu leche' }],
   [/^syrups?$/, { en: 'Our syrups', es: 'Nuestros siropes' }],
-  [/^boosts?\b/, { en: 'Boosts', es: 'Extras' }, { en: 'Add to any smoothie', es: 'Para cualquier batido' }],
   [/^extra shots?$/, { en: 'Extra shot', es: 'Café extra' }],
   [/^granola$/, { en: 'Granola', es: 'Granola' }],
   [/^toppings?$/, { en: 'Toppings', es: 'Toppings' }],
@@ -361,7 +362,9 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
   const square = (item: AgentMenuItem) =>
     (item.square_id ? squareById.get(item.square_id) : undefined) ?? squareByKey.get(normalizeName(item.name));
   const drinkFor = (item: AgentMenuItem, priced: PricedItem | undefined) =>
-    (priced ? known.get(priced.key) : undefined) ?? known.get(normalizeName(item.name));
+    (priced ? known.get(priced.key) : undefined) ??
+    known.get(normalizeName(item.name)) ??
+    known.get(normalizeName(plainName(item.name)));
 
   const toItem = (item: AgentMenuItem, spec: BlockSpec | null): SheetItem => {
     const priced = square(item);
@@ -463,7 +466,7 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
         title: spec.title,
         note: spec.note ?? null,
         tone: spec.tone,
-        items: items.map((item) => toItem(item, spec)),
+        items: byPrice(items.map((item) => toItem(item, spec))),
         addOns: extrasMatching(spec.addOns),
         groups,
         ...(spec.canIt ? { canIt: true } : {}),
@@ -486,7 +489,7 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
         title: bilingual(section.name ?? ''),
         note: null,
         tone: 'matcha',
-        items: items.map((item) => toItem(item, null)),
+        items: byPrice(items.map((item) => toItem(item, null))),
         addOns: [],
         groups: [],
       },
@@ -508,7 +511,7 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
  * never shown under the old name).
  */
 function displayName(agentName: string, drink: Drink | undefined, trim: RegExp | undefined): Bilingual {
-  const named = bilingual(agentName);
+  const named = bilingual(plainName(agentName));
   // "Bacon and Maple" reads as the printed menu's "Bacon & Maple".
   const cut = (value: string) => {
     const short = trim ? value.replace(trim, '').trim() || value : value;
@@ -518,6 +521,33 @@ function displayName(agentName: string, drink: Drink | undefined, trim: RegExp |
   if (named.en !== named.es) return { en, es: cut(named.es) };
   const sameAsSite = drink && normalizeName(drink.name.en) === normalizeName(named.en);
   return { en, es: sameAsSite ? cut(drink.name.es) : en };
+}
+
+/**
+ * "Single shot" is the till's word, not the menu's: "Espresso - Single Shot"
+ * reads "Espresso" here. Square and /order keep the name as it is.
+ */
+const SINGLE_SHOT = /\s*(?:[-–—:]\s*|\(\s*)single[ -]shot\s*\)?\s*$|^\s*single[ -]shot\s+/i;
+
+function plainName(name: string): string {
+  // Each half of "English / Español" on its own.
+  return name
+    .split(' / ')
+    .map((part) => part.replace(SINGLE_SHOT, '').trim() || part.trim())
+    .join(' / ');
+}
+
+/**
+ * Cheapest first, as the owner asked: by each item's lowest price, as the page
+ * shows it (the hot price in a hot/iced table). Items at the same price keep
+ * the agent's order; one with no price goes last.
+ */
+function byPrice(items: SheetItem[]): SheetItem[] {
+  const lowest = (item: SheetItem) => {
+    const known = item.prices.flatMap((entry) => (entry.cents === null ? [] : [entry.cents]));
+    return known.length ? Math.min(...known) : Number.POSITIVE_INFINITY;
+  };
+  return [...items].sort((a, b) => lowest(a) - lowest(b));
 }
 
 /** The item an extras list is kept for, from its name's last brackets: "Milk / Leche (Americano)" → "americano". */

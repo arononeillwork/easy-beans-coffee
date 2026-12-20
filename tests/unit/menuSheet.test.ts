@@ -15,6 +15,8 @@ import { bilingual, menuSheets, type Sheet } from '@/features/menu/sheet/menuShe
  *     item ("Milk (Americano)") is that item's line, not another box
  *   - the allergen dots are the agent's once it has them, the printed menu's
  *     until then
+ *   - each part lists its items cheapest first
+ *   - no boosts box, and "Espresso - Single Shot" reads "Espresso"
  */
 
 const feed = {
@@ -29,8 +31,12 @@ const feed = {
         { name: 'Flat White', price: 3.2, price_label: 'Hot', variants: [{ name: 'Iced', price: 3.6 }] },
         { name: 'Americano', price: 2.5 },
         { name: 'Test Latte', price: 1 },
+        { name: 'Mocha', price: null },
+        { name: 'Espresso - Single Shot', price: 2.4 },
+        { name: 'Double Espresso', price: 2.4 },
       ],
     },
+    { name: 'Smoothies / Batidos', items: [{ name: 'Gym Nut', price: 6.5 }, { name: 'Berry Blast', price: 6 }] },
     { name: 'Fresh bakes / Bollería', items: [{ name: 'Croissant', price: 1.9 }, { name: 'Almond Croissant', price: 2.8, allergens: ['Gluten', 'Frutos secos'] }] },
     { name: 'Cake / Tarta', items: [{ name: 'Apple Crumble Cheesecake', price: 4.9 }] },
     { name: 'Food / Comida', items: [{ name: 'Chia Fruit Parfait', price: 5.5 }, { name: 'Granola Yogurt Pot', price: 5.5 }] },
@@ -46,6 +52,7 @@ const feed = {
         { name: 'Syrup / Sirope', price: 0.5, description: 'Vanilla / Vainilla, Caramel' },
         { name: 'Milk / Leche (Americano)', price: 0.2 },
         { name: 'Extra Shot', price: 0.6 },
+        { name: 'Boosts / Extras', price: 1.5, description: 'Spirulina / Espirulina, Vanilla Protein / Proteína de Vainilla' },
       ],
     },
   ],
@@ -59,16 +66,35 @@ const sheets = menuSheets({
 
 const block = (all: Sheet[], id: string) => all.flatMap((sheet) => sheet.blocks).find((b) => b.id === id);
 const itemNames = (all: Sheet[], id: string) => block(all, id)?.items.map((item) => item.name.en);
+const item = (id: string, name: string) => block(sheets, id)!.items.find((entry) => entry.name.en === name)!;
 
 test('each section lands on its part of the page, in the page’s order', () => {
   assert.deepEqual(
     sheets.map((sheet) => sheet.id),
     ['drinks', 'blend', 'food', 'tostadas'],
   );
-  assert.deepEqual(itemNames(sheets, 'classics'), ['Flat White', 'Americano']);
+  assert.deepEqual(itemNames(sheets, 'classics'), ['Espresso', 'Double Espresso', 'Americano', 'Flat White', 'Mocha']);
   assert.deepEqual(itemNames(sheets, 'bakes'), ['Croissant', 'Almond Croissant']);
   // "Tostada – " is the block's title, not each line's.
   assert.deepEqual(itemNames(sheets, 'tostadas'), ['Spanish Classic']);
+});
+
+test('each part lists its items cheapest first, the agent’s order at the same price, no price last', () => {
+  // The agent has Flat White first and the espressos last.
+  assert.deepEqual(itemNames(sheets, 'classics'), ['Espresso', 'Double Espresso', 'Americano', 'Flat White', 'Mocha']);
+  assert.deepEqual(itemNames(sheets, 'smoothies'), ['Berry Blast', 'Gym Nut']);
+  assert.deepEqual(itemNames(sheets, 'toasties'), ['Ham & Cheese', 'Bacon & Egg']);
+});
+
+test('"Espresso - Single Shot" reads "Espresso", in both languages', () => {
+  assert.deepEqual(block(sheets, 'classics')!.items[0].name, { en: 'Espresso', es: 'Espresso' });
+  assert.equal(item('classics', 'Espresso').hot, 240);
+});
+
+test('no boosts on this page: the blend bar is the smoothies alone', () => {
+  assert.deepEqual(block(sheets, 'smoothies')!.groups, []);
+  const titles = sheets.flatMap((sheet) => sheet.blocks).flatMap((b) => [...b.groups, ...b.addOns].map((group) => group.title.en));
+  assert.ok(!titles.some((title) => /boost|extras/i.test(title)), titles.join(', '));
 });
 
 test('a section the page doesn’t know still shows, under its own name', () => {
@@ -81,7 +107,7 @@ test('a section the page doesn’t know still shows, under its own name', () => 
 test('the toasties are a list like the blend bar’s, named without "Sambo"', () => {
   const toasties = block(sheets, 'toasties')!;
   assert.equal(toasties.layout, 'list');
-  assert.equal(block(sheets, 'smoothies')?.layout ?? 'list', 'list');
+  assert.equal(block(sheets, 'smoothies')!.layout, 'list');
   assert.deepEqual(toasties.items.map((item) => item.name.en), ['Ham & Cheese', 'Bacon & Egg']);
 });
 
@@ -98,10 +124,10 @@ test('what is off the website, hidden by name or the shop’s stays off', () => 
 });
 
 test('prices: hot and iced in their columns, in cents', () => {
-  const flatWhite = block(sheets, 'classics')!.items[0];
+  const flatWhite = item('classics', 'Flat White');
   assert.equal(flatWhite.hot, 320);
   assert.equal(flatWhite.iced, 360);
-  const americano = block(sheets, 'classics')!.items[1];
+  const americano = item('classics', 'Americano');
   assert.equal(americano.hot, 250);
   assert.equal(americano.iced, null);
 });
@@ -118,7 +144,7 @@ test('extras lists are the boxes, and one kept for an item is that item’s line
   );
   // Not a second milk box.
   assert.equal(boxes.groups.filter((group) => group.title.en === 'Choose your milk').length, 1);
-  const americano = block(sheets, 'classics')!.items[1];
+  const americano = item('classics', 'Americano');
   assert.equal(americano.with?.cents, 20);
   assert.deepEqual(block(sheets, 'classics')!.addOns.map((group) => [group.title.en, group.cents]), [['Extra shot', 60]]);
 });

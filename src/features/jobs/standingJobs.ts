@@ -1,12 +1,13 @@
 /**
- * The jobs this site always shows, whatever the Business Agent's jobs feed
- * says: the café is always taking CVs for baristas, so /jobs never reads "no
- * openings". Each is the job as it is on the agent's Hiring page (same id, so
+ * The jobs this site always shows while it has a jobs page, whatever the
+ * Business Agent's jobs feed lists: the café is always taking CVs for
+ * baristas, so /jobs never reads "no openings". Whether there is a jobs page
+ * at all is the agent's to say (jobsOnWebsite in server/businessAgent/jobsFeed). Each is the job as it is on the agent's Hiring page (same id, so
  * /jobs/<id> and its poster are the same links the agent makes).
  *
  * While the agent lists it on its feed, the agent's version is shown (its
  * description, hours, closing date as edited there). While it doesn't (the
- * feed is off, or the job isn't switched "On our website" there), this copy is,
+ * job isn't switched "On our website" there, but another is), this copy is,
  * and an application for it reaches the agent's CV pool wanting that role,
  * since the agent would refuse it as a job it doesn't list (`agentJobFields`).
  *
