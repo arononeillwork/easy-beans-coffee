@@ -46,13 +46,15 @@ test.afterAll(async ({ request }) => {
 });
 
 test.describe('the club page', () => {
-  test('shows the offer from the Business Agent, how it works, the limit and cancelling', async ({ page }) => {
+  test('shows the offer from the Business Agent, how it works, any coffee and cancelling', async ({ page }) => {
     await open(page, '/en/club');
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(FIXTURE.club.name);
     const offer = page.getByTestId('club-offer');
     await expect(offer).toContainText('1 coffee a week for €12 a month');
-    await expect(offer).toContainText('Up to €4.50 a drink');
+    // Any coffee, with no limit on what it's worth, even though the agent sends one.
+    await expect(page.getByTestId('club-small-print')).toHaveText('Any coffee.');
+    await expect(offer).not.toContainText('Up to');
     await expect(offer).toContainText('Cancel any time');
     await expect(page.getByTestId('club-step')).toHaveCount(3);
     await expect(page.getByTestId('club-join')).toHaveText('Join the club');
@@ -68,7 +70,7 @@ test.describe('the club page', () => {
 
     await join.click();
     await expect(page).toHaveURL(/\/es\/club$/, { timeout: 30_000 });
-    await expect(page.getByTestId('club-offer')).toContainText(/Hasta 4,50\s€ por bebida/);
+    await expect(page.getByTestId('club-small-print')).toHaveText('Cualquier café.');
     await expect(page.getByTestId('club-join')).toHaveText('Únete al club');
   });
 
@@ -76,11 +78,13 @@ test.describe('the club page', () => {
     await setClub(request, 'unlimited');
     await open(page, '/en/club');
     const offer = page.getByTestId('club-offer');
-    await expect(offer).toContainText('Unlimited coffees (9:00–11:00) for €12 a month');
+    await expect(offer).toContainText('Unlimited coffees for €12 a month*');
+    await expect(page.getByTestId('club-small-print')).toHaveText('*Any coffee, 9:00–11:00.');
     await expect(page.getByTestId('club-step').last()).toContainText('whenever you come in at those times, one per order');
     await expect(page.getByTestId('club-join')).toHaveText('Join the club');
     await open(page, '/es/club');
-    await expect(page.getByTestId('club-offer')).toContainText(/Cafés ilimitados \(9:00–11:00\) por 12\s€ al mes/);
+    await expect(page.getByTestId('club-offer')).toContainText(/Cafés ilimitados por 12\s€ al mes\*/);
+    await expect(page.getByTestId('club-small-print')).toHaveText('*Cualquier café, 9:00–11:00.');
   });
 
   test('one coffee a day: the offer, how it works and the search description say so, in both languages', async ({ page, request }) => {
@@ -88,13 +92,18 @@ test.describe('the club page', () => {
     await open(page, '/en/club');
     const offer = page.getByTestId('club-offer');
     await expect(offer).toContainText('Your daily coffee');
-    await expect(offer).toContainText('1 coffee a day for €12 a month');
+    // The times aren't in the offer line: a star, and the times in the small print.
+    await expect(offer).toContainText('1 coffee a day for €12 a month*');
+    await expect(offer).not.toContainText('(9:00');
+    await expect(page.getByTestId('club-small-print')).toHaveText('*Any coffee, 9:00–10:30.');
+    await expect(offer).toContainText('Cancel any time.');
     await expect(offer).not.toContainText('a week');
     await expect(page.getByTestId('club-step').last()).toContainText('Your coffee’s free, once a day, every day.');
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /A coffee on us every day/);
     await expect(page.getByTestId('club-join')).toHaveText('Join the club');
     await open(page, '/es/club');
-    await expect(page.getByTestId('club-offer')).toContainText(/1 café al día por 12\s€ al mes/);
+    await expect(page.getByTestId('club-offer')).toContainText(/1 café al día por 12\s€ al mes\*/);
+    await expect(page.getByTestId('club-small-print')).toHaveText('*Cualquier café, 9:00–10:30.');
   });
 
   test('four coffees a month: the offer, how it works and the search description say so, in both languages', async ({ page, request }) => {

@@ -1,6 +1,6 @@
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { clubAllowance, clubHoursText, clubMoney, clubOfferLine, parseAgentClub, parseClubHours } from '@/features/club/agentClub';
+import { clubAllowance, clubHoursText, clubMoney, clubOfferLine, clubSmallPrint, parseAgentClub, parseClubHours } from '@/features/club/agentClub';
 import { joinClub } from '@/server/businessAgent/accounts';
 import { getAgentClub } from '@/server/businessAgent/clubFeed';
 import { en } from '@/i18n/content/en';
@@ -170,8 +170,15 @@ test('one coffee a day: read from the feed and said in words, in both languages,
   assert.deepEqual([club.coffees, club.period, club.daily, club.coffees_per_week], [1, 'day', true, 7]);
   assert.equal(clubOfferLine(club, en.club, 'en'), '1 coffee a day for €10 a month');
   assert.equal(clubOfferLine(club, es.club, 'es').replace(/\u00a0/g, ' '), '1 café al día por 10 € al mes');
-  const mornings = { ...club, hours: { from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5] } };
-  assert.equal(clubOfferLine(mornings, en.club, 'en'), '1 coffee a day (9:00–11:00, Mon–Fri) for €10 a month');
+  // Any coffee; at set times, the times go in the small print (the footnote to the offer's star), not the offer line.
+  assert.equal(clubSmallPrint(club, en.club, 'en'), 'Any coffee.');
+  assert.equal(clubSmallPrint(club, es.club, 'es'), 'Cualquier café.');
+  const mornings = { ...club, hours: { from: '09:00', to: '10:30', days: [1, 2, 3, 4, 5, 6, 7] } };
+  assert.equal(clubOfferLine(mornings, en.club, 'en'), '1 coffee a day for €10 a month');
+  assert.equal(clubSmallPrint(mornings, en.club, 'en'), '*Any coffee, 9:00–10:30.');
+  assert.equal(clubSmallPrint(mornings, es.club, 'es'), '*Cualquier café, 9:00–10:30.');
+  const weekdays = { ...club, hours: { from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5] } };
+  assert.equal(clubSmallPrint(weekdays, en.club, 'en'), '*Any coffee, 9:00–11:00, Mon–Fri.');
   // An agent from before coffees and period: one a day (daily), or so many a week; unlimited wins if both ever came.
   const before = parseAgentClub({ ...feed, club: { ...feed.club, daily: true, coffees_per_week: 7 } })!.club;
   assert.deepEqual([before.coffees, before.period, before.daily], [1, 'day', true]);
@@ -187,8 +194,9 @@ test('so many a day, a week or a month: read from the feed and said in words, in
   assert.equal(clubOfferLine(twoADay, es.club, 'es').replace(/\u00a0/g, ' '), '2 cafés al día por 10 € al mes');
   const fourAMonth = read({ coffees: 4, period: 'month', coffees_per_week: 1 });
   assert.equal(clubOfferLine(fourAMonth, en.club, 'en'), '4 coffees a month for €10 a month');
-  assert.equal(clubOfferLine({ ...fourAMonth, hours: { from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5, 6, 7] } }, es.club, 'es').replace(/\u00a0/g, ' '),
-    '4 cafés al mes (9:00–11:00) por 10 € al mes');
+  // Set times leave the offer line as it is: they're in the small print.
+  const fourMornings = { ...fourAMonth, hours: { from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5, 6, 7] } };
+  assert.equal(clubOfferLine(fourMornings, es.club, 'es').replace(/\u00a0/g, ' '), '4 cafés al mes por 10 € al mes');
   assert.equal(clubOfferLine(read({ coffees: 1, period: 'month' }), en.club, 'en'), '1 coffee a month for €10 a month');
   assert.equal(clubOfferLine(read({ coffees: 3, period: 'week', coffees_per_week: 3 }), en.club, 'en'), '3 coffees a week for €10 a month');
   // A period that isn't one, or no coffees: the old fields, or no offer.
@@ -203,8 +211,9 @@ test('unlimited coffees at set times: read from the feed and said in words, in b
   const club = parseAgentClub({ ...feed, club: { ...feed.club, unlimited: true, hours: morning } })!.club;
   assert.equal(club.unlimited, true);
   assert.deepEqual(club.hours, morning);
-  assert.equal(clubOfferLine(club, en.club, 'en'), 'Unlimited coffees (9:00–11:00) for €10 a month');
-  assert.equal(clubOfferLine(club, es.club, 'es').replace(/\u00a0/g, ' '), 'Cafés ilimitados (9:00–11:00) por 10 € al mes');
+  assert.equal(clubOfferLine(club, en.club, 'en'), 'Unlimited coffees for €10 a month');
+  assert.equal(clubOfferLine(club, es.club, 'es').replace(/\u00a0/g, ' '), 'Cafés ilimitados por 10 € al mes');
+  assert.equal(clubSmallPrint(club, en.club, 'en'), '*Any coffee, 9:00–11:00.');
   // Weekdays only, as the agent says them.
   assert.equal(clubHoursText({ from: '08:30', to: '10:00', days: [1, 2, 3, 4, 5] }, 'en'), '8:30–10:00, Mon–Fri');
   assert.equal(clubHoursText({ from: '08:30', to: '10:00', days: [6, 7] }, 'es'), '8:30–10:00, sáb, dom');

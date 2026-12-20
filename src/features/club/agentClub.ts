@@ -134,7 +134,7 @@ export function clubMoney(value: number, currency: string, lang: 'en' | 'es'): s
   }).format(value);
 }
 
-/** The dictionary's forms of the offer: one coffee or {n}, for each period, and unlimited. */
+/** The dictionary's forms of the offer: one coffee or {n}, for each period, and unlimited; and its small print. */
 export interface OfferCopy {
   offerOne: string;
   offerMany: string;
@@ -143,13 +143,16 @@ export interface OfferCopy {
   offerMonthly: string;
   offerMonthlyMany: string;
   offerUnlimited: string;
+  anyCoffee: string;
+  anyCoffeeAt: string;
 }
 
 /**
- * "1 coffee a week for €10 a month", "2 coffees a day for €25 a month", "4 coffees a month for €10 a month", or
- * "Unlimited coffees (9:00–11:00) for €10 a month", from the dictionary's forms of it.
+ * "1 coffee a week for €10 a month", "2 coffees a day for €25 a month", "4 coffees a month for €10 a month" or
+ * "Unlimited coffees for €10 a month", from the dictionary's forms of it. The times aren't in it: a club with set
+ * times gets a star after the line on the page, and the times in {@link clubSmallPrint}.
  */
-export function clubOfferLine(club: Pick<ClubOffer, 'coffees' | 'period' | 'unlimited' | 'hours' | 'price' | 'currency'>, copy: OfferCopy, lang: 'en' | 'es'): string {
+export function clubOfferLine(club: Pick<ClubOffer, 'coffees' | 'period' | 'unlimited' | 'price' | 'currency'>, copy: OfferCopy, lang: 'en' | 'es'): string {
   const one = club.coffees === 1;
   const line = club.unlimited
     ? copy.offerUnlimited
@@ -158,8 +161,13 @@ export function clubOfferLine(club: Pick<ClubOffer, 'coffees' | 'period' | 'unli
       : club.period === 'month'
         ? one ? copy.offerMonthly : copy.offerMonthlyMany
         : one ? copy.offerOne : copy.offerMany;
-  return line
-    .replace('{n}', String(club.coffees))
-    .replace('{hours}', club.hours ? ` (${clubHoursText(club.hours, lang)})` : '')
-    .replace('{price}', clubMoney(club.price, club.currency, lang));
+  return line.replace('{n}', String(club.coffees)).replace('{price}', clubMoney(club.price, club.currency, lang));
+}
+
+/**
+ * The offer's small print: "Any coffee.", or for a club with set times "*Any coffee, 9:00–10:30." (with the days
+ * when they aren't every day), the footnote to the offer line's star.
+ */
+export function clubSmallPrint(club: Pick<ClubOffer, 'hours'>, copy: OfferCopy, lang: 'en' | 'es'): string {
+  return club.hours ? copy.anyCoffeeAt.replace('{hours}', clubHoursText(club.hours, lang)) : copy.anyCoffee;
 }

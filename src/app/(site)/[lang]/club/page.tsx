@@ -7,7 +7,7 @@ import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { clubMoney, clubOfferLine } from '@/features/club/agentClub';
+import { clubOfferLine, clubSmallPrint } from '@/features/club/agentClub';
 import { JoinClubButton } from '@/features/club/client/JoinClubButton';
 import { LANGS, isLang, localePath } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionary';
@@ -88,6 +88,12 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
           </Typography>
           <Typography sx={{ fontSize: { xs: '1.375rem', md: '1.75rem' }, fontWeight: 600, lineHeight: 1.3 }}>
             {clubOfferLine(club, copy, lang)}
+            {/* A club with set times: the times are in the small print, under this star. */}
+            {club.hours && (
+              <Box component="span" sx={{ color: brand.rosePinkDeep }}>
+                *
+              </Box>
+            )}
           </Typography>
           <Typography sx={{ fontSize: { xs: '1.0625rem', md: '1.1875rem' }, color: brand.ink70, maxWidth: '40ch' }}>
             {copy.lead}
@@ -102,11 +108,9 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
           )}
 
           <Box sx={{ color: brand.ink70, fontSize: '0.875rem' }}>
-            {club.max_value !== null && (
-              <Typography sx={{ fontSize: 'inherit' }}>
-                {copy.cap.replace('{amount}', clubMoney(club.max_value, club.currency, lang))}
-              </Typography>
-            )}
+            <Typography data-testid="club-small-print" sx={{ fontSize: 'inherit' }}>
+              {clubSmallPrint(club, copy, lang)}
+            </Typography>
             <Typography sx={{ fontSize: 'inherit' }}>{copy.cancel}</Typography>
           </Box>
         </Stack>
