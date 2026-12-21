@@ -53,14 +53,6 @@ export const en = {
     opensAt: 'Closed. We open {when}',
     rating: '{rating} on Google',
   },
-  /** Homepage menu board: photos from the site, prices live from Square. */
-  board: {
-    title: 'The menu',
-    all: 'See the full menu',
-    from: 'from',
-    prev: 'Previous',
-    next: 'Next',
-  },
   story: {
     title: 'About us',
     headline: 'An idea born in Ireland, and brought to life in San Pedro.',
@@ -422,6 +414,8 @@ export const en = {
     closedOn: 'Closed {dates}',
     /** A break in the day, between two opening times. */
     breakNote: 'Closed {time}',
+    /** A day in a row that opens later than the times shown: "Saturday from 10:00". */
+    opensLater: '{day} from {time}',
     allDay: 'Open 24 h',
     contactTitle: 'Contact',
     rights: '© 2026 Easy Beans Coffee',

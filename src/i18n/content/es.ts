@@ -47,13 +47,6 @@ export const es: SiteContent = {
     opensAt: 'Cerrado. Abrimos {when}',
     rating: '{rating} en Google',
   },
-  board: {
-    title: 'El menú',
-    all: 'Ver todo el menú',
-    from: 'desde',
-    prev: 'Anterior',
-    next: 'Siguiente',
-  },
   story: {
     title: 'Nosotros',
     headline: 'Una idea nacida en Irlanda, y hecha realidad en San Pedro.',
@@ -382,6 +375,7 @@ export const es: SiteContent = {
     closed: 'Cerrado',
     closedOn: 'Cerrado {dates}',
     breakNote: 'Cerrado {time}',
+    opensLater: '{day} desde las {time}',
     allDay: 'Abierto 24 h',
     contactTitle: 'Contacto',
     rights: '© 2026 Easy Beans Coffee',

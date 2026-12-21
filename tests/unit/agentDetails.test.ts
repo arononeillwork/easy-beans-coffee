@@ -130,6 +130,28 @@ test('a day that closes for a break is two spans: the list, "open now" and order
   assert.deepEqual(rows.find((r) => r.label === 'Saturday')?.segments, [{ kind: 'open', time: '10:00 – 14:00' }]);
   assert.deepEqual(rows.find((r) => r.label.startsWith('Tue'))?.segments, [{ kind: 'open', time: '7:45 – 16:15' }]);
 
+  // The café's own week: Saturday opens an hour later, otherwise like the weekdays.
+  const cafe = parseAgentDetails({
+    ...FEED,
+    hours: { mon: split, tue: split, wed: split, thu: split, fri: split, sat: { ...split, open: '10:00' }, sun: { open: '10:00', close: '14:00' } },
+  })!;
+  const labels = { closed: 'Closed', allDay: 'Open 24 hours', opensLater: '{day} from {time}' };
+  const week = groupOpeningHours(weekOf(cafe), 'en', labels);
+  assert.deepEqual(
+    week.map((r) => r.label),
+    ['Mon – Sat', 'Sunday'],
+    'a later start is a note, not a row of its own',
+  );
+  assert.deepEqual(week[0].segments, monday?.segments, 'the row shows the weekday times');
+  assert.deepEqual(week[0].notes, ['Saturday from 10:00']);
+  assert.equal(week[1].notes, undefined);
+  assert.deepEqual(groupOpeningHours(weekOf(cafe), 'es', { ...labels, opensLater: '{day} desde las {time}' })[0].notes, ['Sábado desde las 10:00']);
+  assert.equal(
+    groupOpeningHours(weekOf(cafe), 'en', { closed: 'Closed', allDay: 'Open 24 hours' }).length,
+    3,
+    'without the note wording, Saturday keeps its own row',
+  );
+
   // Monday 21 December 2026, 15:00 in Madrid: in the break.
   const inBreak = Date.parse('2026-12-21T14:00:00Z');
   const state = openState(nextWeekOf(d), inBreak, 'Europe/Madrid');

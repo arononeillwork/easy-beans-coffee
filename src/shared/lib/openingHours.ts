@@ -24,6 +24,22 @@ export type HoursRow = {
    * `closed` segment.
    */
   segments?: HoursSegment[];
+  /**
+   * Days in the row that open later than the times shown, and otherwise keep
+   * the same hours ("Saturday from 10:00"), so a later start doesn't take a row
+   * of its own.
+   */
+  notes?: string[];
+};
+
+type Labels = {
+  closed: string;
+  allDay: string;
+  /**
+   * "{day} from {time}". Given, a day that differs only in when it opens joins
+   * the row of the days around it, with this note; left out, it keeps its own row.
+   */
+  opensLater?: string;
 };
 
 export type HoursSegment = { kind: 'open' | 'break' | 'closed'; time: string };
@@ -37,19 +53,19 @@ function formatMinutes(minutes: number): string {
 
 const byOpening = (ranges: HourRange[]) => [...ranges].sort((a, b) => a.open - b.open);
 
-function formatSpans(ranges: HourRange[], labels: { closed: string; allDay: string }): string[] {
+function formatSpans(ranges: HourRange[], labels: Labels): string[] {
   if (ranges.length === 0) return [labels.closed];
   return byOpening(ranges).map((range) =>
     range.close === null ? labels.allDay : `${formatMinutes(range.open)} – ${formatMinutes(range.close)}`,
   );
 }
 
-function formatRanges(ranges: HourRange[], labels: { closed: string; allDay: string }): string {
+function formatRanges(ranges: HourRange[], labels: Labels): string {
   return formatSpans(ranges, labels).join(', ');
 }
 
 /** Each span it's open, with a break between two that don't meet. */
-function formatSegments(ranges: HourRange[], labels: { closed: string; allDay: string }): HoursSegment[] {
+function formatSegments(ranges: HourRange[], labels: Labels): HoursSegment[] {
   if (ranges.length === 0) return [{ kind: 'closed', time: labels.closed }];
   const sorted = byOpening(ranges);
   const spans = formatSpans(sorted, labels);
@@ -78,16 +94,21 @@ function dayName(day: number, lang: Lang, style: 'short' | 'long'): string {
   return name.charAt(0).toUpperCase() + name.slice(1).replace(/\.$/, '');
 }
 
+/** The same spans, except perhaps when the first one opens. */
+function differsOnlyInOpening(a: HourRange[], b: HourRange[]): boolean {
+  if (a.length === 0 || a.length !== b.length) return false;
+  const [x, y] = [byOpening(a), byOpening(b)];
+  return x.every((range, i) => range.close === y[i].close && (i === 0 || range.open === y[i].open));
+}
+
 /**
  * Collapses seven days into the fewest rows: consecutive days sharing the same
  * hours become one "Mon – Fri" row, and the week starts on Monday rather than
- * Google's Sunday.
+ * Google's Sunday. With `labels.opensLater`, a day that only opens at another
+ * time joins the row too, and says so in the row's notes ("Mon – Sat",
+ * "Saturday from 10:00").
  */
-export function groupOpeningHours(
-  days: DayHours[],
-  lang: Lang,
-  labels: { closed: string; allDay: string },
-): HoursRow[] {
+export function groupOpeningHours(days: DayHours[], lang: Lang, labels: Labels): HoursRow[] {
   const mondayFirst = [1, 2, 3, 4, 5, 6, 0]
     .map((day) => days.find((entry) => entry.day === day))
     .filter((entry): entry is DayHours => entry !== undefined);
@@ -97,6 +118,7 @@ export function groupOpeningHours(
   let runStart = mondayFirst[0];
   let runEnd = mondayFirst[0];
   let runValue = formatRanges(runStart.ranges, labels);
+  let notes: string[] = [];
 
   const push = () => {
     const label =
@@ -107,6 +129,7 @@ export function groupOpeningHours(
       label,
       value: runValue,
       segments: formatSegments(runStart.ranges, labels),
+      ...(notes.length ? { notes } : {}),
     });
   };
 
@@ -116,10 +139,20 @@ export function groupOpeningHours(
       runEnd = entry;
       continue;
     }
+    if (labels.opensLater && differsOnlyInOpening(runStart.ranges, entry.ranges)) {
+      runEnd = entry;
+      notes.push(
+        labels.opensLater
+          .replace('{day}', dayName(entry.day, lang, 'long'))
+          .replace('{time}', formatMinutes(byOpening(entry.ranges)[0].open)),
+      );
+      continue;
+    }
     push();
     runStart = entry;
     runEnd = entry;
     runValue = value;
+    notes = [];
   }
   push();
 

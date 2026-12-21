@@ -8,10 +8,14 @@ import { INSTAGRAM_URL } from '@/shared/lib/social';
 import { brand, radius } from '@/theme/brand';
 import { LazyVideo } from './LazyVideo';
 
-/** The café on a normal day — the second film, loaded only as it nears the screen. */
+/**
+ * The café on a normal day — the second film, loaded only as it nears the
+ * screen. It comes straight after the hero, on the same cream, so its rose card
+ * is what sets it apart; the space above keeps the card off the hero's buttons.
+ */
 export function CafeFilm({ t }: { t: SiteContent }) {
   return (
-    <Box component="section" aria-labelledby="film-title" sx={{ pb: { xs: 9, md: 14 } }}>
+    <Box component="section" aria-labelledby="film-title" sx={{ pt: { xs: 6, md: 10 }, pb: { xs: 9, md: 14 } }}>
       <Container maxWidth="lg">
         <Box
           sx={{

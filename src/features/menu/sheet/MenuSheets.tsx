@@ -1,6 +1,6 @@
 /**
- * The menu page's sheets, drawn like the printed menu: a cream sheet per part
- * of the menu on the rose ground, white cards on it, coffee as a hot/iced price
+ * The menu page's sheets, drawn like the printed menu: a paper sheet per part
+ * of the menu on the site's cream, outlined in rose, white cards on it, coffee as a hot/iced price
  * table, bakes as photo cards, the blend bar and toasties as lists, pancakes
  * and tostadas as rows with a photo, and the lettered allergen dots with their
  * key under each sheet.
@@ -37,6 +37,11 @@ const DISPLAY = 'var(--font-poppins), system-ui, sans-serif';
 const PINNED_HEADER = { xs: 60, md: 68 } as const;
 
 const PAPER = '#FBF7F2';
+/**
+ * The rose of the printed menu, now a line round each sheet rather than the
+ * ground under them: the page reads as the site's cream, and the pink frames.
+ */
+const OUTLINE = `2px solid ${brand.rosePink}`;
 const BROWN = '#2E2420';
 /** The order button pressed or hovered: the deep rose a step darker. */
 const ORDER_HOVER = '#94495A';
@@ -83,9 +88,7 @@ const say = (value: Bilingual, lang: Lang) => value[lang];
 export function MenuSheets({ sheets, lang, t }: { sheets: Sheet[]; lang: Lang; t: Copy }) {
   const ctx: Ctx = { lang, t };
   return (
-    // Padding, not the jump links' margin, above them: with nothing over them
-    // a margin would fall through the rose ground and show a cream strip.
-    <Box sx={{ backgroundColor: brand.rosePink, pt: { xs: 1, md: 2 }, pb: { xs: 4, md: 7 } }}>
+    <Box sx={{ backgroundColor: brand.cream, pt: { xs: 1, md: 2 }, pb: { xs: 4, md: 7 } }}>
       <Box sx={{ maxWidth: 1120, mx: 'auto', px: { xs: 1.25, sm: 2.5, md: 3 } }}>
         <Title ctx={ctx} />
         <JumpLinks sheets={sheets} ctx={ctx} />
@@ -139,7 +142,7 @@ function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
         overflowX: 'auto',
         scrollbarWidth: 'none',
         '&::-webkit-scrollbar': { display: 'none' },
-        backgroundColor: brand.rosePink,
+        backgroundColor: brand.cream,
       }}
     >
       {sheets.map((sheet) => (
@@ -153,6 +156,7 @@ function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
             py: 0.875,
             borderRadius: `${radius.pill}px`,
             backgroundColor: PAPER,
+            border: `1.5px solid ${brand.rosePink}`,
             color: BROWN,
             fontFamily: DISPLAY,
             fontWeight: 600,
@@ -161,7 +165,7 @@ function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
             textTransform: 'uppercase',
             textDecoration: 'none',
             whiteSpace: 'nowrap',
-            '&:hover, &:focus-visible': { backgroundColor: brand.white },
+            '&:hover, &:focus-visible': { backgroundColor: brand.rosePinkTint },
           }}
         >
           {say(sheet.title, lang)}
@@ -169,7 +173,7 @@ function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
       ))}
       {/*
         Not one of the parts but the way to order, so a button of its own: set apart from them by a line, deep rose
-        with a white border to lift it off the pink bar. On a phone it stays at the bar's right end while the parts
+        with a white border to lift it off the bar. On a phone it stays at the bar's right end while the parts
         scroll under it.
       */}
       <Box
@@ -182,8 +186,8 @@ function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
           alignItems: 'center',
           ml: { xs: 'auto', sm: 1 },
           pl: { xs: 2.5, sm: 2 },
-          background: { xs: `linear-gradient(to right, transparent, ${brand.rosePink} 16px)`, sm: 'none' },
-          borderLeft: { sm: '2px solid rgba(255, 255, 255, 0.65)' },
+          background: { xs: `linear-gradient(to right, transparent, ${brand.cream} 16px)`, sm: 'none' },
+          borderLeft: { sm: `2px solid ${brand.rosePink}` },
         }}
       >
         <Box
@@ -238,6 +242,7 @@ function OrderBand({ ctx }: { ctx: Ctx }) {
         p: { xs: 2.5, md: 3 },
         borderRadius: `${radius.xl}px`,
         backgroundColor: PAPER,
+        border: OUTLINE,
         display: 'flex',
         flexDirection: { xs: 'column', sm: 'row' },
         alignItems: 'center',
@@ -284,6 +289,7 @@ function SheetView({ sheet, ctx }: { sheet: Sheet; ctx: Ctx }) {
         // Below the pinned header and the row of links that stays under it.
         scrollMarginTop: { xs: PINNED_HEADER.xs + 60, md: PINNED_HEADER.md + 64 },
         backgroundColor: PAPER,
+        border: OUTLINE,
         borderRadius: { xs: `${radius.lg}px`, md: '28px' },
         px: { xs: 1.75, sm: 3, md: 5 },
         pt: { xs: 3, md: 4.5 },
