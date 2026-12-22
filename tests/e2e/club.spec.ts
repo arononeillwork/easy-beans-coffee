@@ -274,7 +274,7 @@ test.describe('joining', () => {
 test.describe('the account page', () => {
   const profile = {
     id: 'E2E', emailAddress: 'e2e@easybeans.example', givenName: 'Eva', familyName: 'Prueba',
-    phoneNumber: null, birthday: null, address: null,
+    phoneNumber: null,
   };
   const offer = { name: 'E2E Coffee Club', price: 12, currency: 'EUR', coffees_per_week: 1 };
   const notYet = { ...offer, join_url: 'https://square.link/u/generic', pass: null };
@@ -514,6 +514,126 @@ test.describe('the account page', () => {
     await open(page, '/en/account');
     await expect(page.getByRole('img', { name: /Barcode/ })).toBeVisible();
     await expect(page.getByTestId('club-add-to-wallet')).toHaveCount(0);
+  });
+
+  /**
+   * Staying up: the Business Agent can't be asked (it's down, or the request never comes back). A member must still
+   * have their barcode to show at the counter.
+   */
+  test.describe('while the Business Agent can’t be asked', () => {
+    const UNAVAILABLE = { json: { club: null, unavailable: true, wallet: false } };
+
+    /** Signed in; the club answers `answers` in turn (the last one from then on). */
+    async function signedInWith(page: Page, answers: Array<Parameters<Route['fulfill']>[0] | 'abort'>) {
+      await page.route('**/api/account', (route) => route.fulfill({ json: { profile } }));
+      await page.route('**/api/account/orders', (route) => route.fulfill({ json: { orders: [] } }));
+      const reads = { count: 0 };
+      await page.route('**/api/account/club', (route) => {
+        const answer = answers[Math.min(reads.count, answers.length - 1)];
+        reads.count += 1;
+        return answer === 'abort' ? route.abort() : route.fulfill(answer);
+      });
+      return reads;
+    }
+    const barcode = (page: Page) => page.getByRole('img', { name: /Barcode for member code 7Q2K 9XMB/ });
+
+    for (const [how, failure] of [
+      ['says it couldn’t ask', UNAVAILABLE],
+      ['answers 500', { status: 500, json: { error: 'request_failed' } }],
+      ['never answers', 'abort'],
+    ] as const) {
+      test(`a member who has seen their pass still gets their barcode when the site ${how}`, async ({ page }) => {
+        // A visit while all is well: the pass is read, and kept in this browser.
+        await signedInWith(page, [{ json: { club: member, wallet: false } }]);
+        await open(page, '/en/account');
+        await expect(barcode(page)).toBeVisible();
+        await expect(page.getByText('This week’s coffee is ready.')).toBeVisible();
+
+        // The next visit, the agent down.
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
+        await signedInWith(page, [failure]);
+        await page.reload();
+
+        await expect(barcode(page)).toBeVisible();
+        await expect(page.getByTestId('club-pass-email')).toHaveText(profile.emailAddress);
+        await expect(page.getByTestId('club-pass')).toContainText('7Q2K 9XMB');
+        // This week's coffee can't be known, so it isn't claimed either way.
+        await expect(page.getByTestId('club-pass-kept')).toHaveText('Your pass still works. We couldn’t check today’s coffee just now.');
+        await expect(page.getByTestId('club-pass')).not.toContainText('coffee is ready');
+      });
+    }
+
+    test('asks again by itself, and shows the live pass once the agent is back', async ({ page }) => {
+      await page.clock.install();
+      const reads = await signedInWith(page, [UNAVAILABLE, UNAVAILABLE, { json: { club: member, wallet: false } }]);
+      await open(page, '/en/account');
+
+      await expect(async () => {
+        await page.clock.runFor(5_000);
+        await expect(page.getByText('This week’s coffee is ready.')).toBeVisible({ timeout: 500 });
+      }).toPass({ timeout: 30_000 });
+      await expect(barcode(page)).toBeVisible();
+      await expect(page.getByTestId('club-pass-kept')).toHaveCount(0);
+
+      // Answered: no more asking.
+      const done = reads.count;
+      await page.clock.runFor(5 * 60_000);
+      expect(reads.count).toBe(done);
+    });
+
+    test('someone else signing in on the same phone never sees the pass that was kept', async ({ page }) => {
+      await signedInWith(page, [{ json: { club: member, wallet: false } }]);
+      await open(page, '/en/account');
+      await expect(barcode(page)).toBeVisible();
+
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await page.route('**/api/account', (route) => route.fulfill({ json: { profile: { ...profile, emailAddress: 'other@easybeans.example' } } }));
+      await page.route('**/api/account/orders', (route) => route.fulfill({ json: { orders: [] } }));
+      await page.route('**/api/account/club', (route) => route.fulfill(UNAVAILABLE));
+      await page.reload();
+
+      await expect(page.getByRole('heading', { name: 'Your orders' })).toBeVisible();
+      await expect(page.getByTestId('club-pass')).toHaveCount(0);
+    });
+
+    test('a clear "not a member" replaces a kept pass: an ended membership doesn’t linger', async ({ page }) => {
+      await signedInWith(page, [{ json: { club: member, wallet: false } }]);
+      await open(page, '/en/account');
+      await expect(barcode(page)).toBeVisible();
+
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await signedInWith(page, [{ json: { club: notYet, wallet: false } }]);
+      await page.reload();
+      await expect(page.getByTestId('club-join')).toBeVisible();
+      await expect(page.getByTestId('club-pass')).toHaveCount(0);
+
+      // And the agent down after that: nothing kept to fall back on.
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      const reads = await signedInWith(page, [UNAVAILABLE]);
+      await page.reload();
+      await expect(page.getByRole('heading', { name: 'Your orders' })).toBeVisible();
+      await expect.poll(() => reads.count).toBeGreaterThanOrEqual(1);
+      await expect(page.getByTestId('club-pass')).toHaveCount(0);
+    });
+
+    test('with no pass ever read, the rest of the account page is unharmed', async ({ page }) => {
+      await signedInWith(page, [UNAVAILABLE]);
+      await open(page, '/en/account');
+      await expect(page.getByRole('heading', { name: 'Your orders' })).toBeVisible();
+      await expect(page.getByTestId('club-pass')).toHaveCount(0);
+    });
+  });
+
+  test('the profile asks for a name and a phone, never a birthday or an address', async ({ page }) => {
+    await signedIn(page, [notYet]);
+    await open(page, '/en/account');
+
+    await expect(page.getByLabel('First name')).toBeVisible();
+    await expect(page.getByLabel(/phone/i)).toBeVisible();
+    for (const gone of [/birthday/i, /street address/i, /apartment/i, /town or city/i, /postcode/i]) {
+      await expect(page.getByLabel(gone)).toHaveCount(0);
+    }
+    await expect(page.locator('input[type="date"]')).toHaveCount(0);
   });
 
   test('after three minutes without a pass, stops asking and says what to do', async ({ page }) => {

@@ -293,8 +293,6 @@ export class OrderPage extends SitePage {
             givenName: 'Ana',
             familyName: 'García',
             phoneNumber: null,
-            birthday: null,
-            address: null,
           },
         },
       }),

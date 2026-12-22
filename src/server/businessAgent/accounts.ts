@@ -13,10 +13,18 @@ import { agentKey, agentSiteUrl } from './newsletter';
  * only ever in the body. The site's sign-in has checked the address already
  * (Supabase lets a session start only once it's confirmed), so it says so with
  * `email_verified: true`. The account page must never fail because the agent
- * is down: anything but a clear answer is no club card, and nothing here throws.
+ * is down, and nothing here throws.
+ *
+ * A member must still get their barcode when the agent has a bad minute, so a
+ * read that fails for a passing reason (no answer in time, a 5xx, a 429) is
+ * asked once more, and a read that still fails is told apart from "no club":
+ * {@link readClub} says `unavailable`, and the account page then keeps showing
+ * the pass it last read (ClubCard) rather than nothing.
  */
 
-const TIMEOUT_MS = 4000;
+const TIMEOUT_MS = 6000;
+/** Before the one second try of a read that failed for a passing reason. */
+const RETRY_AFTER_MS = 400;
 /** Joining waits longer: the agent has Square make the checkout while the person waits. */
 const JOIN_TIMEOUT_MS = 10_000;
 
@@ -26,6 +34,18 @@ type Outcome = 'off' | 'no_key' | `http_${number}` | 'unreachable';
  * to pay a declined month ("payment_failed"), when it's Square's over https.
  */
 type Result<T> = { ok: true; body: T } | { ok: false; outcome: Outcome; error?: string; payUrl?: string | null };
+
+/** A failure worth asking again for: the agent didn't answer, or said it couldn't just now. */
+const passing = (outcome: Outcome) =>
+  outcome === 'unreachable' || outcome === 'http_429' || (outcome.startsWith('http_5') && outcome.length === 8);
+
+/** A read, asked once more when it fails for a passing reason. Never for joining: that makes a checkout. */
+async function read<T>(path: 'account/summary' | 'account/sync', body: Record<string, unknown>): Promise<Result<T>> {
+  const first = await post<T>(path, body);
+  if (first.ok || !passing(first.outcome)) return first;
+  await new Promise((done) => setTimeout(done, RETRY_AFTER_MS));
+  return post<T>(path, body);
+}
 
 async function post<T>(
   path: 'account/summary' | 'account/sync' | 'account/club/join',
@@ -76,30 +96,54 @@ export interface ClubPerson {
 }
 
 /**
- * Their club, or null: no club at the café, the agent off or unreachable. Someone
- * the agent doesn't know yet is added to its customers first (sync, with their
- * Square customer when the site knows it), as on their first sign-in.
+ * `ok`: the agent answered, and `club` is theirs (null: the café has no club, or accounts are switched off there).
+ * `unavailable`: the agent couldn't be asked just now, so nothing is known: whatever was read last still stands.
  */
-export async function clubFor(person: ClubPerson): Promise<AccountClub | null> {
+export type ClubRead = { state: 'ok'; club: AccountClub | null } | { state: 'unavailable' };
+
+/**
+ * Their club, read from the agent. Someone the agent doesn't know yet is added
+ * to its customers first (sync, with their Square customer when the site knows
+ * it), as on their first sign-in.
+ */
+export async function readClub(person: ClubPerson): Promise<ClubRead> {
   const who = { email: person.email.trim().toLowerCase(), email_verified: true };
-  let summary = await post<Summary>('account/summary', who);
+  let summary = await read<Summary>('account/summary', who);
   if (summary.ok && !summary.body.customer) {
-    const synced = await post('account/sync', {
+    const synced = await read('account/sync', {
       ...who,
       ...(person.name?.trim() ? { name: person.name.trim() } : {}),
       ...(person.squareCustomerId ? { square_customer_id: person.squareCustomerId } : {}),
     });
-    if (!synced.ok) {
-      report(synced.outcome);
-      return null;
-    }
-    summary = await post<Summary>('account/summary', who);
+    if (!synced.ok) return failedRead(synced.outcome);
+    summary = await read<Summary>('account/summary', who);
   }
-  if (!summary.ok) {
-    report(summary.outcome);
-    return null;
-  }
-  return summary.body.club ?? null;
+  if (!summary.ok) return failedRead(summary.outcome);
+  return { state: 'ok', club: summary.body.club ?? null };
+}
+
+/** Off, no key, or a clear no (404: accounts aren't on in the agent): no club. Anything else: couldn't be asked. */
+function failedRead(outcome: Outcome): ClubRead {
+  report(outcome);
+  const settled = outcome === 'off' || outcome === 'no_key' || (outcome.startsWith('http_4') && outcome !== 'http_429');
+  return settled ? { state: 'ok', club: null } : { state: 'unavailable' };
+}
+
+/** Their club, or null: no club at the café, or the agent off or unreachable. */
+export async function clubFor(person: ClubPerson): Promise<AccountClub | null> {
+  const result = await readClub(person);
+  return result.state === 'ok' ? result.club : null;
+}
+
+/**
+ * Whether the agent's account API answers, for the uptime check (/api/health/club): its summary for an address
+ * that is nobody's, which reads its settings, the key and its database, and adds no one. Asked once, no second try,
+ * so the check sees what a member's first read sees.
+ */
+export async function clubApiHealth(): Promise<{ ok: boolean; outcome: 'ok' | Outcome; ms: number }> {
+  const started = Date.now();
+  const result = await post<Summary>('account/summary', { email: 'uptime-check@easybeanscoffee.com', email_verified: true });
+  return { ok: result.ok, outcome: result.ok ? 'ok' : result.outcome, ms: Date.now() - started };
 }
 
 export type JoinClubResult =

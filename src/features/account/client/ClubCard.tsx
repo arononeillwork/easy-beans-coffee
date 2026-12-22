@@ -14,6 +14,7 @@ import { clubAllowance, clubHoursText, parseClubHours } from '@/features/club/ag
 import { formatEuros } from '@/features/order/lib/price';
 import { code128Bars, code128Encodable, code128Modules } from '@/shared/lib/code128';
 import { brand, radius, shadow } from '@/theme/brand';
+import { keepClubPass, keptClubPass } from '../clubPassCache';
 import type { AccountClub } from '../types';
 
 /** Quiet zone each side of the barcode, in modules (Code 128 asks for at least 10). */
@@ -23,6 +24,9 @@ const QUIET = 12;
 const REREAD_MS = 15_000;
 const REREADS = (3 * 60_000) / REREAD_MS;
 
+/** The agent couldn't be asked: asked again after 5 s, 15 s, 30 s, then every minute while the page is open. */
+const RETRY_MS = [5_000, 15_000, 30_000, 60_000];
+
 /** "7Q2K 9XMB": the member code in two groups, easy to read out or type at the till. */
 export const groupedCode = (code: string) => (code.length > 4 ? `${code.slice(0, 4)} ${code.slice(4)}` : code);
 
@@ -30,7 +34,11 @@ export const groupedCode = (code: string) => (code.length > 4 ? `${code.slice(0,
  * The coffee club, from the Business Agent (`/api/account/club`). A member gets
  * their pass to hold up at the counter: their name, this week's coffee, and their
  * email above their member code as a barcode, for the team to check. Someone who isn't a member gets how to join, while
- * the café is taking members. No club, or the agent unreachable: nothing.
+ * the café is taking members. No club: nothing.
+ *
+ * The agent unreachable: a member still gets the pass this browser last read
+ * (clubPassCache), with their barcode and without this week's coffee, which
+ * can't be known; the club is asked for again until it answers.
  *
  * Back from the checkout (`?club=joined`) they're welcomed, and the club is
  * re-read until the pass arrives. Until then there's no join button, so nobody
@@ -44,26 +52,49 @@ export function ClubCard({ name, email }: { name: string | null; email: string |
     () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('club') === 'joined',
   );
   const [slow, setSlow] = useState(false);
+  /** Showing the pass as it was last read, because the agent can't be asked. */
+  const [kept, setKept] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let rereads = 0;
+    let retries = 0;
 
     const read = async () => {
       let next: AccountClub | null = null;
       let canWallet = false;
+      // Known only from a clear answer: a failed request, a 5xx or `unavailable` says nothing about their club.
+      let answered = false;
       try {
         const res = await fetch('/api/account/club');
         if (res.ok) {
-          const body = (await res.json()) as { club: AccountClub | null; wallet?: boolean };
+          const body = (await res.json()) as { club: AccountClub | null; wallet?: boolean; unavailable?: boolean };
+          answered = body.unavailable !== true;
           next = body.club;
           canWallet = body.wallet === true;
+        } else if (res.status === 401) {
+          // Signed out since: no card, and nothing to ask again.
+          answered = true;
         }
       } catch {
-        // The account page never fails over the club: no card is all.
+        // The account page never fails over the club.
       }
       if (cancelled) return;
+      if (!answered) {
+        // Their pass as last read, if this browser has one; and asked again, quietly.
+        const last = keptClubPass(email);
+        if (last) {
+          setClub(last);
+          setKept(true);
+        }
+        timer = setTimeout(read, RETRY_MS[Math.min(retries, RETRY_MS.length - 1)]);
+        retries += 1;
+        return;
+      }
+      retries = 0;
+      keepClubPass(email, next);
+      setKept(false);
       setClub(next);
       setWallet(canWallet);
       if (!joined) return;
@@ -85,15 +116,15 @@ export function ClubCard({ name, email }: { name: string | null; email: string |
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [joined]);
+  }, [joined, email]);
 
-  if (!joined) return club ? <ClubPass club={club} name={name} email={email} wallet={wallet} /> : null;
+  if (!joined) return club ? <ClubPass club={club} name={name} email={email} wallet={wallet} kept={kept} /> : null;
   // Back from the checkout, the card declined: no welcome, the way to try again.
-  if (club?.payment_failed && !club.pass) return <ClubPass club={club} name={name} email={email} wallet={wallet} />;
+  if (club?.payment_failed && !club.pass) return <ClubPass club={club} name={name} email={email} wallet={wallet} kept={kept} />;
   return (
     <Stack spacing={3}>
       <Welcome waiting={club?.pass ? null : slow ? 'slow' : 'settingUp'} />
-      {club?.pass && <ClubPass club={club} name={name} email={email} wallet={wallet} />}
+      {club?.pass && <ClubPass club={club} name={name} email={email} wallet={wallet} kept={kept} />}
     </Stack>
   );
 }
@@ -131,12 +162,15 @@ export function ClubPass({
   name,
   email = null,
   wallet = false,
+  kept = false,
 }: {
   club: AccountClub;
   name: string | null;
   email?: string | null;
   /** The pass can go into Apple Wallet (the site has the Apple Wallet settings). */
   wallet?: boolean;
+  /** The pass as last read, the agent unreachable: the barcode, and no word on this week's coffee or Wallet. */
+  kept?: boolean;
 }) {
   const { t, lang } = useLanguage();
   const labels = t.account;
@@ -213,6 +247,11 @@ export function ClubPass({
           {name && (
             <Typography sx={{ fontSize: { xs: '1.75rem', md: '2rem' }, fontWeight: 600, lineHeight: 1.2, mb: 1 }}>{name}</Typography>
           )}
+          {kept ? (
+            <Typography data-testid="club-pass-kept" role="status" sx={{ color: brand.ink70 }}>
+              {labels.clubKept}
+            </Typography>
+          ) : (
           <Status
             ready={pass.left_this_week > 0}
             text={
@@ -234,7 +273,8 @@ export function ClubPass({
                     ).replace('{hours}', left > 0 ? at : '')
             }
           />
-          {pass.standing === 'ending' && pass.ends_on && (
+          )}
+          {!kept && pass.standing === 'ending' && pass.ends_on && (
             <Typography sx={{ fontSize: '0.875rem', color: brand.ink70, mt: 0.5 }}>
               {labels.clubEnds.replace('{date}', day(pass.ends_on))}
             </Typography>
@@ -261,7 +301,7 @@ export function ClubPass({
             <Typography sx={{ fontSize: '0.75rem', color: brand.ink45, mt: 2, textAlign: 'center' }}>{labels.clubShow}</Typography>
           )}
 
-          {wallet && pass.standing !== 'payment_failed' && pass.card_code && <AddToWallet lang={lang} label={labels.clubAddToWallet} />}
+          {wallet && !kept && pass.standing !== 'payment_failed' && pass.card_code && <AddToWallet lang={lang} label={labels.clubAddToWallet} />}
         </Box>
       </Box>
     );
