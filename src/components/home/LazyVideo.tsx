@@ -10,8 +10,8 @@ interface Props {
   /** Still frame, served through the image optimizer and shown until the video takes over. */
   poster: string;
   label: string;
-  /** Cap on the rendered width. The films are all 720×1280. */
-  maxWidth?: number;
+  /** How wide the film renders, for the poster's `sizes`. */
+  sizes: string;
 }
 
 /**
@@ -27,7 +27,7 @@ interface Props {
  * Visitors who asked for reduced motion get it paused from the start rather
  * than autoplaying behind their preference.
  */
-export function LazyVideo({ src, poster, label, maxWidth = 360 }: Props) {
+export function LazyVideo({ src, poster, label, sizes }: Props) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
   const [playing, setPlaying] = useState(true);
@@ -67,16 +67,16 @@ export function LazyVideo({ src, poster, label, maxWidth = 360 }: Props) {
       ref={wrapperRef}
       sx={{
         position: 'relative',
+        // Fills the tile it is given; the tile sets the shape.
         width: '100%',
-        maxWidth,
-        aspectRatio: '9 / 16',
+        height: '100%',
         overflow: 'hidden',
         borderRadius: `${radius.lg}px`,
         boxShadow: shadow.lift,
         backgroundColor: brand.ink,
       }}
     >
-      <Image src={poster} alt="" fill sizes={`${maxWidth}px`} style={{ objectFit: 'cover' }} />
+      <Image src={poster} alt="" fill sizes={sizes} style={{ objectFit: 'cover' }} />
       {active && (
         <Box
           component="video"

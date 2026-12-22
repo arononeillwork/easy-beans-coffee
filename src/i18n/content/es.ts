@@ -31,6 +31,8 @@ export const es: SiteContent = {
     body: 'Barra, molinillo y terraza. Así es un día en Easy Beans.',
     cta: 'Más en Instagram',
     label: 'Un día normal en Easy Beans: mostrador, molinillo y terraza',
+    canAlt: 'Un matcha de fresa en una lata de Easy Beans sobre una mesa de la terraza',
+    cupAlt: 'Un ube latte con arte latte en una taza verde',
   },
   hero: {
     headline: 'Fresco. Sellado. Tuyo.',
