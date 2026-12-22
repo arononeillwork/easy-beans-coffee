@@ -37,7 +37,7 @@ import {
 } from "../compose";
 import { displayNameFor, framesToPreload } from "../drinkArt";
 import { livePhotosToPreload, photoFor, THUMB_WIDTH } from "../livePhoto";
-import { boardDrinks } from "../agentMenu";
+import { boardDrinks, cheapestFirst } from "../agentMenu";
 import { GROUPS, SECTIONS, groupOf } from "../drinks";
 import { indexPriceBook, lowestCents, type PriceBook } from "../priceBook";
 import { paletteForDrink } from "../palette";
@@ -89,7 +89,11 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
   const section: Section = filled.has(chosenSection)
     ? chosenSection
     : (SECTIONS.find((entry) => filled.has(entry.id))?.id ?? chosenSection);
-  const [index, setIndex] = useState(0);
+  /**
+   * The drink on the stage, by id: a position would point at another drink
+   * when prices arrive and reorder the section. Null is the section's first.
+   */
+  const [chosenDrink, setChosenDrink] = useState<string | null>(null);
   /**
    * Every drink keeps the build you gave it. Coming back to the latte you were
    * halfway through configuring and finding it reset to whole milk would make
@@ -99,10 +103,18 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
   const [justAdded, setJustAdded] = useState(false);
 
   const sectionDrinks = useMemo(
-    () => board.filter((entry) => entry.section === section),
-    [board, section],
+    () =>
+      cheapestFirst(
+        board.filter((entry) => entry.section === section),
+        prices,
+      ),
+    [board, section, prices],
   );
-  const drink = sectionDrinks[Math.min(index, sectionDrinks.length - 1)];
+  const index = Math.max(
+    0,
+    sectionDrinks.findIndex((entry) => entry.id === chosenDrink),
+  );
+  const drink = sectionDrinks[index];
   const item = drink ? itemFor(drink.square) : undefined;
 
   const choiceFor = useCallback(
@@ -120,6 +132,8 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
 
   const update = useCallback((next: DrinkChoice) => {
     setChoices((previous) => ({ ...previous, [next.drinkId]: next }));
+    // Building a drink picks it, even the one the section opened on.
+    setChosenDrink(next.drinkId);
     setJustAdded(false);
   }, []);
 
@@ -204,7 +218,7 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
 
   const changeSection = useCallback((next: Section) => {
     setSection(next);
-    setIndex(0);
+    setChosenDrink(null);
     setJustAdded(false);
   }, []);
 
@@ -223,10 +237,13 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
     [changeSection, filled],
   );
 
-  const selectDrink = useCallback((next: number) => {
-    setIndex(next);
-    setJustAdded(false);
-  }, []);
+  const selectDrink = useCallback(
+    (next: number) => {
+      setChosenDrink(sectionDrinks[next]?.id ?? null);
+      setJustAdded(false);
+    },
+    [sectionDrinks],
+  );
 
   // ── Adding to the order ───────────────────────────────────────────────────
 
@@ -386,7 +403,7 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
 
         <DrinkStage
           panels={panels}
-          activeIndex={Math.min(index, sectionDrinks.length - 1)}
+          activeIndex={index}
           onActiveChange={selectDrink}
           emptyLabel={labels.photoSoon}
           prevLabel={labels.prevDrink}
@@ -396,7 +413,7 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
         <DrinkRail
           label={labels.drinkLabel}
           drinks={railDrinks}
-          activeIndex={Math.min(index, sectionDrinks.length - 1)}
+          activeIndex={index}
           onSelect={selectDrink}
           lang={lang}
           soldOutLabel={labels.soldOut}
