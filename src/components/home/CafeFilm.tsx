@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
@@ -6,22 +5,17 @@ import Typography from '@mui/material/Typography';
 import InstagramIcon from '@mui/icons-material/Instagram';
 import type { SiteContent } from '@/i18n/content/en';
 import { INSTAGRAM_URL } from '@/shared/lib/social';
-import { brand, radius, shadow } from '@/theme/brand';
+import { brand, radius } from '@/theme/brand';
 import { LazyVideo } from './LazyVideo';
 
-/** How wide one collage column renders: half the card on a phone, a fixed tile on desktop. */
-const TILE_SIZES = '(max-width: 900px) 45vw, 270px';
-
 /**
- * The café on a normal day, as a collage: the second film in one tall tile,
- * two photographs stacked beside it.
+ * The café on a normal day: the second film, whole, in the portrait shape it
+ * was shot in.
  *
- * It comes straight after the hero, which ends on a film of its own, so this
- * block must not read as "another video". The words lead, the film is half the
- * width it would be alone, and the stills beside it make the set a picture
- * wall rather than a player. On a phone the three parts are separate grid
- * items (words, collage, button); on desktop the words and button share the
- * left column and the collage takes the right.
+ * It comes straight after the hero, which ends on a film of its own, so the
+ * words lead on a phone and the film follows at the full width of the card.
+ * On desktop the words and button share the left column and the film stands
+ * on the right.
  */
 export function CafeFilm({ t }: { t: SiteContent }) {
   return (
@@ -33,10 +27,10 @@ export function CafeFilm({ t }: { t: SiteContent }) {
             borderRadius: `${radius.xl}px`,
             p: { xs: 2.5, sm: 5, md: 7 },
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 560px)' },
+            gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 400px)' },
             gridTemplateAreas: {
-              xs: '"words" "collage" "cta"',
-              md: '"words collage" "cta collage"',
+              xs: '"words" "film" "cta"',
+              md: '"words film" "cta film"',
             },
             gridTemplateRows: { md: '1fr 1fr' },
             columnGap: { md: 8 },
@@ -50,26 +44,13 @@ export function CafeFilm({ t }: { t: SiteContent }) {
             <Typography sx={{ mt: 2, fontSize: { md: '1.125rem' }, color: brand.ink70, maxWidth: '38ch' }}>{t.video.body}</Typography>
           </Box>
 
-          <Box
-            sx={{
-              gridArea: 'collage',
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gridTemplateRows: '1fr 1fr',
-              gap: { xs: 1.25, md: 2 },
-            }}
-          >
-            {/* The film sets the height; the two stills split it. */}
-            <Box sx={{ gridRow: '1 / 3', aspectRatio: '9 / 16' }}>
-              <LazyVideo
-                src="/media/cafe-tuesday.mp4"
-                poster="/media/cafe-tuesday-poster.webp"
-                label={t.video.label}
-                sizes={TILE_SIZES}
-              />
-            </Box>
-            <Still src="/media/strawberry-matcha-can.webp" alt={t.video.canAlt} position="center 55%" />
-            <Still src="/media/ube-latte.webp" alt={t.video.cupAlt} position="center 52%" />
+          <Box sx={{ gridArea: 'film', aspectRatio: '9 / 16', width: '100%', maxWidth: { sm: 400 }, justifySelf: 'center' }}>
+            <LazyVideo
+              src="/media/cafe-tuesday.mp4"
+              poster="/media/cafe-tuesday-poster.webp"
+              label={t.video.label}
+              sizes="(max-width: 600px) 90vw, 400px"
+            />
           </Box>
 
           <Box sx={{ gridArea: 'cta', alignSelf: 'start' }}>
@@ -85,23 +66,6 @@ export function CafeFilm({ t }: { t: SiteContent }) {
           </Box>
         </Box>
       </Container>
-    </Box>
-  );
-}
-
-function Still({ src, alt, position }: { src: string; alt: string; position: string }) {
-  return (
-    <Box
-      sx={{
-        position: 'relative',
-        minHeight: 0,
-        borderRadius: `${radius.lg}px`,
-        overflow: 'hidden',
-        boxShadow: shadow.soft,
-        backgroundColor: brand.limewashTint,
-      }}
-    >
-      <Image src={src} alt={alt} fill sizes={TILE_SIZES} style={{ objectFit: 'cover', objectPosition: position }} />
     </Box>
   );
 }

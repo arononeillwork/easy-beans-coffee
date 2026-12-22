@@ -35,9 +35,6 @@ export const en = {
     body: 'Counter, grinder and terrace. This is a day at Easy Beans.',
     cta: 'More on Instagram',
     label: 'A normal day at Easy Beans: counter, grinder and terrace',
-    /** The two photographs beside the film. */
-    canAlt: 'A strawberry matcha in an Easy Beans can on a terrace table',
-    cupAlt: 'An ube latte with latte art in a green cup',
   },
   hero: {
     headline: 'Fresh. Sealed. Yours.',
