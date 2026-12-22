@@ -298,6 +298,18 @@ test.describe('drink studio', () => {
     await expect(order.addButton()).toContainText('4,80');
   });
 
+  test('shows the row of drinks whole above the order bar on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 746 });
+    const order = await openStudio(page);
+
+    const tile = (await order.railEntry('Flat White').boundingBox())!;
+    const button = (await order.addButton().boundingBox())!;
+    // Photo, name and price, with nothing scrolled. The bar starts 7px above its button.
+    expect(tile.y + tile.height).toBeLessThanOrEqual(button.y - 7);
+    // Slim, and still big enough to tap.
+    expect(button.height).toBeGreaterThanOrEqual(44);
+  });
+
   for (const lang of ['es', 'en'] as const) {
     test(`keeps every part of the menu on one line on a phone (${lang})`, async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
