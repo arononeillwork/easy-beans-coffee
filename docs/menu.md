@@ -170,6 +170,10 @@ cards. Two per-list flags in `drinks.ts` shape them:
   `compose.ts` refuses the list outright, so it cannot be priced or ordered even though
   Square still carries it.
 
+Within each section the items run **cheapest first**, as on `/menu`: by the lowest price an item
+is sold at (the "from" price on its tile), the agent's order between equals, and anything without a
+price last (`cheapestFirst()` in `agentMenu.ts`). Each section opens on its cheapest item.
+
 The strip defends its selection: a swipe (always preceded by a real input event) moves the
 selection; a spontaneous scroll reset — rotation, resize, screenshot capture — is detected by
 the absence of any input and snapped back. Programmatic scrolls settle on arrival, yield to
