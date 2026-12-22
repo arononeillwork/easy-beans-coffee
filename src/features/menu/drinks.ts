@@ -178,7 +178,8 @@ const COFFEE: Drink[] = [
     },
     variations: { by: 'none', name: 'Regular', temp: 'hot' },
     serves: ['takeaway'],
-    options: BLACK,
+    // An espresso is just an espresso: no syrup, shot or temperature to choose.
+    options: [],
     madeToOrder: true,
   },
   {
