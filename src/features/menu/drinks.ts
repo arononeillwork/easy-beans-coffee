@@ -625,8 +625,8 @@ const COLD: Drink[] = [
     name: { en: 'Water', es: 'Agua' },
     tagline: { en: 'Still or sparkling', es: 'Sin gas o con gas' },
     description: {
-      en: 'Bottled, cold. Tap water is free — just ask.',
-      es: 'Embotellada, fría. El agua del grifo es gratis: solo tienes que pedirla.',
+      en: 'Bottled, cold.',
+      es: 'Embotellada, fría.',
     },
     variations: {
       by: 'pick',

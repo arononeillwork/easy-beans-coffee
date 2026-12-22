@@ -1,5 +1,6 @@
 import { normalizeName } from '@/features/shop/retail';
 import type { CartLine } from '@/features/order/types';
+import { inLang } from './bilingual';
 import { displayNameFor } from './drinkArt';
 import { findGroup, findVariation, type PricedGroup, type PricedItem } from './priceBook';
 import type { Drink, DrinkChoice, Lang, OptionRef, Serve, Temp } from './types';
@@ -220,9 +221,10 @@ export function toCartLine(
     variationId: variation.id,
     // The variation name a customer reads should be the choice they made, not
     // Square's internal label — "Iced · takeaway cup", not "Iced".
-    variationName: note ? `${variation.name} · ${note}` : variation.name,
+    variationName: note ? `${inLang(variation.name, lang)} · ${note}` : inLang(variation.name, lang),
     modifierIds: modifiers.map((m) => m.id),
-    modifierNames: modifiers.map((m) => m.name),
+    // Square writes "Banana / Plátano"; the cart shows the customer's half.
+    modifierNames: modifiers.map((m) => inLang(m.name, lang)),
     quantity: choice.quantity,
     unitPriceCents: variation.cents + modifiers.reduce((sum, m) => sum + m.cents, 0),
     kind: 'drink',

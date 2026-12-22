@@ -35,6 +35,7 @@
  */
 
 import { normalizeName } from '@/features/shop/retail';
+import { bilingual, bilingualDescription } from './bilingual';
 import { DRINKS, KNOWN_OPTIONS, SECTIONS } from './drinks';
 import { indexPriceBook, itemKey, lowestCents, type Listing, type PriceBook, type PricedItem } from './priceBook';
 import type { Bilingual, Drink, Family, OptionRef, Section, Serve, VariationMap } from './types';
@@ -386,7 +387,7 @@ function variationsOf(item: PricedItem, section: Section): VariationMap {
   return {
     by: 'pick',
     label: { en: 'Pick one', es: 'Elige uno' },
-    picks: names.map((name, index) => ({ id: `${index}-${slug(name)}`, square: name, name: same(name) })),
+    picks: names.map((name, index) => ({ id: `${index}-${slug(name)}`, square: name, name: bilingual(name) })),
   };
 }
 
@@ -404,12 +405,12 @@ const SIZE = /^\d+(?:[.,]\d+)?\s?(?:g|kg|ml|cl|l)$/i;
  * With two sizes (a 1kg and a 250g bag) the pick list says it; with one there
  * is no list, so "250g" in Square would otherwise show nowhere.
  */
-function withSize(description: string, variations: VariationMap, section: Section): Bilingual {
+function withSize(description: Bilingual, variations: VariationMap, section: Section): Bilingual {
   const size = variations.by === 'none' && SIZE.test(variations.name.trim()) ? variations.name.trim() : null;
-  if (!size) return same(description);
-  const join = (lead: string) => (description ? `${lead} ${description}` : lead);
-  if (section !== 'bags') return same(join(`${size}.`));
-  return { en: join(`${size} bag.`), es: join(`Bolsa de ${size}.`) };
+  if (!size) return description;
+  const join = (lead: string, text: string) => (text ? `${lead} ${text}` : lead);
+  if (section !== 'bags') return { en: join(`${size}.`, description.en), es: join(`${size}.`, description.es) };
+  return { en: join(`${size} bag.`, description.en), es: join(`Bolsa de ${size}.`, description.es) };
 }
 
 /** An item the site has no copy for, dressed from the agent and Square. */
@@ -417,7 +418,7 @@ function drinkFromAgent(item: PricedItem & { listing: Listing }, id: string): Dr
   const section = sectionFor(item.listing.section);
   const variations = variationsOf(item, section);
   const blurb = SECTIONS.find((entry) => entry.id === section)?.blurb;
-  const options: OptionRef[] = item.groups.map((group) => KNOWN.get(group.key) ?? { square: group.name, label: same(group.name) });
+  const options: OptionRef[] = item.groups.map((group) => KNOWN.get(group.key) ?? { square: group.name, label: bilingual(group.name) });
   return {
     id,
     square: item.name,
@@ -425,7 +426,7 @@ function drinkFromAgent(item: PricedItem & { listing: Listing }, id: string): Dr
     family: FAMILY[section],
     name: bilingualName(item.listing.name),
     tagline: blurb ?? same(''),
-    description: withSize(item.listing.description ?? '', variations, section),
+    description: withSize(bilingualDescription(item.listing.description ?? '', item.listing.name), variations, section),
     variations,
     serves: SERVES[section],
     options,

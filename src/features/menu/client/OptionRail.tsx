@@ -7,6 +7,7 @@ import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import { formatEuros } from '@/features/order/lib/price';
 import { brand, motion, radius } from '@/theme/brand';
+import { inLang } from '../bilingual';
 import type { PricedGroup } from '../priceBook';
 import type { Lang, OptionRef } from '../types';
 import { SegmentedChoice } from './SegmentedChoice';
@@ -172,7 +173,7 @@ export function OptionRail({
                   color: brand.ink,
                 }}
               >
-                {modifier.name}
+                {inLang(modifier.name, lang)}
               </Typography>
 
               {modifier.cents > 0 && (

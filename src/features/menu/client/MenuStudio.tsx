@@ -504,8 +504,9 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
             />
           )}
 
-          {/* The coffee section shows no description: name, options, price. */}
-          {drink.section !== "coffee" && !bagFacts && (
+          {/* Coffee, the fridge and the bakery show no description: name,
+            options, price (the user's call, 2026-12-22). */}
+          {!QUIET_SECTIONS.has(drink.section) && !bagFacts && drink.description[lang] && (
             <Typography
               color="text.secondary"
               sx={{ maxWidth: "38ch", mx: "auto", textAlign: "center", mb: 3 }}
@@ -825,6 +826,9 @@ function serveChoices(drink: Drink, item: PricedItem | undefined) {
     can: iced && drink.serves.includes("can"),
   };
 }
+
+/** Sections whose items need no words under the name. */
+const QUIET_SECTIONS: ReadonlySet<Section> = new Set(["coffee", "cold", "bakery"]);
 
 const GROUP_ICONS: Record<MenuGroup, React.ReactNode> = {
   drinks: <LocalCafeOutlinedIcon />,
