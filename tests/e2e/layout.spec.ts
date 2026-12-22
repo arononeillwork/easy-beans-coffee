@@ -119,19 +119,14 @@ test.describe('site shell', () => {
 });
 
 test.describe('home page sections', () => {
-  test('the menu slideshow has arrows that scroll it', async ({ page }) => {
+  test('the menu is a click away from the hero, with no menu strip on the page', async ({ page }) => {
     const home = new HomePage(page);
     await home.withPopupDismissed();
     await home.open();
 
-    const next = page.getByTestId('board-arrow-right');
-    const back = page.getByTestId('board-arrow-left');
-    await next.scrollIntoViewIfNeeded();
-    await expect(next).toHaveCSS('opacity', '1');
-    await expect(back).toHaveCSS('opacity', '0');
-
-    await next.click();
-    await expect(back).toHaveCSS('opacity', '1');
+    await expect(page.getByTestId('board-arrow-right')).toHaveCount(0);
+    await page.getByRole('main').locator('a[href="/es/menu"]').first().click();
+    await expect(page).toHaveURL(/\/es\/menu$/);
   });
 
   test('no TikTok link beside the Instagram section', async ({ page }) => {

@@ -11,7 +11,8 @@ import { indexPriceBook, toPriceBook } from '@/features/menu/priceBook';
  * The menu's photos come with its prices: the agent's photo, Square's photo,
  * and a variation's own photo all ride in the price book, so a photo changed
  * in Square reaches the site in the same refresh as a price. The site's own
- * photography only fills in where Square has none.
+ * photography fills in where Square has none, and always for a made drink:
+ * Square's photos of those are the sit-in mugs, and the menu is takeaway only.
  */
 
 const LOCATION = 'LKGQR7QKGC2S0';
@@ -33,6 +34,7 @@ function book() {
       [
         image('IMG-LATTE', `${CDN}/latte.png`),
         image('IMG-LATTE-ICED', `${CDN}/latte-iced.png`),
+        image('IMG-CROISSANT', `${CDN}/croissant.png`),
         image('IMG-FW', `${CDN}/flat-white.png`),
         {
           type: 'ITEM',
@@ -50,8 +52,13 @@ function book() {
         } as Square.CatalogObject,
         {
           type: 'ITEM',
-          id: 'SQ-CAP',
-          itemData: { name: 'Cappuccino', variations: [variation('c-hot', 'Hot', 350)] },
+          id: 'SQ-CROISSANT',
+          itemData: { name: 'Croissant', imageIds: ['IMG-CROISSANT'], variations: [variation('cr', 'Regular', 270)] },
+        } as Square.CatalogObject,
+        {
+          type: 'ITEM',
+          id: 'SQ-ALMOND',
+          itemData: { name: 'Almond Croissant', variations: [variation('al', 'Regular', 350)] },
         } as Square.CatalogObject,
       ],
       LOCATION,
@@ -106,23 +113,29 @@ test('a variation’s own photo first, then the agent’s, then Square’s item 
   assert.equal(livePhoto(items.get('flat white'), undefined), `${CDN}/flat-white.png`);
 });
 
-test('the stage shows Square’s photo through the optimizer, and ours only where Square has none', () => {
+test('a made drink shows the café’s own takeaway cup, never Square’s sit-in mug', () => {
+  const { book: listed } = applyAgentMenu(book(), menu([entry('Latte', { square_id: 'SQ-LATTE' })]));
+  const item = indexPriceBook(listed).get('latte');
+  const latte = boardDrinks(listed).find((d) => d.square === 'Latte')!;
+  // Square has a photo for both, and neither is used.
+  assert.ok(item?.photo);
+  const shown = (temp: 'hot' | 'iced') => photoFor(latte, item, { ...initialChoice(latte, item), temp });
+  assert.equal(shown('hot'), '/media/drinks/latte/hot-takeaway.webp');
+  assert.equal(shown('iced'), '/media/drinks/latte/iced-takeaway.webp');
+});
+
+test('anything else shows Square’s photo through the optimizer, and ours only where Square has none', () => {
   const { book: listed } = applyAgentMenu(
     book(),
-    menu([entry('Latte', { square_id: 'SQ-LATTE' }), entry('Cappuccino', { square_id: 'SQ-CAP' })]),
+    menu([entry('Croissant', { square_id: 'SQ-CROISSANT' }), entry('Almond Croissant', { square_id: 'SQ-ALMOND' })]),
   );
   const items = indexPriceBook(listed);
-  const board = boardDrinks(listed);
-
-  const latte = board.find((d) => d.square === 'Latte')!;
-  const latteItem = items.get('latte');
-  const hot = photoFor(latte, latteItem, { ...initialChoice(latte, latteItem), temp: 'hot' });
-  const iced = photoFor(latte, latteItem, { ...initialChoice(latte, latteItem), temp: 'iced' });
-  assert.equal(hot, optimized(`${CDN}/latte.png`, STAGE_WIDTH));
-  assert.equal(iced, optimized(`${CDN}/latte-iced.png`, STAGE_WIDTH));
-
-  const cappuccino = board.find((d) => d.square === 'Cappuccino')!;
-  const capItem = items.get('cappuccino');
-  const own = photoFor(cappuccino, capItem, initialChoice(cappuccino, capItem));
+  const shown = (square: string) => {
+    const drink = boardDrinks(listed).find((d) => d.square === square)!;
+    const item = items.get(square.toLowerCase());
+    return photoFor(drink, item, initialChoice(drink, item));
+  };
+  assert.equal(shown('Croissant'), optimized(`${CDN}/croissant.png`, STAGE_WIDTH));
+  const own = shown('Almond Croissant');
   assert.ok(own?.startsWith('/media/drinks/'), `expected the site's own photo, got ${own}`);
 });
