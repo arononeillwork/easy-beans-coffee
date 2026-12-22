@@ -322,11 +322,11 @@ function sectionFor(name: string | null): Section {
   return 'food';
 }
 
-/** "Acai Bowl / Bowl de Açaí" as its two languages; any other name is the same in both. */
+/** "Acai Bowl / Bowl de Açaí" as its two languages; any other name is the same in both, or has its Spanish from the site. */
 function bilingualName(value: string): Bilingual {
   const parts = value.split(' / ').map((part) => part.trim());
   if (parts.length === 2 && parts[0] && parts[1]) return { en: parts[0], es: parts[1] };
-  return same(value.trim());
+  return bilingual(value.trim());
 }
 
 const FAMILY: Record<Section, Family> = {
