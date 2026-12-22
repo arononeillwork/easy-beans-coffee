@@ -363,7 +363,7 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
     <Box
       component="section"
       sx={{
-        pb: { xs: 17, md: 10 },
+        pb: { xs: 13, md: 10 },
         // Laptop: the drink on the left, every decision on the right, the way
         // a product page reads. The phone keeps the single column.
         display: { md: "grid" },
@@ -384,7 +384,7 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
 
       {/* The crumb trail: drinks or food first, then which part of that half.
           Both rows centred, the second changing with the first. */}
-      <Box sx={{ gridColumn: { md: "1 / -1" }, pt: { xs: 2, md: 1.5 } }}>
+      <Box sx={{ gridColumn: { md: "1 / -1" }, pt: { xs: 1, md: 1.5 } }}>
         <Box sx={{ width: "fit-content", mx: "auto", px: 2.5 }}>
           <SegmentedChoice
             label={labels.groupLabel}
@@ -407,7 +407,7 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
       <Box
         sx={{
           backgroundColor: brand.white,
-          pt: 2.5,
+          pt: { xs: 1.5, md: 2.5 },
           pb: { xs: 7, md: 3 },
           // On a laptop the band is a rounded panel that keeps the drink in
           // view while the options on the right scroll.
@@ -734,7 +734,8 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
         </Box>
 
         {/* The order bar, a glass pill that is always on screen. On a phone
-          it floats at the bottom edge; on a laptop it sits right under the
+          it floats at the bottom edge, slim enough that the row of drinks
+          shows above it; on a laptop it sits right under the
           sheet and sticks to the bottom of the window when a long list of
           options runs past it, so "Add to order" is never out of sight. */}
         <Box
@@ -743,15 +744,15 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
             left: { xs: 12, md: "auto" },
             right: { xs: 12, md: "auto" },
             bottom: {
-              xs: "calc(env(safe-area-inset-bottom, 0px) + 12px)",
+              xs: "calc(env(safe-area-inset-bottom, 0px) + 8px)",
               md: 16,
             },
             zIndex: 10,
             maxWidth: { xs: 640, md: "none" },
             mx: { sm: "auto", md: 0 },
             mt: { md: 2 },
-            p: 1.25,
-            borderRadius: "26px",
+            p: { xs: 0.75, md: 1.25 },
+            borderRadius: { xs: "28px", md: "26px" },
             backgroundColor: "rgba(255, 255, 255, 0.92)",
             backdropFilter: "blur(14px)",
             border: "1px solid rgba(255,255,255,0.7)",
@@ -773,7 +774,8 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
                 onClick={add}
                 sx={{
                   flexGrow: 1,
-                  py: 1.75,
+                  py: { xs: 0, md: 1.75 },
+                  minHeight: 44,
                   // The price stays beside the words on a narrow phone.
                   px: { xs: 1, sm: 3 },
                   whiteSpace: "nowrap",
@@ -800,6 +802,8 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
                   color: brand.ink45,
                   textAlign: "center",
                   mt: 0.75,
+                  // On a phone the title and the switches are right above it.
+                  display: { xs: "none", md: "block" },
                 }}
               >
                 {name} · {note}
@@ -1054,7 +1058,7 @@ function StepButton({
         alignItems: "center",
         justifyContent: "center",
         width: 42,
-        height: 46,
+        height: { xs: 42, md: 46 },
         border: 0,
         background: "none",
         borderRadius: radius.pill,

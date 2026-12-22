@@ -182,7 +182,7 @@ export function DrinkRail({
           ...RAIL_SX,
           px: { xs: 2.5, sm: 3 },
           pb: 0.5,
-          pt: 1.5,
+          pt: { xs: 0.5, md: 1.5 },
           justifyContent: { md: "safe center" },
         }}
       >
@@ -233,8 +233,8 @@ export function DrinkRail({
               <Box
                 aria-hidden
                 sx={{
-                  width: 68,
-                  height: 68,
+                  width: { xs: 58, md: 68 },
+                  height: { xs: 58, md: 68 },
                   backgroundImage: drink.thumb ? `url(${drink.thumb})` : "none",
                   backgroundColor: drink.thumb
                     ? "transparent"
