@@ -60,11 +60,7 @@ function HoursLine({ segment, breakNote }: { segment: HoursSegment; breakNote: s
 /** `hasJobs`: Jobs is listed while the Business Agent has a job on the website (see jobsOnWebsite). */
 export async function Footer({ t, lang, hasJobs = false }: { t: SiteContent; lang: Lang; hasJobs?: boolean }) {
   const details = await getCafeDetails();
-  const liveHours = groupOpeningHours(details.week, lang, {
-    closed: t.footer.closed,
-    allDay: t.footer.allDay,
-    opensLater: t.footer.opensLater,
-  });
+  const liveHours = groupOpeningHours(details.week, lang, { closed: t.footer.closed, allDay: t.footer.allDay });
   const hours: HoursRow[] = liveHours.length > 0 ? liveHours : t.footer.hours;
   // The closures of the next two weeks, so nobody walks to a shut door.
   const soon = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
@@ -125,16 +121,6 @@ export async function Footer({ t, lang, hasJobs = false }: { t: SiteContent; lan
                   <Box component="dd" sx={{ m: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', fontVariantNumeric: 'tabular-nums' }}>
                     {(slot.segments ?? [{ kind: 'open', time: slot.value } satisfies HoursSegment]).map((segment) => (
                       <HoursLine key={`${segment.kind}-${segment.time}`} segment={segment} breakNote={t.footer.breakNote} />
-                    ))}
-                    {slot.notes?.map((note) => (
-                      <Box
-                        component="span"
-                        key={note}
-                        data-testid="opening-hours-note"
-                        sx={{ mt: 0.75, fontSize: '0.8125rem', lineHeight: 1.5, color: brand.ink70, whiteSpace: 'nowrap' }}
-                      >
-                        {note}
-                      </Box>
                     ))}
                   </Box>
                 </Box>
