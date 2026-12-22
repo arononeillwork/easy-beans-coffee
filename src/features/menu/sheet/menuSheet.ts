@@ -202,7 +202,7 @@ const BLOCKS: BlockSpec[] = [
     id: 'smoothies',
     sheet: 'blend',
     layout: 'list',
-    title: { en: 'Blend bar', es: 'Blend bar' },
+    title: { en: 'Smoothies', es: 'Batidos' },
     tone: 'rose',
     sections: /^(smoothies?|batidos?|juices?|zumos?|blend bar)$/,
     // No boosts box (spirulina, protein): the owner's choice. They are still
@@ -248,7 +248,7 @@ const BLOCKS: BlockSpec[] = [
   {
     id: 'toasties',
     sheet: 'food',
-    // A list like the blend bar's, without photos: the owner's choice.
+    // A list like the smoothies', without photos: the owner's choice.
     layout: 'list',
     title: { en: 'Toasties', es: 'Sándwiches' },
     note: { en: 'Freshly made', es: 'Recién hechos' },

@@ -91,7 +91,8 @@ test('"Espresso - Single Shot" reads "Espresso", in both languages', () => {
   assert.equal(item('classics', 'Espresso').hot, 240);
 });
 
-test('no boosts on this page: the blend bar is the smoothies alone', () => {
+test('no boosts on this page: the smoothies alone, under their own name', () => {
+  assert.deepEqual(block(sheets, 'smoothies')!.title, { en: 'Smoothies', es: 'Batidos' });
   assert.deepEqual(block(sheets, 'smoothies')!.groups, []);
   const titles = sheets.flatMap((sheet) => sheet.blocks).flatMap((b) => [...b.groups, ...b.addOns].map((group) => group.title.en));
   assert.ok(!titles.some((title) => /boost|extras/i.test(title)), titles.join(', '));
@@ -104,7 +105,7 @@ test('a section the page doesn’t know still shows, under its own name', () => 
   assert.deepEqual(extra.items.map((item) => item.name.en), ['Pumpkin Bread']);
 });
 
-test('the toasties are a list like the blend bar’s, named without "Sambo"', () => {
+test('the toasties are a list like the smoothies’, named without "Sambo"', () => {
   const toasties = block(sheets, 'toasties')!;
   assert.equal(toasties.layout, 'list');
   assert.equal(block(sheets, 'smoothies')!.layout, 'list');

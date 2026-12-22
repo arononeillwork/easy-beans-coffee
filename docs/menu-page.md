@@ -4,6 +4,7 @@ The whole menu on one page, laid out like the café's printed menu (Easy Beans M
 four parts, each a sheet of paper on the pink ground, with a sticky row of links to jump between
 them and an "Order for collection" button that goes to `/order`.
 
+On a phone the jump row lists only Drinks and Food, centred; wider, it lists every part.
 On a computer the button sits at the end of the jump row, after a divider. On a phone or tablet
 (narrower than 900px) the jump row keeps the whole width and the button is a full-width pill
 docked at the bottom of the screen. It is sticky, not fixed, so it comes to rest under the
@@ -12,8 +13,8 @@ docked at the bottom of the screen. It is sticky, not fixed, so it comes to rest
 | Part | What's on it |
 | --- | --- |
 | Drinks | Daily grind and Specialties as price tables (hot / iced), the milk and syrup boxes with Can it!, cold drinks, alcohol |
-| Smoothies & Bakes | Fresh bakes (and cakes) as photo cards, the blend bar with its boosts |
-| Food | Breakfast, crêpes & pancakes, the açaí bowl with its granola, toppings and sauces, from the kitchen, toasties (a list, like the blend bar) |
+| Smoothies & Bakes | Fresh bakes (and cakes) as photo cards, the smoothies (no boosts) |
+| Food | Breakfast, crêpes & pancakes, the açaí bowl with its granola, toppings and sauces, from the kitchen, toasties (a list, like the smoothies) |
 | Tostadas | The tostadas (on sourdough) with their extra toppings, deals |
 
 A part with nothing on it today is left out.
