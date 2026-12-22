@@ -19,16 +19,16 @@ async function openStudio(page: Page): Promise<OrderPage> {
 }
 
 test.describe('drink studio', () => {
-  test('opens on a coffee, with its photograph and today’s price', async ({ page }) => {
+  test('opens on the cheapest coffee, with its photograph and today’s price', async ({ page }) => {
     const order = await openStudio(page);
 
-    await expect(order.drinkName()).toHaveText('Flat White');
+    await expect(order.drinkName()).toHaveText('Espresso');
     // The café's own takeaway-cup shot: a made drink is never shown in a mug.
-    await expect(order.photo('flat-white')).toHaveAttribute(
+    await expect(order.photo('espresso')).toHaveAttribute(
       'src',
-      '/media/drinks/flat-white/hot-takeaway.webp',
+      '/media/drinks/espresso/hot-takeaway.webp',
     );
-    await expect(order.price()).toContainText('€3,80');
+    await expect(order.price()).toContainText('€2');
   });
 
   test('changes the price and the cup when you switch hot to iced', async ({ page }) => {
@@ -115,6 +115,7 @@ test.describe('drink studio', () => {
 
   test('a drink with no can shot of its own borrows the latte’s can', async ({ page }) => {
     const order = await openStudio(page);
+    await order.railEntry('Flat White').click();
     await expect(order.drinkName()).toHaveText('Flat White');
 
     await order.toggle('En lata').click();
@@ -151,17 +152,41 @@ test.describe('drink studio', () => {
     await expect(order.price()).toContainText('€5,50');
   });
 
-  test('steps to the next drink with the stage arrows', async ({ page }) => {
+  test('steps to the next drink with the stage arrows, cheapest first', async ({ page }) => {
     const order = await openStudio(page);
 
-    await expect(order.drinkName()).toHaveText('Flat White');
+    await expect(order.drinkName()).toHaveText('Espresso');
     // First drink: nothing before it to step back to.
     await expect(order.prevArrow()).toBeDisabled();
 
     await order.nextArrow().click();
 
-    await expect(order.drinkName()).toHaveText('Latte');
+    await expect(order.drinkName()).toHaveText('Cortado');
     await expect(order.prevArrow()).toBeEnabled();
+    await order.nextArrow().click();
+    await expect(order.drinkName()).toHaveText('Flat White');
+    await order.nextArrow().click();
+    await expect(order.drinkName()).toHaveText('Latte');
+  });
+
+  test('a drink picked before the prices arrive stays picked when they reorder the list', async ({ page }) => {
+    const order = new OrderPage(page);
+    await order.withPopupDismissed();
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/api/prices', async (route) => {
+      await held;
+      await route.fulfill({ json: priceBookFixture() });
+    });
+    await order.open();
+    await page.getByRole('option', { name: /^Latte/ }).click();
+    await expect(order.drinkName()).toHaveText('Latte');
+
+    release();
+
+    await expect(order.price()).toContainText('€4');
+    await expect(order.drinkName()).toHaveText('Latte');
+    await expect(page.getByRole('option').first()).toContainText('Espresso');
   });
 
   test('lists cold foam as coming soon, not as a choice', async ({ page }) => {
@@ -255,6 +280,8 @@ test.describe('drink studio', () => {
   test('puts Iced and the can beside a bigger photo on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     const order = await openStudio(page);
+    await order.railEntry('Flat White').click();
+    await expect(order.drinkName()).toHaveText('Flat White');
     const iced = order.toggle('Con hielo');
     const can = order.toggle('En lata');
     await expect(iced).toHaveCount(1);

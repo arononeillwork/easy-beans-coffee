@@ -60,7 +60,8 @@ test.describe('drink studio following the Business Agent', () => {
   test('lists only what the agent lists', async ({ page }) => {
     const order = await openStudio(page);
 
-    await expect(order.drinkName()).toHaveText('Flat White');
+    // Cheapest first, whether or not the site has its own copy for it.
+    await expect(order.drinkName()).toHaveText('Babyccino');
     await expect(order.railEntry('Flat White')).toBeVisible();
     await expect(order.railEntry('Babyccino')).toBeVisible();
     // On Square, off the agent's menu.

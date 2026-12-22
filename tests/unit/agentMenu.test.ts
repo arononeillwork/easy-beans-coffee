@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Square } from 'square';
 import { normalizeCatalog } from '@/server/square/catalog';
-import { applyAgentMenu, boardDrinks, parseAgentMenu, type AgentMenu, type AgentMenuItem } from '@/features/menu/agentMenu';
+import { applyAgentMenu, boardDrinks, cheapestFirst, parseAgentMenu, type AgentMenu, type AgentMenuItem } from '@/features/menu/agentMenu';
 import { buildDisplayBoard } from '@/features/menu/display/boardData';
 import { composePrice, initialChoice } from '@/features/menu/compose';
 import { EMPTY_PRICE_BOOK, indexPriceBook, toPriceBook } from '@/features/menu/priceBook';
@@ -313,4 +313,34 @@ test('a coffee bag opens on its smallest size, whatever order Square keeps them 
   const price = composePrice(bag, followed.items[0], initialChoice(bag, followed.items[0]));
   assert.equal(price.variationId, 'small');
   assert.equal(price.unitCents, 1500);
+});
+
+test('the order page runs cheapest first, the agent’s order between equals, no price last', () => {
+  const book = {
+    ...EMPTY_PRICE_BOOK,
+    items: [
+      ['Flat White', [480, 380], 0],
+      ['Latte', [400], 1],
+      ['Cortado', [300], 3],
+      ['Cappuccino', [300], 2],
+      ['Mocha', [0], 4],
+    ].map(([name, cents, order]) => ({
+      id: name as string,
+      name: name as string,
+      key: (name as string).toLowerCase(),
+      categoryName: 'Classics',
+      categoryKey: 'classics',
+      soldOut: false,
+      variations: (cents as number[]).map((c, i) => ({ id: `${name}-${i}`, name: `${i}`, key: `${i}`, cents: c, soldOut: false })),
+      groups: [],
+      listing: { order: order as number, section: 'Classics', name: name as string, description: null, featured: false, photo: null },
+    })),
+  };
+  const squares = ['Mocha', 'Americano', 'Flat White', 'Latte', 'Cortado', 'Cappuccino'];
+  const drinks = squares.map((square) => DRINKS.find((drink) => drink.square === square)!);
+  const sorted = cheapestFirst(drinks, indexPriceBook(book));
+  assert.deepEqual(sorted.slice(0, 4).map((drink) => drink.square), ['Cappuccino', 'Cortado', 'Flat White', 'Latte']);
+  assert.deepEqual(new Set(sorted.slice(4).map((drink) => drink.square)), new Set(['Mocha', 'Americano']));
+  // Without any prices the board keeps its own order.
+  assert.deepEqual(cheapestFirst(drinks, new Map()), drinks);
 });

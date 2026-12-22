@@ -36,7 +36,7 @@
 
 import { normalizeName } from '@/features/shop/retail';
 import { DRINKS, KNOWN_OPTIONS, SECTIONS } from './drinks';
-import { indexPriceBook, type Listing, type PriceBook, type PricedItem } from './priceBook';
+import { indexPriceBook, lowestCents, type Listing, type PriceBook, type PricedItem } from './priceBook';
 import type { Bilingual, Drink, Family, OptionRef, Section, Serve, VariationMap } from './types';
 
 // ── The feed (business-agent: shared/websiteFeed.ts, version 1) ──────────────
@@ -446,4 +446,23 @@ export function boardDrinks(book: PriceBook): Drink[] {
     });
 
   return [...curated, ...extra];
+}
+
+/**
+ * Cheapest first, as /menu lists each of its parts (./sheet/menuSheet, byPrice):
+ * by an item's lowest price, the one its tile shows. Items at the same price
+ * keep the agent's order, and one with no price goes last. Used by /order.
+ */
+export function cheapestFirst(drinks: Drink[], prices: Map<string, PricedItem>): Drink[] {
+  const last = Number.POSITIVE_INFINITY;
+  const rank = (drink: Drink) => {
+    const item = prices.get(normalizeName(drink.square));
+    // Square's missing price reads as 0, which is no price rather than a free item.
+    return { cents: lowestCents(item) || last, order: item?.listing?.order ?? last };
+  };
+  const compare = (a: number, b: number) => (a === b ? 0 : a - b);
+  return drinks
+    .map((drink) => ({ drink, ...rank(drink) }))
+    .sort((a, b) => compare(a.cents, b.cents) || compare(a.order, b.order))
+    .map((entry) => entry.drink);
 }
