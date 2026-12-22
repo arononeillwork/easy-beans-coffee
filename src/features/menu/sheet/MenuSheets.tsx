@@ -98,6 +98,7 @@ export function MenuSheets({ sheets, lang, t }: { sheets: Sheet[]; lang: Lang; t
           ))}
         </Box>
         <OrderBand ctx={ctx} />
+        <OrderDock ctx={ctx} />
       </Box>
     </Box>
   );
@@ -121,6 +122,11 @@ function Title({ ctx }: { ctx: Ctx }) {
 /**
  * The way to each sheet, and to ordering. Its own block beside the sheets, so
  * it stays pinned under the header the whole way down.
+ *
+ * On a computer the order button sits after the parts, set apart by a line.
+ * Narrower than that there's no room for both in one row (the button covered
+ * the parts), so the parts get the whole bar and the button docks at the
+ * bottom of the screen instead (OrderDock).
  */
 function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
   const { t, lang } = ctx;
@@ -133,12 +139,15 @@ function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
         top: PINNED_HEADER,
         zIndex: 2,
         mb: { xs: 2, md: 3 },
-        mx: { xs: -1.25, sm: 0 },
+        // Below md the parts scroll edge to edge, out of the page's side padding.
+        mx: { xs: -1.25, sm: -2.5, md: 0 },
         py: 1,
-        px: { xs: 1.25, sm: 0 },
+        px: { xs: 1.25, sm: 2.5, md: 0 },
         display: 'flex',
+        alignItems: 'center',
         gap: 1,
-        justifyContent: { xs: 'flex-start', sm: 'center' },
+        // Centred only where they all fit: centring a row that overflows cuts off its first part.
+        justifyContent: { xs: 'flex-start', md: 'center' },
         overflowX: 'auto',
         scrollbarWidth: 'none',
         '&::-webkit-scrollbar': { display: 'none' },
@@ -171,68 +180,104 @@ function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
           {say(sheet.title, lang)}
         </Box>
       ))}
-      {/*
-        Not one of the parts but the way to order, so a button of its own: set apart from them by a line, deep rose
-        with a white border to lift it off the bar. On a phone it stays at the bar's right end while the parts
-        scroll under it.
-      */}
+      {/* Not one of the parts but the way to order, so set apart from them by a line. */}
       <Box
         sx={{
           flexShrink: 0,
-          position: { xs: 'sticky', sm: 'static' },
-          right: 0,
-          zIndex: 1,
-          display: 'flex',
+          display: { xs: 'none', md: 'flex' },
           alignItems: 'center',
-          ml: { xs: 'auto', sm: 1 },
-          pl: { xs: 2.5, sm: 2 },
-          background: { xs: `linear-gradient(to right, transparent, ${brand.cream} 16px)`, sm: 'none' },
-          borderLeft: { sm: `2px solid ${brand.rosePink}` },
+          ml: 1,
+          pl: 2,
+          borderLeft: `2px solid ${brand.rosePink}`,
         }}
       >
-        <Box
-          component={Link}
-          href={localePath(lang, '/order')}
-          sx={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 0.875,
-            px: { xs: 1.75, md: 2.25 },
-            py: 0.75,
-            border: `2px solid ${brand.white}`,
-            borderRadius: `${radius.pill}px`,
-            backgroundColor: brand.rosePinkDeep,
-            color: brand.white,
-            boxShadow: '0 6px 16px -6px rgba(110, 40, 55, 0.6)',
-            fontFamily: DISPLAY,
-            fontWeight: 600,
-            fontSize: { xs: '0.875rem', md: '0.9375rem' },
-            textDecoration: 'none',
-            whiteSpace: 'nowrap',
-            transition: 'background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease',
-            '& .order-arrow': { transition: 'transform 150ms ease' },
-            '&:hover, &:focus-visible': {
-              backgroundColor: ORDER_HOVER,
-              boxShadow: '0 8px 20px -6px rgba(110, 40, 55, 0.7)',
-              transform: 'translateY(-1px)',
-            },
-            '&:hover .order-arrow, &:focus-visible .order-arrow': { transform: 'translateX(3px)' },
-            '&:focus-visible': { outline: `3px solid ${BROWN}`, outlineOffset: 2 },
-          }}
-        >
-          <Box component="svg" viewBox="0 0 24 24" aria-hidden sx={{ width: 18, height: 18, fill: 'currentColor', flexShrink: 0 }}>
-            <path d="M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2m-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2m6 16H6V8h2v2c0 .55.45 1 1 1s1-.45 1-1V8h4v2c0 .55.45 1 1 1s1-.45 1-1V8h2z" />
-          </Box>
-          {t.orderCta}
-          <Box component="span" className="order-arrow" aria-hidden>
-            →
-          </Box>
-        </Box>
+        <OrderButton ctx={ctx} />
       </Box>
     </Box>
   );
 }
 
+/**
+ * The way to order, deep rose with a white border to lift it off whatever is
+ * under it, a bag before and an arrow after.
+ */
+function OrderButton({ ctx, docked = false }: { ctx: Ctx; docked?: boolean }) {
+  const { t, lang } = ctx;
+  return (
+    <Box
+      component={Link}
+      href={localePath(lang, '/order')}
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: docked ? 1 : 0.875,
+        width: docked ? '100%' : 'auto',
+        px: docked ? 2.5 : 2.25,
+        py: docked ? 1.5 : 0.75,
+        border: `2px solid ${brand.white}`,
+        borderRadius: `${radius.pill}px`,
+        backgroundColor: brand.rosePinkDeep,
+        color: brand.white,
+        boxShadow: docked ? '0 10px 24px -8px rgba(110, 40, 55, 0.55)' : '0 6px 16px -6px rgba(110, 40, 55, 0.6)',
+        fontFamily: DISPLAY,
+        fontWeight: 600,
+        fontSize: docked ? '1rem' : '0.9375rem',
+        textDecoration: 'none',
+        whiteSpace: 'nowrap',
+        transition: 'background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease',
+        '& .order-arrow': { transition: 'transform 150ms ease' },
+        '&:hover, &:focus-visible': {
+          backgroundColor: ORDER_HOVER,
+          boxShadow: '0 8px 20px -6px rgba(110, 40, 55, 0.7)',
+          transform: 'translateY(-1px)',
+        },
+        '&:active': { backgroundColor: ORDER_HOVER },
+        '&:hover .order-arrow, &:focus-visible .order-arrow': { transform: 'translateX(3px)' },
+        '&:focus-visible': { outline: `3px solid ${BROWN}`, outlineOffset: 2 },
+      }}
+    >
+      <Box
+        component="svg"
+        viewBox="0 0 24 24"
+        aria-hidden
+        sx={{ width: docked ? 20 : 18, height: docked ? 20 : 18, fill: 'currentColor', flexShrink: 0 }}
+      >
+        <path d="M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2m-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2m6 16H6V8h2v2c0 .55.45 1 1 1s1-.45 1-1V8h4v2c0 .55.45 1 1 1s1-.45 1-1V8h2z" />
+      </Box>
+      {t.orderCta}
+      <Box component="span" className="order-arrow" aria-hidden>
+        →
+      </Box>
+    </Box>
+  );
+}
+
+/**
+ * On a phone or tablet, the way to order docked at the bottom of the screen
+ * while the menu is read. Sticky, not fixed: it comes to rest at the end of
+ * the menu, under the band asking if they want it ready, so it never sits on
+ * the footer.
+ */
+function OrderDock({ ctx }: { ctx: Ctx }) {
+  return (
+    <Box
+      sx={{
+        display: { xs: 'block', md: 'none' },
+        position: 'sticky',
+        bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+        zIndex: 2,
+        mt: 1.5,
+        mx: 'auto',
+        maxWidth: 440,
+      }}
+    >
+      <OrderButton ctx={ctx} docked />
+    </Box>
+  );
+}
+
+/** The end of the menu. On a phone or tablet the docked button rests just under it, in place of its own. */
 function OrderBand({ ctx }: { ctx: Ctx }) {
   const { t, lang } = ctx;
   return (
@@ -254,7 +299,13 @@ function OrderBand({ ctx }: { ctx: Ctx }) {
       <Box component="p" sx={{ m: 0, fontFamily: DISPLAY, fontWeight: 600, fontSize: '1.125rem', color: BROWN }}>
         {t.orderLine}
       </Box>
-      <Button component={Link} href={localePath(lang, '/order')} variant="contained" size="large">
+      <Button
+        component={Link}
+        href={localePath(lang, '/order')}
+        variant="contained"
+        size="large"
+        sx={{ display: { xs: 'none', md: 'inline-flex' } }}
+      >
         {t.orderCta}
       </Button>
     </Box>

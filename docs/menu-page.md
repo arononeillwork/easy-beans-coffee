@@ -4,6 +4,11 @@ The whole menu on one page, laid out like the café's printed menu (Easy Beans M
 four parts, each a sheet of paper on the pink ground, with a sticky row of links to jump between
 them and an "Order for collection" button that goes to `/order`.
 
+On a computer the button sits at the end of the jump row, after a divider. On a phone or tablet
+(narrower than 900px) the jump row keeps the whole width and the button is a full-width pill
+docked at the bottom of the screen. It is sticky, not fixed, so it comes to rest under the
+"Want it ready when you get here?" band at the end of the menu and never covers the footer.
+
 | Part | What's on it |
 | --- | --- |
 | Drinks | Daily grind and Specialties as price tables (hot / iced), the milk and syrup boxes with Can it!, cold drinks, alcohol |
