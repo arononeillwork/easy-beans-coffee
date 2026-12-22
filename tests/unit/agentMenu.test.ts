@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Square } from 'square';
 import { normalizeCatalog } from '@/server/square/catalog';
-import { applyAgentMenu, boardDrinks, cheapestFirst, parseAgentMenu, type AgentMenu, type AgentMenuItem } from '@/features/menu/agentMenu';
+import { applyAgentMenu, boardDrinks, cheapestFirst, forWebsite, parseAgentMenu, websiteDrinks, type AgentMenu, type AgentMenuItem } from '@/features/menu/agentMenu';
 import { buildDisplayBoard } from '@/features/menu/display/boardData';
 import { composePrice, initialChoice } from '@/features/menu/compose';
 import { EMPTY_PRICE_BOOK, indexPriceBook, toPriceBook } from '@/features/menu/priceBook';
@@ -277,7 +277,9 @@ test('sections named in both languages, as the agent sends them, put each item w
   assert.equal(sectionOf('Tropical Touch'), 'smoothies');
   assert.equal(sectionOf('Green Machine'), 'smoothies');
   assert.equal(sectionOf('Green Tea'), 'speciality');
-  assert.equal(sectionOf('Espresso - Single Shot'), 'coffee');
+  // The till's "Espresso - Single Shot" is the site's own Espresso, not a second item.
+  assert.equal(sectionOf('Espresso'), 'coffee');
+  assert.equal(sectionOf('Espresso - Single Shot'), undefined);
   assert.equal(sectionOf('Chocolate Croissant'), 'bakery');
   assert.equal(sectionOf('Alhambra Reserva 1925'), 'cold');
   assert.equal(sectionOf('Acai Bowl / Bowl de Açaí'), 'food');
@@ -343,4 +345,47 @@ test('the order page runs cheapest first, the agent’s order between equals, no
   assert.deepEqual(new Set(sorted.slice(4).map((drink) => drink.square)), new Set(['Mocha', 'Americano']));
   // Without any prices the board keeps its own order.
   assert.deepEqual(cheapestFirst(drinks, new Map()), drinks);
+});
+
+test('the website sells one espresso: the till\'s single shot as "Espresso", priced, and no Double Espresso', () => {
+  const book = toPriceBook(
+    normalizeCatalog(
+      [
+        item('SQ-ESP', 'Espresso - Single Shot', [variation('esp', 'Regular', 240)]),
+        item('SQ-DBL', 'Double Espresso', [variation('dbl', 'Regular', 240)]),
+        item('SQ-FW', 'Flat White', [variation('fw-hot', 'Hot', 380)]),
+      ],
+      LOCATION,
+    ),
+    '2026-12-22',
+  );
+  const menu = agentMenu([
+    {
+      name: 'Classics / Clásicos',
+      extras: false,
+      items: [
+        entry('Espresso - Single Shot', { square_id: 'SQ-ESP' }),
+        entry('Double Espresso', { square_id: 'SQ-DBL' }),
+        entry('Flat White', { square_id: 'SQ-FW' }),
+      ],
+    },
+  ]);
+
+  const site = applyAgentMenu(book, forWebsite(menu)).book;
+  const board = websiteDrinks(site);
+  assert.deepEqual(board.map((drink) => drink.id).sort(), ['espresso', 'flat-white']);
+  const espresso = board.find((drink) => drink.id === 'espresso')!;
+  assert.deepEqual(espresso.name, { en: 'Espresso', es: 'Espresso' });
+  assert.deepEqual(espresso.serves, ['takeaway']);
+  const priced = indexPriceBook(site).get('espresso');
+  assert.equal(priced?.id, 'SQ-ESP');
+  assert.equal(priced?.variations[0].cents, 240);
+
+  // The café's screens are not the website: they keep both.
+  const screen = boardDrinks(applyAgentMenu(book, menu).book).map((drink) => drink.id);
+  assert.ok(screen.includes('double-espresso') && screen.includes('espresso'));
+
+  // Without the agent the site's own board leaves the double off too.
+  assert.ok(!websiteDrinks(EMPTY_PRICE_BOOK).some((drink) => drink.id === 'double-espresso'));
+  assert.ok(websiteDrinks(EMPTY_PRICE_BOOK).some((drink) => drink.id === 'espresso'));
 });

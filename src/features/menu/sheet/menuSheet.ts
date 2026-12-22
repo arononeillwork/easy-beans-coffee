@@ -23,10 +23,10 @@
  */
 
 import { normalizeName } from '@/features/shop/retail';
-import { boardDrinks, type AgentMenu, type AgentMenuItem, type AgentMenuSection } from '../agentMenu';
+import { websiteDrinks, type AgentMenu, type AgentMenuItem, type AgentMenuSection } from '../agentMenu';
 import { baseArt, DRINKS } from '../drinks';
 import { hasArt, resolveArt } from '../drinkArt';
-import type { PriceBook, PricedItem } from '../priceBook';
+import { itemKey, plainName, type PriceBook, type PricedItem } from '../priceBook';
 import type { Bilingual, Drink } from '../types';
 import { marksFor, type Mark } from './marks';
 
@@ -360,7 +360,7 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
   const used = new Set<AgentMenuItem>();
 
   const square = (item: AgentMenuItem) =>
-    (item.square_id ? squareById.get(item.square_id) : undefined) ?? squareByKey.get(normalizeName(item.name));
+    (item.square_id ? squareById.get(item.square_id) : undefined) ?? squareByKey.get(itemKey(item.name));
   const drinkFor = (item: AgentMenuItem, priced: PricedItem | undefined) =>
     (priced ? known.get(priced.key) : undefined) ??
     known.get(normalizeName(item.name)) ??
@@ -524,20 +524,6 @@ function displayName(agentName: string, drink: Drink | undefined, trim: RegExp |
 }
 
 /**
- * "Single shot" is the till's word, not the menu's: "Espresso - Single Shot"
- * reads "Espresso" here. Square and /order keep the name as it is.
- */
-const SINGLE_SHOT = /\s*(?:[-–—:]\s*|\(\s*)single[ -]shot\s*\)?\s*$|^\s*single[ -]shot\s+/i;
-
-function plainName(name: string): string {
-  // Each half of "English / Español" on its own.
-  return name
-    .split(' / ')
-    .map((part) => part.replace(SINGLE_SHOT, '').trim() || part.trim())
-    .join(' / ');
-}
-
-/**
  * Cheapest first, as the owner asked: by each item's lowest price, as the page
  * shows it (the hot price in a hot/iced table). Items at the same price keep
  * the agent's order; one with no price goes last.
@@ -617,7 +603,7 @@ const BOARD_SECTION: Record<Drink['section'], string> = {
 function menuFromBoard(book: PriceBook): AgentMenu {
   const byKey = new Map(book.items.map((item) => [item.key, item]));
   const sections = new Map<string, AgentMenuItem[]>();
-  for (const drink of boardDrinks(book)) {
+  for (const drink of websiteDrinks(book)) {
     const priced = byKey.get(normalizeName(drink.square));
     const variations = priced?.variations ?? [];
     const [first, ...rest] = variations;

@@ -53,7 +53,7 @@ export function CafeFilm({ t }: { t: SiteContent }) {
             />
           </Box>
 
-          <Box sx={{ gridArea: 'cta', alignSelf: 'start' }}>
+          <Box sx={{ gridArea: 'cta', alignSelf: 'start', justifySelf: { xs: 'center', md: 'start' } }}>
             <Button
               href={INSTAGRAM_URL}
               target="_blank"

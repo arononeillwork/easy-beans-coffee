@@ -16,7 +16,7 @@ import { bilingual, menuSheets, type Sheet } from '@/features/menu/sheet/menuShe
  *   - the allergen dots are the agent's once it has them, the printed menu's
  *     until then
  *   - each part lists its items cheapest first
- *   - no boosts box, and "Espresso - Single Shot" reads "Espresso"
+ *   - no boosts box, and "Espresso - Single Shot" reads "Espresso"; no Double Espresso on the website
  */
 
 const feed = {
@@ -73,7 +73,7 @@ test('each section lands on its part of the page, in the page’s order', () => 
     sheets.map((sheet) => sheet.id),
     ['drinks', 'blend', 'food', 'tostadas'],
   );
-  assert.deepEqual(itemNames(sheets, 'classics'), ['Espresso', 'Double Espresso', 'Americano', 'Flat White', 'Mocha']);
+  assert.deepEqual(itemNames(sheets, 'classics'), ['Espresso', 'Americano', 'Flat White', 'Mocha']);
   assert.deepEqual(itemNames(sheets, 'bakes'), ['Croissant', 'Almond Croissant']);
   // "Tostada – " is the block's title, not each line's.
   assert.deepEqual(itemNames(sheets, 'tostadas'), ['Spanish Classic']);
@@ -81,7 +81,7 @@ test('each section lands on its part of the page, in the page’s order', () => 
 
 test('each part lists its items cheapest first, the agent’s order at the same price, no price last', () => {
   // The agent has Flat White first and the espressos last.
-  assert.deepEqual(itemNames(sheets, 'classics'), ['Espresso', 'Double Espresso', 'Americano', 'Flat White', 'Mocha']);
+  assert.deepEqual(itemNames(sheets, 'classics'), ['Espresso', 'Americano', 'Flat White', 'Mocha']);
   assert.deepEqual(itemNames(sheets, 'smoothies'), ['Berry Blast', 'Gym Nut']);
   assert.deepEqual(itemNames(sheets, 'toasties'), ['Ham & Cheese', 'Bacon & Egg']);
 });
