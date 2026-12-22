@@ -1,7 +1,7 @@
 /**
  * The menu page's sheets, drawn like the printed menu: a paper sheet per part
  * of the menu on the site's cream, outlined in rose, white cards on it, coffee as a hot/iced price
- * table, bakes as photo cards, the blend bar and toasties as lists, pancakes
+ * table, bakes as photo cards, the smoothies and toasties as lists, pancakes
  * and tostadas as rows with a photo, and the lettered allergen dots with their
  * key under each sheet.
  *
@@ -18,7 +18,7 @@ import { brand, radius, shadow } from '@/theme/brand';
 import { isMenuPhotoHost, optimized } from '../livePhoto';
 import type { Bilingual } from '../types';
 import { MARK_LABEL, MARK_LETTER, MARKS, type Mark } from './marks';
-import type { OptionGroup, Sheet, SheetBlock, SheetItem, SheetPrice, Tone } from './menuSheet';
+import type { OptionGroup, Sheet, SheetBlock, SheetId, SheetItem, SheetPrice, Tone } from './menuSheet';
 
 type Copy = SiteContent['menuSheet'];
 
@@ -35,6 +35,9 @@ const DISPLAY = 'var(--font-poppins), system-ui, sans-serif';
  * it (see components/marketing/offerSeen), so the header alone.
  */
 const PINNED_HEADER = { xs: 60, md: 68 } as const;
+
+/** The parts listed in the jump links on a phone; wider, all of them. */
+const ON_A_PHONE: ReadonlySet<SheetId> = new Set(['drinks', 'food']);
 
 const PAPER = '#FBF7F2';
 /**
@@ -127,6 +130,9 @@ function Title({ ctx }: { ctx: Ctx }) {
  * Narrower than that there's no room for both in one row (the button covered
  * the parts), so the parts get the whole bar and the button docks at the
  * bottom of the screen instead (OrderDock).
+ *
+ * On a phone only Drinks and Food are listed, centred: the owner's choice.
+ * The other parts are still on the page, a scroll away.
  */
 function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
   const { t, lang } = ctx;
@@ -146,8 +152,9 @@ function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
         display: 'flex',
         alignItems: 'center',
         gap: 1,
-        // Centred only where they all fit: centring a row that overflows cuts off its first part.
-        justifyContent: { xs: 'flex-start', md: 'center' },
+        // Centred only where they all fit: centring a row that overflows cuts off its first part. On a phone that
+        // is the two of them, Drinks and Food; on a tablet every part is listed, so the row starts at the left.
+        justifyContent: { xs: 'center', sm: 'flex-start', md: 'center' },
         overflowX: 'auto',
         scrollbarWidth: 'none',
         '&::-webkit-scrollbar': { display: 'none' },
@@ -160,6 +167,7 @@ function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
           component="a"
           href={`#${sheet.id}`}
           sx={{
+            display: { xs: ON_A_PHONE.has(sheet.id) ? 'block' : 'none', sm: 'block' },
             flexShrink: 0,
             px: 2,
             py: 0.875,
