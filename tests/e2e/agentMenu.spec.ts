@@ -11,10 +11,15 @@ import { OrderPage } from './builders/pages';
  * serves it, and check what a customer sees.
  */
 
+const DESCRIPTIONS: Record<string, string> = {
+  Babyccino: 'Warm milk foam for the little ones.',
+  'Carrot Cake Slice': 'Baked this morning, with walnuts.',
+};
+
 const listed = (name: string): AgentMenuItem => ({
   id: `agent-${name}`,
   name,
-  description: name === 'Babyccino' ? 'Warm milk foam for the little ones.' : null,
+  description: DESCRIPTIONS[name] ?? null,
   photo_url: null,
   featured: false,
   price: null,
@@ -23,7 +28,7 @@ const listed = (name: string): AgentMenuItem => ({
   square_id: null,
 });
 
-/** On Square: a latte and an açaí bowl the agent has taken off the menu, and a babyccino the site has no copy for. */
+/** On Square: a latte and an açaí bowl the agent has taken off the menu, and a babyccino and a carrot cake the site has no copy for. */
 function agentBook() {
   const square = new MenuBuilder()
     .withCategory('Classics', [
@@ -31,7 +36,10 @@ function agentBook() {
       new MenuItemBuilder('Latte').withVariation('Hot', 400).withVariation('Iced', 500).build(),
       new MenuItemBuilder('Babyccino').withVariation('Hot', 150).build(),
     ])
-    .withCategory('Bakery', [new MenuItemBuilder('Croissant').withVariation('Regular', 270).build()])
+    .withCategory('Bakery', [
+      new MenuItemBuilder('Croissant').withVariation('Regular', 270).build(),
+      new MenuItemBuilder('Carrot Cake Slice').withVariation('Regular', 450).build(),
+    ])
     .withCategory('Food', [new MenuItemBuilder('Acai Bowl').withVariation('Regular', 850).build()])
     .build();
   const menu: AgentMenu = {
@@ -41,7 +49,7 @@ function agentBook() {
     generated_at: '2026-11-05T12:00:00Z',
     sections: [
       { name: 'Classics', extras: false, items: [listed('Flat White'), listed('Babyccino')] },
-      { name: 'Bakery', extras: false, items: [listed('Croissant')] },
+      { name: 'Bakery', extras: false, items: [listed('Croissant'), listed('Carrot Cake Slice')] },
     ],
   };
   return applyAgentMenu(toPriceBook(square, '2026-11-05'), menu).book;
@@ -74,12 +82,23 @@ test.describe('drink studio following the Business Agent', () => {
     await order.railEntry('Babyccino').click();
 
     await expect(order.drinkName()).toHaveText('Babyccino');
-    await expect(page.getByText('Warm milk foam for the little ones.')).toBeVisible();
+    // The coffee section shows no descriptions, the agent's included.
+    await expect(page.getByText(DESCRIPTIONS.Babyccino)).toHaveCount(0);
     await expect(order.price()).toContainText('€1,50');
     await expect(page.getByText('Foto muy pronto').first()).toBeVisible();
 
     await order.addButton().click();
     await expect(order.cartBadge()).toHaveText('1');
+  });
+
+  test('shows the agent’s description for it outside the coffee section', async ({ page }) => {
+    const order = await openStudio(page);
+    await order.menuGroup('Comida').click();
+    await order.railEntry('Carrot Cake Slice').click();
+
+    await expect(order.drinkName()).toHaveText('Carrot Cake Slice');
+    await expect(page.getByText(DESCRIPTIONS['Carrot Cake Slice'])).toBeVisible();
+    await expect(order.price()).toContainText('€4,50');
   });
 
   test('leaves out a part of the menu the agent has emptied', async ({ page }) => {

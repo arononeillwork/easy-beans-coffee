@@ -99,7 +99,8 @@ export class ShopPage extends SitePage {
   }
 
   cartBadge() {
-    return this.page.locator('header .MuiBadge-badge');
+    // The phone menu keeps a count of its own, hidden on a computer.
+    return this.page.locator('header .MuiBadge-badge').filter({ visible: true });
   }
 
   /** Scoped to the MUI Alert — Next's route announcer is also role="alert". */
