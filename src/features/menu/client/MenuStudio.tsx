@@ -39,10 +39,10 @@ import { displayNameFor, framesToPreload } from "../drinkArt";
 import { livePhotosToPreload, photoFor, THUMB_WIDTH } from "../livePhoto";
 import { boardDrinks, cheapestFirst } from "../agentMenu";
 import { GROUPS, SECTIONS, groupOf } from "../drinks";
-import { indexPriceBook, lowestCents, type PriceBook } from "../priceBook";
+import { indexPriceBook, lowestCents, type PricedItem, type PriceBook } from "../priceBook";
 import { paletteForDrink } from "../palette";
 import { coffeeFacts, type CoffeeFact, type CoffeeFactKind } from "../coffeeFacts";
-import type { DrinkChoice, MenuGroup, Section } from "../types";
+import type { Drink, DrinkChoice, MenuGroup, Section } from "../types";
 import { DrinkStage, type StagePanel } from "./DrinkStage";
 import { ComingSoonRail, OptionRail, PairRail } from "./OptionRail";
 import { DrinkRail, SectionRail, type RailDrink } from "./Rails";
@@ -191,6 +191,9 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
             .replace("{drink}", entry.name[lang])
             .replace("{serve}", labels[entryChoice?.serve ?? "takeaway"]),
           palette: paletteForDrink(entry),
+          hasAside: Object.values(
+            serveChoices(entry, itemFor(entry.square)),
+          ).some(Boolean),
         };
       }),
     [sectionDrinks, choiceFor, itemFor, labels, lang],
@@ -273,9 +276,57 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
     drink.section === "bags" ? coffeeFacts(drink.description[lang]) : null;
 
   /** Hot by default; "Iced" is a switch when Square sells both. */
-  const icedIsChoice = tempIsChoice(drink, item) && temps.includes("iced");
-  /** Only an iced drink goes in a can, so the can needs iced on the menu today. */
-  const canIsChoice = drink.serves.includes("can") && temps.includes("iced");
+  const { iced: icedIsChoice, can: canIsChoice } = serveChoices(drink, item);
+  const hasServeToggles = icedIsChoice || canIsChoice;
+  /** The Iced and can switches: stacked beside the photo on a phone, in the sheet on a laptop. */
+  const serveToggles = (compact: boolean) => (
+    <Box
+      role="group"
+      aria-label={labels.serveLabel}
+      sx={{
+        display: "grid",
+        gridTemplateColumns:
+          !compact && icedIsChoice && canIsChoice ? "1fr 1fr" : "1fr",
+        gap: compact ? 1 : 1.25,
+        maxWidth: compact || (icedIsChoice && canIsChoice) ? "none" : 300,
+        mx: "auto",
+        mb: compact ? 0 : 1.5,
+      }}
+    >
+      {icedIsChoice && (
+        <ToggleChip
+          compact={compact}
+          label={labels.iced}
+          icon={<AcUnitRoundedIcon />}
+          checked={choice.temp === "iced"}
+          accent={palette.accent}
+          onChange={(on) =>
+            update({
+              ...choice,
+              temp: on ? "iced" : "hot",
+              serve: on ? choice.serve : "takeaway",
+            })
+          }
+        />
+      )}
+      {canIsChoice && (
+        <ToggleChip
+          compact={compact}
+          label={labels.can}
+          icon={<CanIcon />}
+          checked={choice.serve === "can"}
+          accent={palette.accent}
+          onChange={(on) =>
+            update({
+              ...choice,
+              serve: on ? "can" : "takeaway",
+              temp: on && temps.includes("iced") ? "iced" : choice.temp,
+            })
+          }
+        />
+      )}
+    </Box>
+  );
 
   const groupOptions: SegmentOption<MenuGroup>[] = GROUPS.filter((entry) =>
     entry.sections.some((id) => filled.has(id)),
@@ -408,6 +459,7 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
           emptyLabel={labels.photoSoon}
           prevLabel={labels.prevDrink}
           nextLabel={labels.nextDrink}
+          aside={hasServeToggles ? serveToggles(true) : undefined}
         />
 
         <DrinkRail
@@ -463,52 +515,11 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
           )}
 
           {/* Every drink comes in a takeaway cup; iced and a can are the two
-            things to switch on. A can is always iced, so switching the can on
+            things to switch on (on a phone they sit beside the photo). A can is always iced, so switching the can on
             ices the drink, and switching ice off takes it out of the can. */}
-          {(icedIsChoice || canIsChoice) && (
-            <Box
-              role="group"
-              aria-label={labels.serveLabel}
-              sx={{
-                display: "grid",
-                gridTemplateColumns:
-                  icedIsChoice && canIsChoice ? "1fr 1fr" : "1fr",
-                gap: 1.25,
-                maxWidth: icedIsChoice && canIsChoice ? "none" : 300,
-                mx: "auto",
-                mb: 1.5,
-              }}
-            >
-              {icedIsChoice && (
-                <ToggleChip
-                  label={labels.iced}
-                  icon={<AcUnitRoundedIcon />}
-                  checked={choice.temp === "iced"}
-                  accent={palette.accent}
-                  onChange={(on) =>
-                    update({
-                      ...choice,
-                      temp: on ? "iced" : "hot",
-                      serve: on ? choice.serve : "takeaway",
-                    })
-                  }
-                />
-              )}
-              {canIsChoice && (
-                <ToggleChip
-                  label={labels.can}
-                  icon={<CanIcon />}
-                  checked={choice.serve === "can"}
-                  accent={palette.accent}
-                  onChange={(on) =>
-                    update({
-                      ...choice,
-                      serve: on ? "can" : "takeaway",
-                      temp: on && temps.includes("iced") ? "iced" : choice.temp,
-                    })
-                  }
-                />
-              )}
+          {hasServeToggles && (
+            <Box sx={{ display: { xs: "none", md: "block" } }}>
+              {serveToggles(false)}
             </Box>
           )}
 
@@ -763,6 +774,11 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
                 sx={{
                   flexGrow: 1,
                   py: 1.75,
+                  // The price stays beside the words on a narrow phone.
+                  px: { xs: 1, sm: 3 },
+                  whiteSpace: "nowrap",
+                  // The very narrowest have no room for one line in Spanish.
+                  "@media (max-width: 359.95px)": { whiteSpace: "normal" },
                   boxShadow: `0 10px 28px ${brand.rosePink}66`,
                   "&.Mui-disabled": { boxShadow: "none" },
                   "&:hover": { boxShadow: `0 12px 32px ${brand.rosePink}88` },
@@ -794,6 +810,16 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
       </Box>
     </Box>
   );
+}
+
+/** Which of the two switches a drink has today. */
+function serveChoices(drink: Drink, item: PricedItem | undefined) {
+  const iced = availableTemps(drink, item).includes("iced");
+  return {
+    iced: iced && tempIsChoice(drink, item),
+    // Only an iced drink goes in a can, so the can needs iced on the menu today.
+    can: iced && drink.serves.includes("can"),
+  };
 }
 
 const GROUP_ICONS: Record<MenuGroup, React.ReactNode> = {

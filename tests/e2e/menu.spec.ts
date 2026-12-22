@@ -276,4 +276,46 @@ test.describe('drink studio', () => {
     await expect(order.photo('flat-white')).toBeVisible();
     await expect(order.price()).toContainText('Pregunta en barra');
   });
+
+  test('puts Iced and the can beside a bigger photo on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const order = await openStudio(page);
+    await order.railEntry('Flat White').click();
+    await expect(order.drinkName()).toHaveText('Flat White');
+    const iced = order.toggle('Con hielo');
+    const can = order.toggle('En lata');
+    await expect(iced).toHaveCount(1);
+
+    const photo = (await order.photo('flat-white').boundingBox())!;
+    const [a, b] = [(await iced.boundingBox())!, (await can.boundingBox())!];
+    // One above the other, right of the photo, and together shorter than it.
+    expect(b.y).toBeGreaterThan(a.y + a.height);
+    expect(a.x).toBeGreaterThanOrEqual(photo.x + photo.width);
+    expect(photo.height).toBeGreaterThan(1.8 * (b.y + b.height - a.y));
+
+    await can.click();
+    await expect(iced).toHaveAttribute('aria-checked', 'true');
+    await expect(order.addButton()).toContainText('4,80');
+  });
+
+  for (const lang of ['es', 'en'] as const) {
+    test(`keeps every part of the menu on one line on a phone (${lang})`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      const order = new OrderPage(page);
+      await order.withPopupDismissed();
+      await order.withLanguage(lang);
+      await order.withPrices(priceBookFixture());
+      await order.open();
+
+      const tabs = page.getByRole('tab');
+      await expect(tabs).toHaveCount(4);
+      const boxes = await Promise.all((await tabs.all()).map((tab) => tab.boundingBox()));
+      for (const box of boxes) {
+        expect(box!.y).toBe(boxes[0]!.y);
+        // Whole on screen: nothing to scroll sideways to find.
+        expect(box!.x).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+      }
+    });
+  }
 });

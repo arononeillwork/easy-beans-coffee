@@ -341,9 +341,28 @@ const ICED = /^iced$/i;
 const SIT_IN = /^(sit[ -]?in|eat[ -]?in|para aqui)$/i;
 const TAKEAWAY = /^(take[ -]?away|to go|para llevar)$/i;
 
+/** A pack size in grams (or millilitres), to compare two of them; null for any other name. */
+function packSize(name: string): number | null {
+  const value = name.trim();
+  if (!SIZE.test(value)) return null;
+  const unit = value.replace(/[\d.,\s]/g, '').toLowerCase();
+  const scale = unit === 'kg' || unit === 'l' ? 1000 : unit === 'cl' ? 10 : 1;
+  return parseFloat(value.replace(',', '.')) * scale;
+}
+
+/**
+ * Coffee bag sizes, smallest first whatever order Square keeps them in. The
+ * first is the one the board opens on, so every bag opens on its 200g photo
+ * and price, not on the 1kg.
+ */
+function smallestFirst(names: string[]): string[] {
+  return [...names].sort((a, b) => (packSize(a) ?? Infinity) - (packSize(b) ?? Infinity));
+}
+
 /** What the item's Square variations mean, read off their names. */
-function variationsOf(item: PricedItem): VariationMap {
-  const names = item.variations.map((variation) => variation.name);
+function variationsOf(item: PricedItem, section: Section): VariationMap {
+  const inSquare = item.variations.map((variation) => variation.name);
+  const names = section === 'bags' ? smallestFirst(inSquare) : inSquare;
   const hot = names.find((name) => HOT.test(name));
   const iced = names.find((name) => ICED.test(name));
   if ((hot || iced) && names.every((name) => HOT.test(name) || ICED.test(name))) return { by: 'temp', hot, iced };
@@ -383,7 +402,7 @@ function withSize(description: string, variations: VariationMap, section: Sectio
 /** An item the site has no copy for, dressed from the agent and Square. */
 function drinkFromAgent(item: PricedItem & { listing: Listing }, id: string): Drink {
   const section = sectionFor(item.listing.section);
-  const variations = variationsOf(item);
+  const variations = variationsOf(item, section);
   const blurb = SECTIONS.find((entry) => entry.id === section)?.blurb;
   const options: OptionRef[] = item.groups.map((group) => KNOWN.get(group.key) ?? { square: group.name, label: same(group.name) });
   return {
