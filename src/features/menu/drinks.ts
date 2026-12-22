@@ -526,6 +526,8 @@ const SMOOTHIES: Drink[] = [
     variations: { by: 'serve', sitIn: 'Sit In', takeaway: 'Takeaway', temp: 'iced' },
     serves: ['takeaway', 'can'],
     options: [],
+    // A new folder name for the reshot cup: photos are cached for a month by address.
+    art: 'green-machine-smoothie',
     madeToOrder: true,
   },
   {
