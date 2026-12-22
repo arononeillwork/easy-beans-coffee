@@ -117,7 +117,7 @@ export const ART_MANIFEST: Record<string, string[]> = {
   "gluten-free-brownie": [
     "na-sit-in"
   ],
-  "green-machine": [
+  "green-machine-smoothie": [
     "iced-can",
     "iced-takeaway"
   ],
