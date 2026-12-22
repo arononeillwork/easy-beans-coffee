@@ -746,6 +746,9 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
                 sx={{
                   flexGrow: 1,
                   py: 1.75,
+                  // The price stays beside the words on a narrow phone.
+                  px: { xs: 1, sm: 3 },
+                  whiteSpace: "nowrap",
                   boxShadow: `0 10px 28px ${brand.rosePink}66`,
                   "&.Mui-disabled": { boxShadow: "none" },
                   "&:hover": { boxShadow: `0 12px 32px ${brand.rosePink}88` },

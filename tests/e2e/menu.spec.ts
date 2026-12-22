@@ -251,4 +251,25 @@ test.describe('drink studio', () => {
     await expect(order.photo('flat-white')).toBeVisible();
     await expect(order.price()).toContainText('Pregunta en barra');
   });
+
+  for (const lang of ['es', 'en'] as const) {
+    test(`keeps every part of the menu on one line on a phone (${lang})`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      const order = new OrderPage(page);
+      await order.withPopupDismissed();
+      await order.withLanguage(lang);
+      await order.withPrices(priceBookFixture());
+      await order.open();
+
+      const tabs = page.getByRole('tab');
+      await expect(tabs).toHaveCount(4);
+      const boxes = await Promise.all((await tabs.all()).map((tab) => tab.boundingBox()));
+      for (const box of boxes) {
+        expect(box!.y).toBe(boxes[0]!.y);
+        // Whole on screen: nothing to scroll sideways to find.
+        expect(box!.x).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+      }
+    });
+  }
 });

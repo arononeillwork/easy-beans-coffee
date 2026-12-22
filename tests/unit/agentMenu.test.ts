@@ -288,3 +288,29 @@ test('sections named in both languages, as the agent sends them, put each item w
     es: 'Bowl de Açaí',
   });
 });
+
+test('a coffee bag opens on its smallest size, whatever order Square keeps them in', () => {
+  const book = toPriceBook(
+    normalizeCatalog(
+      [item('SQ-COCO', 'Coco Brew', [variation('kg', '1kg', 3500), variation('small', '200g', 1500)])],
+      LOCATION,
+    ),
+    '2026-12-22',
+  );
+  const menu = agentMenu([
+    {
+      name: 'Coffee Bags / Bolsas de Café',
+      extras: false,
+      items: [
+        entry('Coco Brew', { square_id: 'SQ-COCO', price: 35, price_label: '1kg', variants: [{ name: '200g', price: 15 }] }),
+      ],
+    },
+  ]);
+  const followed = applyAgentMenu(book, menu).book;
+  const [bag] = boardDrinks(followed);
+  assert.ok(bag.variations.by === 'pick');
+  assert.deepEqual(bag.variations.picks.map((pick) => pick.square), ['200g', '1kg']);
+  const price = composePrice(bag, followed.items[0], initialChoice(bag, followed.items[0]));
+  assert.equal(price.variationId, 'small');
+  assert.equal(price.unitCents, 1500);
+});

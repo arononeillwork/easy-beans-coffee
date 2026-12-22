@@ -54,8 +54,9 @@ const RAIL_SX = {
 
 /**
  * The parts of the chosen half of the menu — Coffee · Speciality · Smoothies ·
- * Cold Drinks, or Bakery · Food. Few enough per group to show whole, so the
- * row centres and wraps instead of scrolling.
+ * Cold Drinks, or Bakery · Food. On a phone they share one line: the pills
+ * split the width between them, and only when the labels can't fit (a very
+ * narrow screen) does the line scroll. Wider, the row centres.
  */
 export function SectionRail<T extends string>({
   label,
@@ -68,32 +69,49 @@ export function SectionRail<T extends string>({
   value: T;
   onChange: (next: T) => void;
 }) {
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const items = useKeepInView(
+    sections.findIndex((section) => section.id === value),
+    scroller,
+  );
+
   return (
     <Box
+      ref={scroller}
       role="tablist"
       aria-label={label}
       sx={{
-        display: "flex",
-        flexWrap: "wrap",
-        justifyContent: "center",
-        gap: 1,
-        px: { xs: 2.5, sm: 3 },
+        ...RAIL_SX,
+        // One part on its own (Coffee Bags) only repeats the switch above it,
+        // so a phone keeps the space for the photo.
+        ...(sections.length < 2 && {
+          "@media (max-width: 599.95px)": { height: 12, py: 0, visibility: "hidden" },
+        }),
+        position: "relative",
+        justifyContent: "safe center",
+        gap: { xs: 0.75, sm: 1 },
+        px: { xs: 2, sm: 3 },
         py: 1.5,
       }}
     >
-      {sections.map((section) => {
+      {sections.map((section, index) => {
         const selected = section.id === value;
         return (
           <Box
             key={section.id}
+            ref={(node: HTMLElement | null) => {
+              items.current[index] = node;
+            }}
             component="button"
             type="button"
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(section.id)}
             sx={{
-              flex: "0 0 auto",
-              px: 2.25,
+              flex: { xs: "1 0 auto", sm: "0 0 auto" },
+              // So a group of two doesn't stretch into two wide bars.
+              maxWidth: { xs: 132, sm: "none" },
+              px: { xs: 1, sm: 2.25 },
               py: 1,
               border: "1px solid",
               borderColor: selected ? "transparent" : brand.ink12,
