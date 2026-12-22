@@ -414,8 +414,6 @@ export const en = {
     closedOn: 'Closed {dates}',
     /** A break in the day, between two opening times. */
     breakNote: 'Closed {time}',
-    /** A day in a row that opens later than the times shown: "Saturday from 10:00". */
-    opensLater: '{day} from {time}',
     allDay: 'Open 24 h',
     contactTitle: 'Contact',
     rights: '© 2026 Easy Beans Coffee',
