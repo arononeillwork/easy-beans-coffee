@@ -37,6 +37,9 @@ import type { FamilyPalette } from '../palette';
  * it just left.
  */
 
+/** Room kept on the right of a phone's stage for the buttons beside the cup. */
+const ASIDE_WIDTH = 140;
+
 const USER_INPUT = ['pointerdown', 'wheel', 'touchstart'] as const;
 
 export interface StagePanel {
@@ -47,6 +50,8 @@ export interface StagePanel {
   name: string;
   alt: string;
   palette: FamilyPalette;
+  /** On a phone this drink's photo moves left, to make room for `aside`. */
+  hasAside?: boolean;
 }
 
 export function DrinkStage({
@@ -56,6 +61,7 @@ export function DrinkStage({
   emptyLabel,
   prevLabel,
   nextLabel,
+  aside,
 }: {
   panels: StagePanel[];
   activeIndex: number;
@@ -63,7 +69,12 @@ export function DrinkStage({
   emptyLabel: string;
   prevLabel: string;
   nextLabel: string;
+  /** Buttons shown beside the current photo, below the laptop layout only. */
+  aside?: React.ReactNode;
 }) {
+  // Decided by the section, not the drink, so swiping never changes the height.
+  const roomy = panels.some((panel) => panel.hasAside);
+  const asideRight = aside ? ASIDE_WIDTH : 0;
   const scroller = useRef<HTMLDivElement>(null);
   const panelRefs = useRef<Array<HTMLDivElement | null>>([]);
   const settling = useRef(false);
@@ -185,6 +196,9 @@ export function DrinkStage({
       sx={{
         position: 'relative',
         overflow: 'hidden',
+        // On a tablet the cup and its buttons stay together in the middle.
+        maxWidth: { xs: roomy ? 560 : 'none', md: 'none' },
+        mx: { xs: 'auto', md: 0 },
         // On a laptop the parent is a fixed-height column: the cup takes the
         // height the title and rail leave over.
         flex: { md: '1 1 0' },
@@ -206,7 +220,11 @@ export function DrinkStage({
           scrollSnapType: 'x mandatory',
           scrollbarWidth: 'none',
           '&::-webkit-scrollbar': { display: 'none' },
-          height: { xs: 'clamp(240px, 34vh, 340px)', md: '100%' },
+          height: {
+            // Taller beside the buttons, so the cup is always the bigger thing.
+            xs: roomy ? 'clamp(276px, 40vh, 340px)' : 'clamp(240px, 34vh, 340px)',
+            md: '100%',
+          },
         }}
       >
         {panels.map((panel, index) => (
@@ -226,7 +244,9 @@ export function DrinkStage({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              py: 2,
+              pt: { xs: roomy ? 0.5 : 2, md: 2 },
+              pb: { xs: roomy ? 2.5 : 2, md: 2 },
+              pr: { xs: panel.hasAside ? `${ASIDE_WIDTH}px` : 0, md: 0 },
             }}
           >
             {panel.src ? (
@@ -238,17 +258,35 @@ export function DrinkStage({
         ))}
       </Box>
 
+      {aside && (
+        <Box
+          sx={{
+            display: { xs: 'block', md: 'none' },
+            position: 'absolute',
+            top: '50%',
+            right: 12,
+            width: ASIDE_WIDTH - 12,
+            transform: 'translateY(-50%)',
+            zIndex: 2,
+          }}
+        >
+          {aside}
+        </Box>
+      )}
+
       {/* Layer 3: arrows and dots. */}
       {panels.length > 1 && (
         <>
           <StageArrow
             side="left"
+            inset={aside ? 2 : 10}
             label={prevLabel}
             disabled={activeIndex <= 0}
             onClick={() => onActiveChange(Math.max(0, activeIndex - 1))}
           />
           <StageArrow
             side="right"
+            inset={aside ? asideRight + 2 : 10}
             label={nextLabel}
             disabled={activeIndex >= panels.length - 1}
             onClick={() => onActiveChange(Math.min(panels.length - 1, activeIndex + 1))}
@@ -258,7 +296,7 @@ export function DrinkStage({
             sx={{
               position: 'absolute',
               left: 0,
-              right: 0,
+              right: { xs: asideRight, md: 0 },
               bottom: 10,
               zIndex: 2,
               display: 'flex',
@@ -300,11 +338,14 @@ export function DrinkStage({
 /** Frosted-glass step arrow, floating on the wash. */
 function StageArrow({
   side,
+  inset,
   label,
   disabled,
   onClick,
 }: {
   side: 'left' | 'right';
+  /** Distance from its edge on a phone, in px. */
+  inset: number;
   label: string;
   disabled: boolean;
   onClick: () => void;
@@ -320,7 +361,7 @@ function StageArrow({
       sx={{
         position: 'absolute',
         top: '50%',
-        [side]: { xs: 10, sm: 20 },
+        [side]: { xs: `${inset}px`, sm: `${inset + 10}px`, md: '20px' },
         transform: 'translateY(-50%)',
         zIndex: 2,
         display: 'inline-flex',
@@ -479,6 +520,8 @@ function EmptyPlate({ label }: { label: string }) {
     <Box
       sx={{
         width: 'min(60vw, 240px)',
+        maxWidth: '100%',
+        maxHeight: '100%',
         aspectRatio: '3 / 4',
         display: 'flex',
         alignItems: 'center',

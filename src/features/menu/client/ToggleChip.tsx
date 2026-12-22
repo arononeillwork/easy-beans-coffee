@@ -21,6 +21,7 @@ export function ToggleChip({
   checked,
   onChange,
   accent,
+  compact = false,
 }: {
   label: string;
   icon: React.ReactNode;
@@ -28,6 +29,8 @@ export function ToggleChip({
   onChange: (next: boolean) => void;
   /** The drink's text-safe accent (a deep hex step). */
   accent: string;
+  /** The narrow one beside the photo on a phone: no ring, the filled disc says it is on. */
+  compact?: boolean;
 }) {
   const ease = `${motion.base} ${motion.easeOutSoft}`;
   return (
@@ -41,13 +44,13 @@ export function ToggleChip({
         display: 'flex',
         alignItems: 'center',
         // Two side by side on a phone, in Spanish, still fit "Con hielo" whole.
-        gap: { xs: 1, sm: 1.25 },
+        gap: compact ? 0.875 : { xs: 1, sm: 1.25 },
         width: '100%',
         minWidth: 0,
-        minHeight: 56,
-        pl: 1,
-        pr: { xs: 1.25, sm: 1.5 },
-        py: 1,
+        minHeight: compact ? 48 : 56,
+        pl: compact ? 0.875 : 1,
+        pr: compact ? 0.75 : { xs: 1.25, sm: 1.5 },
+        py: compact ? 0.75 : 1,
         border: 0,
         borderRadius: '18px',
         cursor: 'pointer',
@@ -78,8 +81,8 @@ export function ToggleChip({
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          width: { xs: 34, sm: 38 },
-          height: { xs: 34, sm: 38 },
+          width: compact ? 30 : { xs: 34, sm: 38 },
+          height: compact ? 30 : { xs: 34, sm: 38 },
           flexShrink: 0,
           borderRadius: '50%',
           backgroundColor: checked ? accent : brand.limewashTint,
@@ -100,7 +103,7 @@ export function ToggleChip({
         sx={{
           flexGrow: 1,
           minWidth: 0,
-          fontSize: '0.9375rem',
+          fontSize: compact ? '0.875rem' : '0.9375rem',
           fontWeight: checked ? 600 : 500,
           color: checked ? brand.ink : brand.ink70,
           whiteSpace: 'nowrap',
@@ -113,7 +116,7 @@ export function ToggleChip({
       </Typography>
 
       {/* Ring when off, a filled check when on: the lists' own marker. */}
-      <Box
+      {!compact && <Box
         aria-hidden
         sx={{
           position: 'relative',
@@ -142,7 +145,7 @@ export function ToggleChip({
         >
           <CheckRoundedIcon sx={{ fontSize: '0.95rem' }} />
         </Box>
-      </Box>
+      </Box>}
     </Box>
   );
 }
