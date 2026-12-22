@@ -37,7 +37,7 @@ import {
 } from "../compose";
 import { displayNameFor, framesToPreload } from "../drinkArt";
 import { livePhotosToPreload, photoFor, THUMB_WIDTH } from "../livePhoto";
-import { boardDrinks, cheapestFirst } from "../agentMenu";
+import { websiteDrinks, cheapestFirst } from "../agentMenu";
 import { GROUPS, SECTIONS, groupOf } from "../drinks";
 import { indexPriceBook, lowestCents, type PricedItem, type PriceBook } from "../priceBook";
 import { paletteForDrink } from "../palette";
@@ -78,7 +78,7 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
   );
 
   /** Every entry on the board: what the Business Agent lists, dressed by drinks.ts where it can be. */
-  const board = useMemo(() => boardDrinks(priceBook), [priceBook]);
+  const board = useMemo(() => websiteDrinks(priceBook), [priceBook]);
   /** Sections with something in them; one the agent has emptied leaves the crumb trail. */
   const filled = useMemo(
     () => new Set(board.map((entry) => entry.section)),

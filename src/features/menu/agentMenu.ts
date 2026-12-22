@@ -36,7 +36,7 @@
 
 import { normalizeName } from '@/features/shop/retail';
 import { DRINKS, KNOWN_OPTIONS, SECTIONS } from './drinks';
-import { indexPriceBook, lowestCents, type Listing, type PriceBook, type PricedItem } from './priceBook';
+import { indexPriceBook, itemKey, lowestCents, type Listing, type PriceBook, type PricedItem } from './priceBook';
 import type { Bilingual, Drink, Family, OptionRef, Section, Serve, VariationMap } from './types';
 
 // ── The feed (business-agent: shared/websiteFeed.ts, version 1) ──────────────
@@ -175,9 +175,22 @@ export function forWebsite(menu: AgentMenu | null): AgentMenu | null {
   return {
     ...menu,
     sections: menu.sections.map((section) =>
-      section.extras ? section : { ...section, items: section.items.filter((item) => item.on_website !== false) },
+      section.extras
+        ? section
+        : { ...section, items: section.items.filter((item) => item.on_website !== false && !isOffWebsite(item.name)) },
     ),
   };
+}
+
+/**
+ * Items the website never shows, whatever the agent or Square lists. The site
+ * sells one espresso: the till's Double Espresso stays at the counter, off
+ * /menu and /order. The in-café screens are not the website and keep it.
+ */
+const OFF_WEBSITE = new Set(['double espresso', 'espresso doble']);
+
+export function isOffWebsite(name: string): boolean {
+  return name.split(' / ').some((half) => OFF_WEBSITE.has(itemKey(half)));
 }
 
 // ── Following it ─────────────────────────────────────────────────────────────
@@ -245,8 +258,8 @@ export function applyAgentMenu(
   const disagreements: string[] = [];
 
   entries.forEach(({ item: entry, section }, order) => {
-    listed.add(normalizeName(entry.name));
-    const item = (entry.square_id ? byId.get(entry.square_id) : undefined) ?? byKey.get(normalizeName(entry.name));
+    listed.add(itemKey(entry.name));
+    const item = (entry.square_id ? byId.get(entry.square_id) : undefined) ?? byKey.get(itemKey(entry.name));
     if (!item || claimed.has(item.id)) return;
     listed.add(item.key);
     claimed.set(item.id, {
@@ -446,6 +459,11 @@ export function boardDrinks(book: PriceBook): Drink[] {
     });
 
   return [...curated, ...extra];
+}
+
+/** The board as the website shows it (/order, /menu): without the items it never shows. */
+export function websiteDrinks(book: PriceBook): Drink[] {
+  return boardDrinks(book).filter((drink) => !isOffWebsite(drink.square));
 }
 
 /**

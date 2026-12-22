@@ -32,12 +32,9 @@ export const en = {
   },
   video: {
     headline: 'From first grind to last sip.',
-    body: 'Counter, grinder and terrace. This is a day at Easy Beans.',
+    body: 'Come for the coffee, stay for the terrace.',
     cta: 'More on Instagram',
     label: 'A normal day at Easy Beans: counter, grinder and terrace',
-    /** The two photographs beside the film. */
-    canAlt: 'A strawberry matcha in an Easy Beans can on a terrace table',
-    cupAlt: 'An ube latte with latte art in a green cup',
   },
   hero: {
     headline: 'Fresh. Sealed. Yours.',

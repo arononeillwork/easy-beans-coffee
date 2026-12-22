@@ -104,6 +104,30 @@ export const EMPTY_PRICE_BOOK: PriceBook = {
 };
 
 /**
+ * "Single shot" is the till's word, not the menu's: "Espresso - Single Shot"
+ * is the menu's "Espresso".
+ */
+const SINGLE_SHOT = /\s*(?:[-–—:]\s*|\(\s*)single[ -]shot\s*\)?\s*$|^\s*single[ -]shot\s+/i;
+
+/** An item's name without the till's "single shot", each half of "English / Español" on its own. */
+export function plainName(name: string): string {
+  return name
+    .split(' / ')
+    .map((part) => part.replace(SINGLE_SHOT, '').trim() || part.trim())
+    .join(' / ');
+}
+
+/**
+ * The key an item is joined on: its plain name, normalized. So the till's
+ * "Espresso - Single Shot" is the site's own Espresso (drinks.ts), with its
+ * name, its copy and its takeaway cup, rather than an item the site has
+ * nothing for.
+ */
+export function itemKey(name: string): string {
+  return normalizeName(plainName(name));
+}
+
+/**
  * Strips the catalog down to prices and identifiers.
  *
  * Item names are the join key, so the whole book is keyed on the normalized
@@ -120,7 +144,7 @@ export function toPriceBook(menu: MenuResponse, day: string): PriceBook {
       items.push({
         id: item.id,
         name: item.name,
-        key: normalizeName(item.name),
+        key: itemKey(item.name),
         categoryName: category.name,
         categoryKey: normalizeName(category.name),
         soldOut: item.soldOut,
