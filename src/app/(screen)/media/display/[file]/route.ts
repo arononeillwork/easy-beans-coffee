@@ -23,7 +23,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ file
   try {
     // Instagram's addresses are absolute; the test stand-in hands out the
     // site's own /media files, which resolve against this request.
-    const res = await fetch(new URL(src, request.url), { cache: 'no-store' });
+    const res = await fetch(new URL(src, request.url), { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
     const type = res.headers.get('content-type') ?? '';
     if (!res.ok || !res.body || !type.startsWith('image/')) return missing(502);
     return new Response(res.body, {

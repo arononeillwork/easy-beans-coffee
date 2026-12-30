@@ -22,6 +22,13 @@ import { fontVariables } from '@/theme/fonts';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://easybeans.es';
 
+/**
+ * No page of the site is worth more than a minute of a function. Every outside
+ * call has its own, shorter limit (src/server/timedFetch.ts); this is the
+ * backstop, so one that slips through costs 60 seconds rather than Vercel's 300.
+ */
+export const maxDuration = 60;
+
 /** Both locales are prerendered at build time — nothing here is request-dependent. */
 export function generateStaticParams() {
   return LANGS.map((lang) => ({ lang }));

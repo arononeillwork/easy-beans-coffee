@@ -60,3 +60,24 @@
 ## Email signups
 
 - Popup submit fails: `SUPABASE_SERVICE_ROLE_KEY` missing (503) or migration 0005 not applied (500 `storage_failed`).
+
+## Pages timing out after 300 seconds ("Vercel Runtime Timeout Error")
+
+What it was (22 December 2026, and a few times before): a feed the pages read had stopped answering (that day the
+Business Agent, while its database was down), and the page being regenerated waited on it until Vercel killed it at
+300 seconds. The feeds had a 4-second limit, but they were cached with `fetch(url, { next: { revalidate }, signal })`,
+and Next takes the signal off such a fetch while it refreshes a stale answer, so the limit never applied.
+
+What stops it now:
+
+- Cached reads go through `src/server/timedFetch.ts` (`timedCachedJson`): Next keeps the answer, and the request under
+  it is uncached, so its timeout always holds. The agent's feeds, Square's catalog, Instagram and the token store use it.
+- Every other server-side `fetch` carries `AbortSignal.timeout(...)`, and the Square and Supabase clients have limits
+  of their own (`src/server/square/client.ts`, `src/server/supabaseAdmin.ts`).
+- `tests/unit/timedFetch.test.ts` runs the readers against a server that takes the connection and never answers, and
+  fails if any server code calls `fetch` without a signal or caches one with `next: { revalidate }`.
+- Site pages have `maxDuration = 60` (the site layout) as a backstop.
+
+If it shows again: Vercel → the project → Logs, filter "Task timed out", and look at what else was failing in the same
+minutes (`/api/health/club` says whether the Business Agent's account API answers). A new outside call without a
+limit is the likely cause; the unit test above names it.

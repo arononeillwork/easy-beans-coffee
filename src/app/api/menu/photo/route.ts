@@ -40,9 +40,11 @@ export async function GET(request: NextRequest) {
   optimizer.searchParams.set('q', '80');
 
   const [upstream, seconds] = await Promise.all([
-    fetch(optimizer, { headers: { accept: request.headers.get('accept') ?? 'image/webp,image/*' }, cache: 'no-store' }),
+    fetch(optimizer, { headers: { accept: request.headers.get('accept') ?? 'image/webp,image/*' }, cache: 'no-store', signal: AbortSignal.timeout(15_000) }).catch(() => null),
     photoCacheSeconds(),
   ]);
+  // The optimizer not answering in time is a missing photo (the page shows its own art), never a request left open.
+  if (!upstream) return new NextResponse('Photo unavailable.', { status: 504 });
   if (!upstream.ok || !upstream.body) return new NextResponse('Photo unavailable.', { status: upstream.status || 502 });
 
   return new NextResponse(upstream.body, {

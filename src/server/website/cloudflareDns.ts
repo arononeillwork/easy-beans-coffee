@@ -68,6 +68,7 @@ async function cf<T>(path: string, init: RequestInit = {}): Promise<T> {
       ...init.headers,
     },
     cache: 'no-store',
+    signal: init.signal ?? AbortSignal.timeout(15_000),
   });
   const body = (await response.json().catch(() => null)) as CloudflareEnvelope<T> | null;
   if (!response.ok || !body?.success) {

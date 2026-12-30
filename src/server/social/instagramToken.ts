@@ -1,4 +1,5 @@
 import 'server-only';
+import { timedCachedJson } from '../timedFetch';
 
 /**
  * The Instagram access token in use: the self-renewed one in Supabase
@@ -10,6 +11,8 @@ import 'server-only';
  */
 
 const CACHE_SECONDS = 3_600;
+/** The token store is one row by its key; without it the token from Vercel is used. */
+const TIMEOUT_MS = 4000;
 
 export type StoredToken = { token: string; expiresAt: string | null; refreshedAt: string | null };
 
@@ -23,12 +26,18 @@ export async function readStoredToken(name: string, cacheSeconds: number | false
   const rest = supabaseRest();
   if (!rest) return null;
   try {
-    const res = await fetch(`${rest.url}/rest/v1/feed_tokens?name=eq.${encodeURIComponent(name)}&select=token,expires_at,refreshed_at`, {
-      headers: { apikey: rest.key, Authorization: `Bearer ${rest.key}` },
-      ...(cacheSeconds === false ? { cache: 'no-store' as const } : { next: { revalidate: cacheSeconds } }),
-    });
-    if (!res.ok) return null;
-    const rows = (await res.json()) as { token?: string; expires_at?: string | null; refreshed_at?: string | null }[];
+    const url = `${rest.url}/rest/v1/feed_tokens?name=eq.${encodeURIComponent(name)}&select=token,expires_at,refreshed_at`;
+    const headers = { apikey: rest.key, Authorization: `Bearer ${rest.key}` };
+    let raw: unknown;
+    if (cacheSeconds === false) {
+      const res = await fetch(url, { headers, cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (!res.ok) return null;
+      raw = await res.json();
+    } else {
+      // Cached, and never waited on for longer than the timeout (../timedFetch.ts); any failure is "no stored token".
+      raw = await timedCachedJson(url, { headers, revalidateSeconds: cacheSeconds, timeoutMs: TIMEOUT_MS });
+    }
+    const rows = raw as { token?: string; expires_at?: string | null; refreshed_at?: string | null }[];
     const row = rows[0];
     return row?.token ? { token: row.token, expiresAt: row.expires_at ?? null, refreshedAt: row.refreshed_at ?? null } : null;
   } catch {
@@ -49,6 +58,7 @@ export async function writeStoredToken(name: string, token: string, expiresAt: s
     },
     body: JSON.stringify({ name, token, expires_at: expiresAt, refreshed_at: new Date().toISOString() }),
     cache: 'no-store',
+    signal: AbortSignal.timeout(TIMEOUT_MS * 2),
   });
   return res.ok;
 }

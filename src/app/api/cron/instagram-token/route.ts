@@ -28,6 +28,7 @@ export async function GET(request: Request) {
 
   const res = await fetch(`${REFRESH_URL}?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`, {
     cache: 'no-store',
+    signal: AbortSignal.timeout(15_000),
   });
   const body = (await res.json().catch(() => ({}))) as {
     access_token?: string;
