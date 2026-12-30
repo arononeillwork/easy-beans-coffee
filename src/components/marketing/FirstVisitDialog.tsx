@@ -11,6 +11,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
+import { track } from '@/features/analytics/client/analytics';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { builtInTopics } from '@/features/newsletter/agentTopics';
 import { useNewsletterTopics } from './NewsletterTopics';
@@ -89,6 +90,7 @@ export function FirstVisitDialog({
       const body = await res.json().catch(() => ({}) as { offerCode?: string | null });
       setOfferCode(body.offerCode ?? null);
       setState('done');
+      track('generate_lead', { lead_source: 'newsletter' });
       onSeen();
     } catch {
       setState('error');

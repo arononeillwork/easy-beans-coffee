@@ -22,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(jobs ? ['/jobs'] : []),
     '/competition',
     '/competition-terms',
+    '/cookies',
   ];
 
   return LANGS.flatMap((lang) =>

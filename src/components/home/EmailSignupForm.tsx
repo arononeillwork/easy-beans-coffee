@@ -5,6 +5,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { track } from '@/features/analytics/client/analytics';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { brand } from '@/theme/brand';
 
@@ -52,6 +53,7 @@ export function EmailSignupForm({
       const body = (await res.json().catch(() => ({}))) as { offerCode?: string | null };
       setCode(body.offerCode ?? null);
       setState('done');
+      track('generate_lead', { lead_source: 'newsletter' });
     } catch {
       setState('error');
     }

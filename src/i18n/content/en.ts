@@ -402,6 +402,14 @@ export const en = {
     unavailableCta: 'See the menu',
     photoAlt: 'A takeaway cappuccino from Easy Beans',
   },
+  cookies: {
+    title: 'Cookies',
+    ask: 'Can we use Google Analytics cookies to see how people use the site and make it better?',
+    more: 'About our cookies',
+    yes: 'Accept',
+    no: 'Decline',
+    change: 'Change my answer',
+  },
   footer: {
     hoursTitle: 'Opening hours',
     /** Fallback only: the live hours come from the Business Agent. */

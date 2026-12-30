@@ -7,6 +7,8 @@ import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { ViewItem } from '@/features/analytics/client/ViewItem';
+import { clubItem } from '@/features/analytics/events';
 import { clubOfferLine, clubSmallPrint } from '@/features/club/agentClub';
 import { JoinClubButton } from '@/features/club/client/JoinClubButton';
 import { LANGS, isLang, localePath } from '@/i18n/config';
@@ -78,6 +80,7 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
 
   return (
     <Container maxWidth="lg" sx={{ pt: { xs: 4, md: 7 }, pb: { xs: 9, md: 14 } }}>
+      <ViewItem item={clubItem(club)} currency={club.currency} />
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' }, gap: { xs: 5, md: 8 }, alignItems: 'center' }}>
         <Stack spacing={{ xs: 2.5, md: 3 }} alignItems="flex-start" data-testid="club-offer">
           <Typography variant="h6" component="p" sx={{ color: brand.rosePinkDeep }}>
@@ -100,7 +103,7 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
           </Typography>
 
           {club.taking_members ? (
-            <JoinClubButton resumeAfterSignIn />
+            <JoinClubButton club={club} resumeAfterSignIn />
           ) : (
             <Typography data-testid="club-closed" sx={{ fontWeight: 500, backgroundColor: brand.white, borderRadius: `${radius.pill}px`, px: 2.5, py: 1.25 }}>
               {copy.closed}
