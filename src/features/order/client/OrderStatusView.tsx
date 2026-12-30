@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import Container from '@mui/material/Container';
@@ -8,6 +9,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
+import { trackPurchase } from '@/features/analytics/client/analytics';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { brand } from '@/theme/brand';
 import { useOrderStatus } from '../hooks/useOrderStatus';
@@ -15,6 +17,7 @@ import { formatEuros } from '../lib/price';
 import { formatSlotLabel } from '../lib/pickupTimes';
 
 const CAFE_TZ = 'Europe/Madrid';
+const NOT_PAID: string[] = ['awaiting_payment', 'failed', 'cancelled'];
 
 interface Props {
   token: string | null;
@@ -25,6 +28,13 @@ interface Props {
 export function OrderStatusView({ token, detailed = false }: Props) {
   const { t } = useLanguage();
   const { data, notFound } = useOrderStatus(token);
+
+  // Straight back from Square (the detailed page) and paid: a sale, counted once.
+  const paid = detailed && !!data && !NOT_PAID.includes(data.status);
+  useEffect(() => {
+    if (paid && data) trackPurchase('order', { cents: data.totalCents, id: data.orderNumber });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paid]);
 
   if (!token || notFound) {
     return (
@@ -46,7 +56,7 @@ export function OrderStatusView({ token, detailed = false }: Props) {
   }
 
   const isReady = data.status === 'ready';
-  const isPaidState = !['awaiting_payment', 'failed', 'cancelled'].includes(data.status);
+  const isPaidState = !NOT_PAID.includes(data.status);
 
   return (
     <Container maxWidth="sm" sx={{ py: { xs: 6, md: 9 } }}>

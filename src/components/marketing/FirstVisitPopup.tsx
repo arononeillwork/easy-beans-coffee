@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { isAsking } from '@/features/analytics/client/Analytics';
+import { CONSENT_EVENT } from '@/features/analytics/client/analytics';
 import { FirstVisitDialog } from './FirstVisitDialog';
 import { hasSeenOffer, isMenuPage, markOfferSeen } from './offerSeen';
 
@@ -28,8 +30,16 @@ export function FirstVisitPopup() {
 
   useEffect(() => {
     if (suppressed || hasSeenOffer()) return;
-    const timer = window.setTimeout(() => setShow(true), 1600);
-    return () => window.clearTimeout(timer);
+    const open = () => setShow(true);
+    // One question at a time: with the cookie question up, this waits for its answer.
+    const timer = window.setTimeout(() => {
+      if (isAsking()) window.addEventListener(CONSENT_EVENT, open, { once: true });
+      else open();
+    }, 1600);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(CONSENT_EVENT, open);
+    };
   }, [suppressed]);
 
   if (!show || suppressed) return null;

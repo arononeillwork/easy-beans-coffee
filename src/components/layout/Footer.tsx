@@ -74,6 +74,7 @@ export async function Footer({ t, lang, hasJobs = false }: { t: SiteContent; lan
     { label: t.nav.story, href: localePath(lang, '/about') },
     ...(hasJobs ? [{ label: t.nav.jobs, href: localePath(lang, '/jobs') }] : []),
     { label: t.nav.account, href: localePath(lang, '/account') },
+    { label: t.cookies.title, href: localePath(lang, '/cookies') },
   ];
   // Only what the café has filled in, in the agent.
   const contact = [

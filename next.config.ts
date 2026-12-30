@@ -74,6 +74,8 @@ const nextConfig: NextConfig = {
       { source: '/shop/:path*', destination: '/es/shop/:path*', permanent: false },
       { source: '/order', destination: '/es/order', permanent: false },
       { source: '/order/:path*', destination: '/es/order/:path*', permanent: false },
+      { source: '/club', destination: '/es/club', permanent: false },
+      { source: '/cookies', destination: '/es/cookies', permanent: false },
       { source: '/account', destination: '/es/account', permanent: false },
       // Jobs: the Business Agent links each job here as /jobs/<id> (and prints its
       // poster at /jobs/<id>/poster, a page of its own, so only an id is matched).

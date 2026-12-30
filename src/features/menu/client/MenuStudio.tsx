@@ -19,6 +19,8 @@ import SpaOutlinedIcon from "@mui/icons-material/SpaOutlined";
 import TipsAndUpdatesOutlinedIcon from "@mui/icons-material/TipsAndUpdatesOutlined";
 import { visuallyHidden } from "@mui/utils";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { useViewItem } from "@/features/analytics/client/ViewItem";
+import { euros } from "@/features/analytics/events";
 import { useCartContext } from "@/features/order/client/CartProvider";
 import { formatEuros, formatMenuPrice } from "@/features/order/lib/price";
 import { PREP_TIME_MIN } from "@/features/order/lib/pickupTimes";
@@ -148,6 +150,9 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
     options.map((entry) => [entry.ref.square, entry]),
   );
   const name = drink && choice ? displayNameFor(drink, choice)[lang] : "";
+  useViewItem(
+    drink && name ? { item_id: item?.id ?? drink.id, item_name: name, item_category: "drink", price: euros(lowestCents(item) ?? 0), quantity: 1 } : null,
+  );
 
   /**
    * Warm every frame this drink can switch to. Without it the first press of

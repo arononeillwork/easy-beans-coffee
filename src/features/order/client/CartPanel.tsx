@@ -15,6 +15,8 @@ import RemoveIcon from '@mui/icons-material/Remove';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
+import { trackCheckout } from '@/features/analytics/client/analytics';
+import { lineItem } from '@/features/analytics/events';
 import { accountApi } from '@/features/account/client/accountApi';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { localePath } from '@/i18n/config';
@@ -163,6 +165,7 @@ export function CartPanel({ cart }: Props) {
         return;
       }
       const { checkoutUrl } = (await res.json()) as { checkoutUrl: string };
+      trackCheckout('order', cart.lines.map((l) => lineItem(l, l.quantity)));
       window.location.assign(checkoutUrl);
     } catch {
       setError(t.errors.generic);

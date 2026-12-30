@@ -23,6 +23,8 @@ import RemoveIcon from '@mui/icons-material/Remove';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { localePath } from '@/i18n/config';
+import { useViewItem } from '@/features/analytics/client/ViewItem';
+import { euros } from '@/features/analytics/events';
 import { useCartContext } from '@/features/order/client/CartProvider';
 import { formatEuros } from '@/features/order/lib/price';
 import type { MenuItem, RetailCollectionSlug } from '@/features/order/types';
@@ -52,6 +54,9 @@ export function ProductDetail({ item, collection, related, isPlaceholder = false
   const [quantity, setQuantity] = useState(1);
 
   const variation = item.variations.find((v) => v.id === variationId);
+  useViewItem(
+    isPlaceholder ? null : { item_id: item.id, item_name: item.name, item_category: item.kind, price: euros(item.variations[0]?.priceCents ?? 0), quantity: 1 },
+  );
 
   const unitPriceCents = useMemo(() => {
     if (!variation) return 0;

@@ -2,6 +2,8 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
+import { track } from '@/features/analytics/client/analytics';
+import { basket, lineItem } from '@/features/analytics/events';
 import { useCartContext } from './CartProvider';
 
 /**
@@ -20,6 +22,13 @@ export function CartDrawer() {
   useEffect(() => {
     if (cart.open) setEverOpened(true);
   }, [cart.open]);
+
+  const { open, lines } = cart;
+  useEffect(() => {
+    if (open && lines.length) track('view_cart', basket(lines.map((l) => lineItem(l, l.quantity))));
+    // Once an opening, not on every change to it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   // Before the first open there is nothing to render and nothing to download.
   // Once loaded the drawer stays mounted, so closing and reopening is instant.
