@@ -30,7 +30,7 @@ test.describe('the menu', () => {
     await expect(jump.getByRole('link', { name: 'Pedir para recoger' })).toHaveAttribute('href', '/es/order');
   });
 
-  test('shows no newsletter: no popup and no bar, as people scan it to read the menu', async ({ page }) => {
+  test('has the newsletter bar but no popup, as people scan it to read the menu', async ({ page }) => {
     // No popup dismissed beforehand: a first visit, from the table QR code.
     await page.goto('/es/menu');
     await expect(page.getByRole('heading', { level: 2, name: 'Bebidas' })).toBeVisible();
@@ -38,7 +38,23 @@ test.describe('the menu', () => {
     await page.waitForTimeout(2500);
     // The offer itself, not any dialog: the dev server can show its own.
     await expect(page.getByRole('dialog').filter({ hasText: /no, gracias/i })).toHaveCount(0);
-    await expect(page.getByText('Suscríbete', { exact: false })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Suscríbete/ })).toBeInViewport();
+    // A jump link lands its part below the pinned bar, header and links.
+    await page.getByRole('navigation', { name: 'Partes del menú' }).getByRole('link', { name: 'Bebidas' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Bebidas' })).toBeInViewport({ ratio: 1 });
+  });
+
+  test('on a phone, the jump links stay clear of the header under a two-line newsletter bar', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await new SitePage(page).withPopupDismissed();
+    await page.goto('/es/menu');
+    const jump = page.getByRole('navigation', { name: 'Partes del menú' });
+    await jump.getByRole('link', { name: 'Bebidas' }).click();
+    await expect(async () => {
+      const header = (await page.locator('header').first().boundingBox())!;
+      const links = (await jump.boundingBox())!;
+      expect(links.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+    }).toPass({ timeout: 10_000 });
   });
 
   test('speaks English at /en/menu, and a bare /menu lands in Spanish', async ({ page }) => {
