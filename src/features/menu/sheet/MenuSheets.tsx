@@ -15,6 +15,7 @@ import type { Lang } from '@/i18n/config';
 import { localePath } from '@/i18n/config';
 import type { SiteContent } from '@/i18n/content/en';
 import { brand, radius, shadow } from '@/theme/brand';
+import { belowPinned } from '@/theme/layout';
 import { isMenuPhotoHost, optimized } from '../livePhoto';
 import type { Bilingual } from '../types';
 import { MARK_LABEL, MARK_LETTER, MARKS, type Mark } from './marks';
@@ -29,16 +30,10 @@ interface Ctx {
 
 const DISPLAY = 'var(--font-poppins), system-ui, sans-serif';
 
-/** The sheet: a warm paper white, a shade lighter than the site's cream. */
-/**
- * The site header, pinned at the top. This page has no newsletter bar above
- * it (see components/marketing/offerSeen), so the header alone.
- */
-const PINNED_HEADER = { xs: 60, md: 68 } as const;
-
 /** The parts listed in the jump links on a phone; wider, all of them. */
 const ON_A_PHONE: ReadonlySet<SheetId> = new Set(['drinks', 'food']);
 
+/** The sheet: a warm paper white, a shade lighter than the site's cream. */
 const PAPER = '#FBF7F2';
 /**
  * The rose of the printed menu, now a line round each sheet rather than the
@@ -142,7 +137,7 @@ function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
       aria-label={t.jump}
       sx={{
         position: 'sticky',
-        top: PINNED_HEADER,
+        top: belowPinned(),
         zIndex: 2,
         mb: { xs: 2, md: 3 },
         // Below md the parts scroll edge to edge, out of the page's side padding.
@@ -346,7 +341,7 @@ function SheetView({ sheet, ctx }: { sheet: Sheet; ctx: Ctx }) {
       aria-labelledby={`${sheet.id}-title`}
       sx={{
         // Below the pinned header and the row of links that stays under it.
-        scrollMarginTop: { xs: PINNED_HEADER.xs + 60, md: PINNED_HEADER.md + 64 },
+        scrollMarginTop: { xs: belowPinned(60).xs, md: belowPinned(64).md },
         backgroundColor: PAPER,
         border: OUTLINE,
         borderRadius: { xs: `${radius.lg}px`, md: '28px' },

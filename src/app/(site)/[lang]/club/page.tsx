@@ -9,7 +9,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { ViewItem } from '@/features/analytics/client/ViewItem';
 import { clubItem } from '@/features/analytics/events';
-import { clubOfferLine, clubSmallPrint } from '@/features/club/agentClub';
+import { clubHoursText, clubOfferLine, clubSmallPrint } from '@/features/club/agentClub';
 import { JoinClubButton } from '@/features/club/client/JoinClubButton';
 import { LANGS, isLang, localePath } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionary';
@@ -65,8 +65,8 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
   }
 
   const n = club.coffees;
-  // The last step says how often the coffee's free: once or n times a week, a day or a month, or whenever they come at
-  // the times.
+  // The last step says how often the coffee's free: once or n times a week, a day or a month, or whenever they come;
+  // with set times, those too, from the agent like the small print's.
   const last = club.unlimited
     ? copy.freeUnlimited
     : club.period === 'day'
@@ -76,7 +76,10 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
         : n > 1
           ? copy.freeMany.replace('{n}', String(n))
           : null;
-  const steps = copy.steps.map((step, i) => (i === copy.steps.length - 1 && last ? { ...step, body: last } : step));
+  const hours = club.hours ? `, ${clubHoursText(club.hours, lang)}` : '';
+  const steps = copy.steps.map((step, i) =>
+    i === copy.steps.length - 1 ? { ...step, body: (last ?? step.body).replace('{hours}', hours) } : step,
+  );
 
   return (
     <Container maxWidth="lg" sx={{ pt: { xs: 4, md: 7 }, pb: { xs: 9, md: 14 } }}>
@@ -97,9 +100,6 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
                 *
               </Box>
             )}
-          </Typography>
-          <Typography sx={{ fontSize: { xs: '1.0625rem', md: '1.1875rem' }, color: brand.ink70, maxWidth: '40ch' }}>
-            {copy.lead}
           </Typography>
 
           {club.taking_members ? (

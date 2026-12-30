@@ -361,24 +361,24 @@ export const en = {
     offerMonthlyMany: '{n} coffees a month for {price} a month',
     /** As many as they like at the times (in the small print), one per order. */
     offerUnlimited: 'Unlimited coffees for {price} a month',
-    lead: 'Join once, then come in and enjoy. We’ll take care of the rest.',
     stepsTitle: 'How it works',
     steps: [
-      { title: 'Join', body: 'Sign in here and pay on Square’s secure checkout.' },
+      { title: 'Join', body: 'Sign in here and pay.' },
       { title: 'Say hello', body: 'At the counter, show your pass or just give your name.' },
-      { title: 'Enjoy', body: 'Your coffee’s free, once a week.' },
+      /** "{hours}", here and in the lines below: ", 9:00–10:30" for a club with set times, or nothing. */
+      { title: 'Enjoy', body: 'Your coffee’s free, once a week{hours}.' },
     ],
     /** Replaces the last step's line when the club is worth more than one a week. */
-    freeMany: 'Your coffee’s free, {n} times a week.',
-    freeUnlimited: 'Your coffee’s free whenever you come in at those times, one per order.',
-    freeDaily: 'Your coffee’s free, once a day, every day.',
+    freeMany: 'Your coffee’s free, {n} times a week{hours}.',
+    freeUnlimited: 'Your coffee’s free whenever you come in{hours}, one per order.',
+    freeDaily: 'Your coffee’s free, once a day{hours}.',
     /** The eyebrow and the search description, for a club of one a day. */
     eyebrowDaily: 'Your daily coffee',
     metaDescriptionDaily: 'A coffee on us every day, for one monthly price. Join the Easy Beans coffee club.',
     /** So many a day, or a month: the last step's line, the eyebrow and the search description. */
-    freeDailyMany: 'Your coffee’s free, {n} times a day, every day.',
-    freeMonthly: 'Your coffee’s free, once a month.',
-    freeMonthlyMany: 'Your coffee’s free, {n} times a month.',
+    freeDailyMany: 'Your coffee’s free, {n} times a day{hours}.',
+    freeMonthly: 'Your coffee’s free, once a month{hours}.',
+    freeMonthlyMany: 'Your coffee’s free, {n} times a month{hours}.',
     eyebrowMonthly: 'Your monthly coffee',
     metaDescriptionMonthly: 'Coffee on us every month, for one monthly price. Join the Easy Beans coffee club.',
     /** The small print under the button: what the free coffee can be; with set times, the footnote to the offer's star ("{hours}": "9:00–10:30"). */

@@ -19,10 +19,9 @@ docked at the bottom of the screen. It is sticky, not fixed, so it comes to rest
 
 A part with nothing on it today is left out.
 
-The table QR code ("Scan for the menu", `easybeanscoffee.com/menu`) opens this page, so it shows
-no newsletter: neither the first-visit popup nor the bar above the header
-(`isMenuPage` in `components/marketing/offerSeen.ts`). Visitors get the offer on the next page
-they open.
+The table QR code ("Scan for the menu", `easybeanscoffee.com/menu`) opens this page, so the
+first-visit newsletter popup doesn't open over it (`isMenuPage` in
+`components/marketing/offerSeen.ts`). The newsletter bar above the header shows, as on every page.
 
 ## Live from the Business Agent
 

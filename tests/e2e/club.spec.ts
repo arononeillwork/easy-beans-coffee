@@ -57,6 +57,9 @@ test.describe('the club page', () => {
     await expect(offer).not.toContainText('Up to');
     await expect(offer).toContainText('Cancel any time');
     await expect(page.getByTestId('club-step')).toHaveCount(3);
+    await expect(page.getByTestId('club-step').first()).toContainText('Sign in here and pay.');
+    // No set times: none in the last step either.
+    await expect(page.getByTestId('club-step').last()).toContainText('Your coffee’s free, once a week.');
     await expect(page.getByTestId('club-join')).toHaveText('Join the club');
     await expect(page.getByTestId('club-closed')).toHaveCount(0);
   });
@@ -80,7 +83,7 @@ test.describe('the club page', () => {
     const offer = page.getByTestId('club-offer');
     await expect(offer).toContainText('Unlimited coffees for €12 a month*');
     await expect(page.getByTestId('club-small-print')).toHaveText('*Any coffee, 9:00–11:00.');
-    await expect(page.getByTestId('club-step').last()).toContainText('whenever you come in at those times, one per order');
+    await expect(page.getByTestId('club-step').last()).toContainText('whenever you come in, 9:00–11:00, one per order');
     await expect(page.getByTestId('club-join')).toHaveText('Join the club');
     await open(page, '/es/club');
     await expect(page.getByTestId('club-offer')).toContainText(/Cafés ilimitados por 12\s€ al mes\*/);
@@ -98,12 +101,13 @@ test.describe('the club page', () => {
     await expect(page.getByTestId('club-small-print')).toHaveText('*Any coffee, 9:00–10:30.');
     await expect(offer).toContainText('Cancel any time.');
     await expect(offer).not.toContainText('a week');
-    await expect(page.getByTestId('club-step').last()).toContainText('Your coffee’s free, once a day, every day.');
+    await expect(page.getByTestId('club-step').last()).toContainText('Your coffee’s free, once a day, 9:00–10:30.');
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /A coffee on us every day/);
     await expect(page.getByTestId('club-join')).toHaveText('Join the club');
     await open(page, '/es/club');
     await expect(page.getByTestId('club-offer')).toContainText(/1 café al día por 12\s€ al mes\*/);
     await expect(page.getByTestId('club-small-print')).toHaveText('*Cualquier café, 9:00–10:30.');
+    await expect(page.getByTestId('club-step').last()).toContainText('Tu café es gratis, una vez al día, 9:00–10:30.');
   });
 
   test('four coffees a month: the offer, how it works and the search description say so, in both languages', async ({ page, request }) => {
