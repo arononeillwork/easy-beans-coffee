@@ -257,6 +257,15 @@ const BLOCKS: BlockSpec[] = [
     trim: /\s+sambo$/i,
   },
   {
+    id: 'tea',
+    sheet: 'food',
+    // A plain list of names and prices, without photos: the owner's choice.
+    layout: 'list',
+    title: { en: 'Tea', es: 'Té' },
+    tone: 'matcha',
+    sections: /^(teas?|tes?|infusion(s|es)?)$/,
+  },
+  {
     id: 'tostadas',
     sheet: 'tostadas',
     layout: 'rows',

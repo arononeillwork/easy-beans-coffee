@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { track } from '@/features/analytics/client/analytics';
+import { basket, lineItem } from '@/features/analytics/events';
 import type { CartLine } from '../types';
 import { loadCart, saveCart, clearCart as clearStored } from '../lib/cartStorage';
 
@@ -12,6 +14,11 @@ export interface CartApi {
   updateQuantity: (lineId: string, quantity: number) => void;
   removeLine: (lineId: string) => void;
   clear: () => void;
+}
+
+/** Tells Google Analytics (when the visitor allows it) that more or fewer of a line are in the basket. */
+function countChange(line: CartLine, by: number) {
+  if (by) track(by > 0 ? 'add_to_cart' : 'remove_from_cart', basket([lineItem(line, Math.abs(by))]));
 }
 
 /** Cart state persisted to localStorage so an accidental refresh keeps the order. */
@@ -28,12 +35,17 @@ export function useCart(): CartApi {
   }, []);
 
   const addLine = useCallback(
-    (line: CartLine) => persist([...lines, line]),
+    (line: CartLine) => {
+      persist([...lines, line]);
+      countChange(line, line.quantity);
+    },
     [lines, persist],
   );
 
   const updateQuantity = useCallback(
     (lineId: string, quantity: number) => {
+      const line = lines.find((l) => l.lineId === lineId);
+      if (line) countChange(line, Math.max(0, quantity) - line.quantity);
       if (quantity <= 0) {
         persist(lines.filter((l) => l.lineId !== lineId));
       } else {
@@ -44,7 +56,11 @@ export function useCart(): CartApi {
   );
 
   const removeLine = useCallback(
-    (lineId: string) => persist(lines.filter((l) => l.lineId !== lineId)),
+    (lineId: string) => {
+      const line = lines.find((l) => l.lineId === lineId);
+      persist(lines.filter((l) => l.lineId !== lineId));
+      if (line) countChange(line, -line.quantity);
+    },
     [lines, persist],
   );
 

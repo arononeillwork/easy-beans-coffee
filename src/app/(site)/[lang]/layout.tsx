@@ -9,6 +9,7 @@ import { Footer } from '@/components/layout/Footer';
 import { FirstVisitPopup } from '@/components/marketing/FirstVisitPopup';
 import { NewsletterTopicsProvider } from '@/components/marketing/NewsletterTopics';
 import { topicsFor } from '@/features/newsletter/agentTopics';
+import { Analytics } from '@/features/analytics/client/Analytics';
 import { CartProvider } from '@/features/order/client/CartProvider';
 import { CartDrawer } from '@/features/order/client/CartDrawer';
 import { LANGS, isLang } from '@/i18n/config';
@@ -122,6 +123,7 @@ export default async function SiteLayout({
                   <Footer t={t} lang={lang} hasJobs={hasJobs} />
                   <FirstVisitPopup />
                   <CartDrawer />
+                  <Analytics />
                 </Box>
               </CartProvider>
             </NewsletterTopicsProvider>

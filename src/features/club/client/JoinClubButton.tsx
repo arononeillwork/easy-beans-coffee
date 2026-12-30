@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
+import { trackCheckout } from '@/features/analytics/client/analytics';
+import { clubItem } from '@/features/analytics/events';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { localePath, type Lang } from '@/i18n/config';
 import { brand } from '@/theme/brand';
@@ -35,11 +37,18 @@ async function askToJoin(lang: Lang): Promise<{ url: string } | { error: string;
  * "Join the club": signed in, straight to Square's checkout with their email
  * filled in; signed out, to sign in or sign up first and then on. With
  * `resumeAfterSignIn` (the club page) it carries on by itself when they arrive
- * back as `?join=1`.
+ * back as `?join=1`. `club` is what they'd be buying, for Google Analytics.
  */
-export function JoinClubButton({ resumeAfterSignIn = false }: { resumeAfterSignIn?: boolean }) {
+export function JoinClubButton({
+  club,
+  resumeAfterSignIn = false,
+}: {
+  club: { name: string; price: number; currency: string };
+  resumeAfterSignIn?: boolean;
+}) {
   const { t, lang } = useLanguage();
   const labels = t.club;
+  const { name, price, currency } = club;
   const [state, setState] = useState<State>('idle');
   /** Square's page to pay a first payment that didn't go through. */
   const [payUrl, setPayUrl] = useState<string | null>(null);
@@ -50,6 +59,7 @@ export function JoinClubButton({ resumeAfterSignIn = false }: { resumeAfterSignI
       setState('sending');
       const answer = await askToJoin(lang);
       if ('url' in answer) {
+        trackCheckout('club', [clubItem({ name, price })], currency);
         window.location.assign(answer.url);
         return;
       }
@@ -68,7 +78,7 @@ export function JoinClubButton({ resumeAfterSignIn = false }: { resumeAfterSignI
         answer.error === 'already_a_member' ? 'member' : answer.error === 'not_taking_members' ? 'closed' : 'failed',
       );
     },
-    [lang],
+    [lang, name, price, currency],
   );
 
   useEffect(() => {

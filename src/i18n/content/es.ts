@@ -361,6 +361,14 @@ export const es: SiteContent = {
     unavailableCta: 'Ver el menú',
     photoAlt: 'Un cappuccino para llevar de Easy Beans',
   },
+  cookies: {
+    title: 'Cookies',
+    ask: '¿Podemos usar cookies de Google Analytics para ver cómo se usa la web y mejorarla?',
+    more: 'Sobre nuestras cookies',
+    yes: 'Aceptar',
+    no: 'Rechazar',
+    change: 'Cambiar mi respuesta',
+  },
   footer: {
     hoursTitle: 'Horario',
     hours: [

@@ -9,6 +9,7 @@ import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlin
 import LocalCafeRoundedIcon from '@mui/icons-material/LocalCafeRounded';
 import WalletIcon from '@mui/icons-material/Wallet';
 import { useLanguage } from '@/i18n/LanguageProvider';
+import { trackPurchase } from '@/features/analytics/client/analytics';
 import { JoinClubButton } from '@/features/club/client/JoinClubButton';
 import { clubAllowance, clubHoursText, parseClubHours } from '@/features/club/agentClub';
 import { formatEuros } from '@/features/order/lib/price';
@@ -117,6 +118,12 @@ export function ClubCard({ name, email }: { name: string | null; email: string |
       clearTimeout(timer);
     };
   }, [joined, email]);
+
+  // Back from the checkout and a member (or Square still telling the agent so): a sale, counted once.
+  const bought = joined && !club?.payment_failed && (!!club?.pass || slow);
+  useEffect(() => {
+    if (bought) trackPurchase('club');
+  }, [bought]);
 
   if (!joined) return club ? <ClubPass club={club} name={name} email={email} wallet={wallet} kept={kept} /> : null;
   // Back from the checkout, the card declined: no welcome, the way to try again.
@@ -345,7 +352,7 @@ export function ClubPass({
               .replace('{price}', formatEuros(Math.round(club.price * 100), lang))}
           </Typography>
           {/* Their own checkout, with their email filled in; `join_url` only says the café is taking members. */}
-          <JoinClubButton />
+          <JoinClubButton club={club} />
         </>
       )}
     </Box>

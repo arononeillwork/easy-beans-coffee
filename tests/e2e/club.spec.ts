@@ -374,6 +374,22 @@ test.describe('the account page', () => {
     await expect(page.getByTestId('club-join')).toHaveCount(0);
   });
 
+  test('joining is one sale in Google Analytics, for a visitor who allows it', async ({ page }) => {
+    await page.route('**/api/analytics', (route) => route.fulfill({ json: { version: 1, measurement_id: 'G-E2ETEST001' } }));
+    await page.route('https://www.googletagmanager.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
+    await page.addInitScript(() => {
+      localStorage.setItem('ebc:analytics-consent', JSON.stringify({ answer: 'yes', at: Date.now() }));
+      const items = [{ item_id: 'coffee-club', item_name: 'Club', price: 12, quantity: 1 }];
+      localStorage.setItem('ebc:analytics-checkout', JSON.stringify({ kind: 'club', items, currency: 'EUR', id: 'join-1', at: Date.now() }));
+    });
+    await signedIn(page, [member]);
+    await open(page, '/en/account?club=joined');
+
+    const sales = () => page.evaluate(() => (window.dataLayer ?? []).map((a) => Array.from(a as ArrayLike<unknown>)).filter((a) => a[1] === 'purchase').map((a) => a[2]));
+    await expect.poll(sales).toHaveLength(1);
+    expect((await sales())[0]).toMatchObject({ transaction_id: 'join-1', value: 12, currency: 'EUR' });
+  });
+
   test('back from the checkout with the card declined: told so straight away, not welcomed, no more asking', async ({ page }) => {
     await page.clock.install();
     const reads = await signedIn(page, [declined]);
