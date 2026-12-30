@@ -41,6 +41,7 @@ const feed = {
     { name: 'Cake / Tarta', items: [{ name: 'Apple Crumble Cheesecake', price: 4.9 }] },
     { name: 'Food / Comida', items: [{ name: 'Chia Fruit Parfait', price: 5.5 }, { name: 'Granola Yogurt Pot', price: 5.5 }] },
     { name: 'Sambos / Toasties', items: [{ name: 'Ham And Cheese Sambo', price: 4.5 }, { name: 'Bacon And Egg Sambo', price: 6 }] },
+    { name: 'Tea / Té', items: [{ name: "Barry's Tea", price: 2.5 }, { name: 'Chamomile / Manzanilla', price: 2.5 }] },
     { name: 'Tostadas', items: [{ name: 'Tostada – Spanish Classic', price: 4.5 }, { name: 'Tostada – Avocado & Eggs', price: 6, on_website: false }] },
     { name: 'Coffee bags', items: [{ name: 'House blend 250g', price: 12 }] },
     { name: 'Weekend Specials / Especiales', items: [{ name: 'Pumpkin Bread', price: 3 }] },
@@ -110,6 +111,13 @@ test('the toasties are a list like the smoothies’, named without "Sambo"', () 
   assert.equal(toasties.layout, 'list');
   assert.equal(block(sheets, 'smoothies')!.layout, 'list');
   assert.deepEqual(toasties.items.map((item) => item.name.en), ['Ham & Cheese', 'Bacon & Egg']);
+});
+
+test('the teas are a plain list, without photos', () => {
+  const tea = block(sheets, 'tea')!;
+  assert.equal(tea.layout, 'list');
+  assert.deepEqual(tea.title, { en: 'Tea', es: 'Té' });
+  assert.deepEqual(tea.items.map((item) => item.name.es), ["Barry's Tea", 'Manzanilla']);
 });
 
 test('the cheesecake and the granola pot stay off this page only', () => {

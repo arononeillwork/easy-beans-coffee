@@ -14,7 +14,7 @@ docked at the bottom of the screen. It is sticky, not fixed, so it comes to rest
 | --- | --- |
 | Drinks | Daily grind and Specialties as price tables (hot / iced), the milk and syrup boxes with Can it!, cold drinks, alcohol |
 | Smoothies & Bakes | Fresh bakes (and cakes) as photo cards, the smoothies (no boosts) |
-| Food | Breakfast, crêpes & pancakes, the açaí bowl with its granola, toppings and sauces, from the kitchen, toasties (a list, like the smoothies) |
+| Food | Breakfast, crêpes & pancakes, the açaí bowl with its granola, toppings and sauces, from the kitchen, toasties (a list, like the smoothies), tea (a list, without photos) |
 | Tostadas | The tostadas (on sourdough) with their extra toppings, deals |
 
 A part with nothing on it today is left out.
