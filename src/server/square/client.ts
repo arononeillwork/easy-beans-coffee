@@ -10,6 +10,9 @@ export function getSquareClient(): SquareClient {
     const env = getSquareEnv();
     client = new SquareClient({
       token: env.accessToken,
+      // Square's SDK waits a minute and tries three times by default: five minutes, the whole of a request.
+      timeoutInSeconds: 15,
+      maxRetries: 1,
       environment:
         env.environment === 'production' ? SquareEnvironment.Production : SquareEnvironment.Sandbox,
     });

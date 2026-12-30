@@ -6,8 +6,8 @@ Who does what:
   confirmation emails, password resets. It generates, sends, expires and
   verifies every code and link — none of that lives in this codebase, and
   there are no auth tables of ours (the old `auth_codes` draft is gone).
-- **Square's Customer Directory** owns the profile: name, phone, birthday,
-  address, plus the seller-defined custom fields (see below). The site never
+- **Square's Customer Directory** owns the profile: name and phone (the site asks for no birthday or
+  address), plus the seller-defined custom fields (see below). The site never
   keeps a second copy.
 - The link between the two is the Square customer id stored in the Supabase
   user's `app_metadata.square_customer_id`, made lazily on the first
@@ -103,7 +103,9 @@ week), the account page shows it first:
   till has a scanner. `src/shared/lib/code128.ts` draws it; no library is loaded.
 - **Someone who isn't a member** gets the club's price and a **Join the club** button to their own checkout
   (below), while the café is taking members.
-- **No club**, or the agent off or unreachable: no card. The page never fails over it.
+- **No club**, or the agent switched off: no card. The page never fails over it.
+- **The agent unreachable** (down, slow, its database restarting): a member still gets their barcode. See
+  "Staying up" below.
 
 `GET /api/account/club` asks the agent server to server (`src/server/businessAgent/accounts.ts`): its
 `account/summary` with the website key (`BUSINESS_AGENT_NEWSLETTER_KEY`) and the email in the body, said to be
@@ -111,6 +113,24 @@ checked (a session here exists only once the address is confirmed). Someone the 
 synced first, with their Square customer. It needs **Accounts & rewards on your website** switched on in the
 agent (Website & SEO); off, the agent answers 404 and there's no card. The agent finds the person by email, so a
 member sees their pass when they signed up here with the email they joined the club with.
+
+### Staying up
+
+A member has to be able to show their barcode whatever the agent is doing:
+
+- **Asked twice.** A read that gets no answer in 6 s, a 5xx or a 429 is asked once more (`readClub`). Joining never
+  is: a second ask could make a second checkout.
+- **"Couldn't ask" is not "no club".** `/api/account/club` then answers `{ club: null, unavailable: true }`, and the
+  card keeps asking (after 5 s, 15 s, 30 s, then every minute) until it gets a clear answer.
+- **The last pass read is kept in the browser** (`src/features/account/clubPassCache.ts`, `localStorage`, for a week,
+  under the email it was read for). While the agent can't be asked the card shows that pass: name, email, barcode and
+  code, with "Your pass still works" in place of this week's coffee, which can't be known. A clear answer replaces
+  it; "not a member" and signing out remove it. Someone who has never opened their pass on that phone has nothing
+  kept, and sees no card until the agent is back.
+- **Watched.** `GET /api/health/club` asks the agent's account API about an address that is nobody's: 200
+  `{ ok: true, ms }`, or 503 with what went wrong. `.github/workflows/club-uptime.yml` asks it every half hour
+  through the café's day (GitHub emails the owner when it fails three times running), and `npm run test:live` checks
+  it each morning. Any outside monitor can be pointed at the same address.
 
 ## Selling the coffee club
 

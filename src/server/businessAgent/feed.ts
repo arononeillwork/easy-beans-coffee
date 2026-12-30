@@ -1,5 +1,6 @@
 import 'server-only';
 import { feedUrl } from '../feedBase';
+import { timedCachedJson, UpstreamStatusError } from '../timedFetch';
 import { liveSiteBase } from './agent';
 
 /**
@@ -16,6 +17,9 @@ import { liveSiteBase } from './agent';
  *   run reads nothing, so trying the site locally never depends on the agent.
  * - **How fresh:** kept `revalidateSeconds` by Next, so a change in the agent is
  *   on the site within that, with no deploy.
+ * - **How long it waits:** `timeoutMs` (4 s) for the whole answer, every time,
+ *   also when Next is refreshing an answer it already holds (../timedFetch.ts
+ *   says why plain `fetch` can't promise that). A stuck agent never holds a page.
  * - **When it fails:** never throws. An agent that's down, slow or answering
  *   something that isn't the feed costs freshness, never the page: the last
  *   answer read is served, and with none `null` (each caller has its own
@@ -60,19 +64,18 @@ export function agentFeed<T>(spec: AgentFeedSpec<T>): () => Promise<T | null> {
     const url = agentFeedUrl(spec.path, spec.env);
     if (!url) return null;
     try {
-      const response = await fetch(feedUrl('agent', url), {
+      const raw = await timedCachedJson(feedUrl('agent', url), {
         headers: { accept: 'application/json' },
-        next: { revalidate: spec.revalidateSeconds },
-        signal: AbortSignal.timeout(spec.timeoutMs ?? TIMEOUT_MS),
+        revalidateSeconds: spec.revalidateSeconds,
+        timeoutMs: spec.timeoutMs ?? TIMEOUT_MS,
       });
-      if (response.status === 404 && spec.noneOn404) lastGood = null;
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const parsed = spec.parse(await response.json());
+      const parsed = spec.parse(raw);
       if (!parsed) throw new Error(`not a ${spec.name} feed (version 1)`);
       lastGood = parsed;
       reported = false;
       return parsed;
     } catch (err) {
+      if (err instanceof UpstreamStatusError && err.status === 404 && spec.noneOn404) lastGood = null;
       if (!reported) {
         reported = true;
         console.warn(

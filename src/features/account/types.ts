@@ -6,22 +6,12 @@ import type { ClubHours } from '@/features/club/agentClub';
  * the server's `CustomerProfile` (src/server/square/customers.ts), which is
  * itself the slice of Square's customer record the site uses.
  */
-export interface AccountAddress {
-  addressLine1: string | null;
-  addressLine2: string | null;
-  locality: string | null;
-  postalCode: string | null;
-}
-
 export interface AccountProfile {
   id: string;
   emailAddress: string | null;
   givenName: string | null;
   familyName: string | null;
   phoneNumber: string | null;
-  /** `YYYY-MM-DD`. */
-  birthday: string | null;
-  address: AccountAddress | null;
 }
 
 /**
@@ -49,13 +39,6 @@ export interface AccountUpdate {
   givenName?: string;
   familyName?: string;
   phoneNumber?: string;
-  birthday?: string;
-  address?: {
-    addressLine1: string;
-    addressLine2?: string;
-    locality?: string;
-    postalCode?: string;
-  } | null;
 }
 
 /**

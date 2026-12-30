@@ -29,17 +29,6 @@ export interface CustomerProfile {
   givenName: string | null;
   familyName: string | null;
   phoneNumber: string | null;
-  /** `YYYY-MM-DD`; Square also allows `0000-MM-DD` to withhold the year. */
-  birthday: string | null;
-  address: CustomerAddress | null;
-}
-
-export interface CustomerAddress {
-  addressLine1: string | null;
-  addressLine2: string | null;
-  /** City or town. */
-  locality: string | null;
-  postalCode: string | null;
 }
 
 /** Fields a signed-in customer may change. `null` clears a field on Square. */
@@ -48,12 +37,7 @@ export interface CustomerProfileInput {
   familyName?: string | null;
   emailAddress?: string;
   phoneNumber?: string | null;
-  birthday?: string | null;
-  address?: CustomerAddress | null;
 }
-
-/** The café is in Spain; the form does not ask, so every address stores as ES. */
-const ADDRESS_COUNTRY = 'ES';
 
 function normaliseEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -75,15 +59,6 @@ function toProfile(customer: Square.Customer): CustomerProfile {
     givenName: customer.givenName ?? null,
     familyName: customer.familyName ?? null,
     phoneNumber: customer.phoneNumber ?? null,
-    birthday: customer.birthday ?? null,
-    address: customer.address
-      ? {
-          addressLine1: customer.address.addressLine1 ?? null,
-          addressLine2: customer.address.addressLine2 ?? null,
-          locality: customer.address.locality ?? null,
-          postalCode: customer.address.postalCode ?? null,
-        }
-      : null,
   };
 }
 
@@ -96,19 +71,6 @@ function toSquareFields(input: CustomerProfileInput): SquareCustomerFields {
   if (input.familyName !== undefined) fields.familyName = input.familyName;
   if (input.emailAddress !== undefined) fields.emailAddress = normaliseEmail(input.emailAddress);
   if (input.phoneNumber !== undefined) fields.phoneNumber = input.phoneNumber;
-  if (input.birthday !== undefined) fields.birthday = input.birthday;
-  if (input.address !== undefined) {
-    // Square merges addresses field by field, so every line is sent
-    // explicitly: null clears it. "Remove my address" is the same write with
-    // every line null — the request type has no null at the address level.
-    fields.address = {
-      addressLine1: input.address?.addressLine1 ?? null,
-      addressLine2: input.address?.addressLine2 ?? null,
-      locality: input.address?.locality ?? null,
-      postalCode: input.address?.postalCode ?? null,
-      country: ADDRESS_COUNTRY,
-    };
-  }
   return fields;
 }
 
@@ -122,16 +84,6 @@ function toCreateFields(input: CustomerProfileInput): Omit<Square.CreateCustomer
   if (input.familyName != null) fields.familyName = input.familyName;
   if (input.emailAddress != null) fields.emailAddress = normaliseEmail(input.emailAddress);
   if (input.phoneNumber != null) fields.phoneNumber = input.phoneNumber;
-  if (input.birthday != null) fields.birthday = input.birthday;
-  if (input.address != null) {
-    fields.address = {
-      addressLine1: input.address.addressLine1 ?? undefined,
-      addressLine2: input.address.addressLine2 ?? undefined,
-      locality: input.address.locality ?? undefined,
-      postalCode: input.address.postalCode ?? undefined,
-      country: ADDRESS_COUNTRY,
-    };
-  }
   return fields;
 }
 

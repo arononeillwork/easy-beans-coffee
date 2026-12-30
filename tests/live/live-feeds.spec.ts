@@ -41,3 +41,18 @@ test('Instagram: the grid shows real posts', async ({ page }) => {
   );
   await expect(first).toHaveAttribute('href', /instagram\.com\/(p|reel)\//);
 });
+
+test('Coffee club: members’ passes can be read from the Business Agent', async ({ request }) => {
+  const res = await request.get('/api/health/club');
+  const body = (await res.json()) as { ok: boolean; outcome: string; ms: number };
+  expect(body.outcome, 'the Business Agent’s account API isn’t answering — no barcode on the account page').toBe('ok');
+  expect(res.status()).toBe(200);
+  // The account page waits 6 s for it; a healthy read is well under that.
+  expect(body.ms, 'the Business Agent is answering slowly').toBeLessThan(4000);
+});
+
+test('Coffee club: the offer is being read from the Business Agent', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ebc:popup-seen', new Date().toISOString()));
+  await page.goto('/en/club');
+  await expect(page.getByTestId('club-offer')).toBeVisible();
+});

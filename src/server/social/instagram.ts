@@ -1,6 +1,10 @@
 import 'server-only';
 import { feedUrl } from '../feedBase';
+import { timedCachedJson, UpstreamStatusError } from '../timedFetch';
 import { getInstagramToken } from './instagramToken';
+
+/** Instagram answers in under a second; a page never waits longer than this for it. */
+const TIMEOUT_MS = 6000;
 
 /**
  * The café TV's own read of the café's Instagram (`graph.instagram.com`), for
@@ -63,7 +67,7 @@ export async function getInstagramPostImageUrl(mediaId: string): Promise<string 
   if (!token) return null;
   const url = feedUrl('instagram', `${GRAPH}/${mediaId}?fields=media_type,media_url,thumbnail_url&access_token=${encodeURIComponent(token)}`);
   try {
-    const res = await fetch(url, { cache: 'no-store' });
+    const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!res.ok) return null;
     return imageOf((await res.json()) as ApiMedia) ?? null;
   } catch {
@@ -83,10 +87,13 @@ async function requestMedia(token: string, limit: number, revalidateSeconds: num
     'instagram',
     `${ENDPOINT}?fields=${FIELDS}&limit=${limit}&access_token=${encodeURIComponent(token)}`,
   );
-  const res = await fetch(url, { next: { revalidate: revalidateSeconds } });
-  if (!res.ok) throw new Error(`Instagram responded ${res.status}`);
-  const body = (await res.json()) as { data?: ApiMedia[] };
-  return body.data ?? [];
+  try {
+    const body = (await timedCachedJson(url, { revalidateSeconds, timeoutMs: TIMEOUT_MS })) as { data?: ApiMedia[] };
+    return body.data ?? [];
+  } catch (err) {
+    if (err instanceof UpstreamStatusError) throw new Error(`Instagram responded ${err.status}`);
+    throw err;
+  }
 }
 
 /** A video's media_url is the file itself; thumbnail_url is the still we want. */
@@ -113,7 +120,7 @@ export async function instagramHealth(): Promise<InstagramHealth> {
   const token = await getInstagramToken(false);
   if (!token) return { state: 'not_set' };
   try {
-    const res = await fetch(`${ENDPOINT}?fields=id&limit=3&access_token=${encodeURIComponent(token)}`, { cache: 'no-store' });
+    const res = await fetch(`${ENDPOINT}?fields=id&limit=3&access_token=${encodeURIComponent(token)}`, { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) });
     const body = (await res.json().catch(() => ({}))) as { data?: unknown[]; error?: { code?: number; message?: string } };
     if (!res.ok) {
       return { state: 'rejected', status: res.status, code: body.error?.code ?? null, message: body.error?.message?.slice(0, 160) ?? null };

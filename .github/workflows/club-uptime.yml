@@ -1,0 +1,32 @@
+# Can members' coffee club passes be read right now? Asks the live site's own
+# check (/api/health/club), which asks the Business Agent's account API the way
+# the account page does. GitHub emails the repo owner when a run fails: the
+# agent or its database is down, or the website key was replaced.
+#
+# Every half hour from before opening to after closing (Madrid), every day.
+# Three tries a minute apart, so one slow answer isn't an alarm. While it's
+# down, members who have opened their pass before still see their barcode.
+name: Coffee club uptime
+
+on:
+  schedule:
+    - cron: '7,37 5-16 * * *'
+  workflow_dispatch:
+
+jobs:
+  club-uptime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the site whether passes can be read
+        env:
+          URL: ${{ vars.LIVE_BASE_URL || 'https://www.easybeanscoffee.com' }}/api/health/club
+        run: |
+          for try in 1 2 3; do
+            status=$(curl -sS -m 30 -o answer.json -w '%{http_code}' "$URL" || echo 000)
+            echo "try $try: HTTP $status $(cat answer.json 2>/dev/null | head -c 300)"
+            if [ "$status" = "200" ] && grep -q '"ok":true' answer.json; then exit 0; fi
+            [ "$try" = 3 ] || sleep 60
+          done
+          echo "::error::Coffee club passes can't be read on the website: the Business Agent's account API isn't answering."
+          exit 1

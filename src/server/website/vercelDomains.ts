@@ -40,6 +40,7 @@ async function vercel<T>(path: string, init: RequestInit = {}): Promise<T> {
     ...init,
     headers: { authorization: `Bearer ${env.token}`, 'content-type': 'application/json', ...init.headers },
     cache: 'no-store',
+    signal: init.signal ?? AbortSignal.timeout(15_000),
   });
   const body = (await response.json().catch(() => ({}))) as T & { error?: { message?: string } };
   if (!response.ok) throw new DomainError(`Vercel: ${body.error?.message ?? `HTTP ${response.status}`}`);

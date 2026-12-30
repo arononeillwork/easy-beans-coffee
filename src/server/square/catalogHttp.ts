@@ -2,6 +2,10 @@ import 'server-only';
 import type { Square } from 'square';
 import { getSquareEnv } from '../env';
 import { feedUrl } from '../feedBase';
+import { timedCachedJson, UpstreamStatusError } from '../timedFetch';
+
+/** For each page of the catalog; Square answers in well under a second. */
+const TIMEOUT_MS = 8000;
 
 /**
  * Catalog reads over plain HTTP rather than the Square SDK.
@@ -92,24 +96,28 @@ export async function listCatalogObjects(
     url.searchParams.set('types', TYPES);
     if (cursor) url.searchParams.set('cursor', cursor);
 
-    const res = await fetch(feedUrl('square', url.toString()), {
-      headers: {
-        Authorization: `Bearer ${env.accessToken}`,
-        'Square-Version': SQUARE_VERSION,
-      },
+    const address = feedUrl('square', url.toString());
+    const headers = { Authorization: `Bearer ${env.accessToken}`, 'Square-Version': SQUARE_VERSION };
+    let raw: unknown;
+    if (options.revalidateSeconds === undefined) {
       // Checkout validates prices against near-live data and must never be
       // served a cached catalog, so it omits revalidateSeconds. Its route is
       // force-dynamic, so there is no prerender to strip.
-      ...(options.revalidateSeconds === undefined
-        ? { cache: 'no-store' as const }
-        : { next: { revalidate: options.revalidateSeconds } }),
-    });
-
-    if (!res.ok) {
-      throw new Error(`Square catalog list responded ${res.status}`);
+      const res = await fetch(address, { headers, cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (!res.ok) throw new Error(`Square catalog list responded ${res.status}`);
+      raw = await res.json();
+    } else {
+      // Cached, and never waited on for longer than the timeout, also while
+      // Next refreshes a stale answer (../timedFetch.ts).
+      try {
+        raw = await timedCachedJson(address, { headers, revalidateSeconds: options.revalidateSeconds, timeoutMs: TIMEOUT_MS });
+      } catch (err) {
+        if (err instanceof UpstreamStatusError) throw new Error(`Square catalog list responded ${err.status}`);
+        throw err;
+      }
     }
 
-    const body = camelizeKeys(await res.json()) as ListResponse;
+    const body = camelizeKeys(raw) as ListResponse;
     objects.push(...(body.objects ?? []));
     cursor = body.cursor;
   } while (cursor);

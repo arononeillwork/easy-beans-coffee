@@ -6,7 +6,7 @@ const API = 'https://graph.instagram.com/v21.0';
 type IgError = { error?: { message?: string; code?: number } };
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API}${path}`, { cache: 'no-store', ...init });
+  const res = await fetch(`${API}${path}`, { cache: 'no-store', signal: AbortSignal.timeout(20_000), ...init });
   const body = (await res.json().catch(() => ({}))) as T & IgError;
   if (!res.ok || body.error) {
     throw new Error(`Instagram ${res.status}: ${body.error?.message ?? 'request failed'}${body.error?.code ? ` (code ${body.error.code})` : ''}`);

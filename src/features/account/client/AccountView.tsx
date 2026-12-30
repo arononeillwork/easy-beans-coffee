@@ -24,6 +24,7 @@ import { brand, radius, shadow } from '@/theme/brand';
 import type { AccountOrder, AccountProfile, AccountUpdate } from '../types';
 import { accountApi } from './accountApi';
 import { ClubCard } from './ClubCard';
+import { forgetClubPass } from '../clubPassCache';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -61,11 +62,6 @@ interface Draft {
   givenName: string;
   familyName: string;
   phoneNumber: string;
-  birthday: string;
-  addressLine1: string;
-  addressLine2: string;
-  locality: string;
-  postalCode: string;
 }
 
 function toDraft(payload: AccountPayload): Draft {
@@ -74,29 +70,14 @@ function toDraft(payload: AccountPayload): Draft {
     givenName: profile.givenName ?? '',
     familyName: profile.familyName ?? '',
     phoneNumber: profile.phoneNumber ?? '',
-    birthday: profile.birthday ?? '',
-    addressLine1: profile.address?.addressLine1 ?? '',
-    addressLine2: profile.address?.addressLine2 ?? '',
-    locality: profile.address?.locality ?? '',
-    postalCode: profile.address?.postalCode ?? '',
   };
 }
 
 function toUpdate(draft: Draft): AccountUpdate {
-  const line1 = draft.addressLine1.trim();
   return {
     givenName: draft.givenName.trim(),
     familyName: draft.familyName.trim(),
     phoneNumber: draft.phoneNumber.trim(),
-    birthday: draft.birthday.trim(),
-    address: line1
-      ? {
-          addressLine1: line1,
-          addressLine2: draft.addressLine2.trim(),
-          locality: draft.locality.trim(),
-          postalCode: draft.postalCode.trim(),
-        }
-      : null,
   };
 }
 
@@ -883,6 +864,7 @@ function ProfileCard({
 
   const signOut = async () => {
     try {
+      forgetClubPass();
       await getSupabaseAuth()?.auth.signOut();
     } finally {
       onSignedOut();
@@ -895,6 +877,7 @@ function ProfileCard({
       const res = await fetch('/api/account', { method: 'DELETE' });
       if (!res.ok) throw new Error(`deletion failed: ${res.status}`);
       // The server already revoked the session; this clears the local copy.
+      forgetClubPass();
       await getSupabaseAuth()
         ?.auth.signOut()
         .catch(() => undefined);
@@ -936,23 +919,8 @@ function ProfileCard({
               sx={{ mb: 2 }}
             />
           </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
+          <Grid size={{ xs: 12 }}>
             <Field label={labels.phone} value={draft.phoneNumber} onChange={set('phoneNumber')} type="tel" autoComplete="tel" />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <Field label={labels.birthday} value={draft.birthday} onChange={set('birthday')} type="date" />
-          </Grid>
-          <Grid size={{ xs: 12 }}>
-            <Field label={labels.addressLine1} value={draft.addressLine1} onChange={set('addressLine1')} autoComplete="address-line1" />
-          </Grid>
-          <Grid size={{ xs: 12 }}>
-            <Field label={labels.addressLine2} value={draft.addressLine2} onChange={set('addressLine2')} autoComplete="address-line2" />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <Field label={labels.locality} value={draft.locality} onChange={set('locality')} autoComplete="address-level2" />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <Field label={labels.postalCode} value={draft.postalCode} onChange={set('postalCode')} autoComplete="postal-code" />
           </Grid>
         </Grid>
 

@@ -27,16 +27,6 @@ const updateSchema = z.object({
   givenName: emptyable(z.string().trim().max(100)),
   familyName: emptyable(z.string().trim().max(100)),
   phoneNumber: emptyable(z.string().trim().regex(PHONE_RE)),
-  birthday: emptyable(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)),
-  address: z
-    .object({
-      addressLine1: z.string().trim().max(200),
-      addressLine2: z.string().trim().max(200).optional(),
-      locality: z.string().trim().max(100).optional(),
-      postalCode: z.string().trim().max(20).optional(),
-    })
-    .nullable()
-    .optional(),
 });
 
 function unauthorised() {
@@ -78,18 +68,6 @@ export async function PUT(request: Request) {
       givenName: parsed.givenName === undefined ? undefined : parsed.givenName || null,
       familyName: parsed.familyName === undefined ? undefined : parsed.familyName || null,
       phoneNumber: parsed.phoneNumber === undefined ? undefined : parsed.phoneNumber || null,
-      birthday: parsed.birthday === undefined ? undefined : parsed.birthday || null,
-      address:
-        parsed.address === undefined
-          ? undefined
-          : parsed.address && parsed.address.addressLine1
-            ? {
-                addressLine1: parsed.address.addressLine1,
-                addressLine2: parsed.address.addressLine2 || null,
-                locality: parsed.address.locality || null,
-                postalCode: parsed.address.postalCode || null,
-              }
-            : null,
     };
 
     const profile = await updateCustomer(customerId, input);

@@ -1,6 +1,6 @@
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { clubFor, joinClub } from '@/server/businessAgent/accounts';
+import { clubApiHealth, clubFor, joinClub, readClub } from '@/server/businessAgent/accounts';
 
 /**
  * The coffee club on the account page, read from the Business Agent
@@ -86,9 +86,10 @@ test('off, no key, accounts not on, or the agent down: no card, nothing thrown, 
   process.env.BUSINESS_AGENT_NEWSLETTER_KEY = 'nl_test_key';
   answers = [json({ error: 'This business doesn’t have accounts on its website.' }, 404)];
   assert.equal(await clubFor(person), null);
-  answers = [async () => { throw new Error('connect ECONNREFUSED'); }];
+  const refused = async () => { throw new Error('connect ECONNREFUSED'); };
+  answers = [refused, refused];
   assert.equal(await clubFor(person), null);
-  answers = [json({ customer: null }), json({ error: 'nope' }, 503)];
+  answers = [json({ customer: null }), json({ error: 'nope' }, 503), json({ error: 'nope' }, 503)];
   assert.equal(await clubFor(person), null);
 
   assert.ok(logged.length >= 3);
@@ -112,4 +113,81 @@ test('joining again after a declined first payment: told so, with Square’s pag
   // Still a member: as before.
   answers = [json({ error: 'already_a_member' }, 409)];
   assert.deepEqual(await joinClub(person.email, 'https://www.easybeanscoffee.com/en/account?club=joined'), { error: 'already_a_member' });
+});
+
+/**
+ * Staying up. The agent having a bad minute must not cost a member their barcode: a read that fails for a passing
+ * reason is asked once more, and one that still fails is "unavailable" (the page keeps the pass it last read),
+ * never mistaken for "no club".
+ */
+const down = async () => { throw new Error('The operation was aborted due to timeout'); };
+
+test('the agent misses once (no answer, 503, 502, 429): asked again, and the member gets their pass', async () => {
+  for (const miss of [down, json({ error: 'unavailable' }, 503), json({}, 502), json({ error: 'slow down' }, 429)]) {
+    calls = [];
+    answers = [miss, json({ customer: { id: 'c1' }, club })];
+    assert.deepEqual(await readClub(person), { state: 'ok', club });
+    assert.equal(calls.length, 2);
+    assert.ok(calls.every((c) => c.url.endsWith('/account/summary')));
+  }
+});
+
+test('the agent down: "unavailable", not "no club", after two tries and no more', async () => {
+  answers = [down, down, json({ customer: { id: 'c1' }, club })];
+  assert.deepEqual(await readClub(person), { state: 'unavailable' });
+  assert.equal(calls.length, 2);
+
+  calls = [];
+  answers = [json({ error: 'unavailable' }, 503), json({ error: 'unavailable' }, 503)];
+  assert.deepEqual(await readClub(person), { state: 'unavailable' });
+  assert.equal(calls.length, 2);
+});
+
+test('the sync missing once is asked again too; failing twice is "unavailable"', async () => {
+  answers = [json({ customer: null }), down, json({ customer_id: 'c9' }), json({ customer: { id: 'c9' }, club })];
+  assert.deepEqual(await readClub(person), { state: 'ok', club });
+  answers = [json({ customer: null }), down, down];
+  assert.deepEqual(await readClub(person), { state: 'unavailable' });
+});
+
+test('a clear no is settled, and never asked twice: accounts off in the agent (404), a wrong key (401), switched off here', async () => {
+  for (const status of [404, 401, 400]) {
+    calls = [];
+    answers = [json({ error: 'no' }, status)];
+    assert.deepEqual(await readClub(person), { state: 'ok', club: null });
+    assert.equal(calls.length, 1);
+  }
+  process.env.BUSINESS_AGENT_SITE_URL = 'off';
+  assert.deepEqual(await readClub(person), { state: 'ok', club: null });
+});
+
+test('a café with no club, answered clearly: "ok" with no club', async () => {
+  answers = [json({ customer: { id: 'c1' } })];
+  assert.deepEqual(await readClub(person), { state: 'ok', club: null });
+});
+
+test('joining is never asked twice: a second ask could make a second checkout', async () => {
+  answers = [down, json({ url: 'https://square.link/u/again' })];
+  assert.deepEqual(await joinClub(person.email, 'https://www.easybeanscoffee.com/en/account?club=joined'), { error: 'unavailable' });
+  assert.equal(calls.length, 1);
+});
+
+test('the uptime check asks about nobody, once, and says what it saw', async () => {
+  answers = [json({ customer: null })];
+  const up = await clubApiHealth();
+  assert.equal(up.ok, true);
+  assert.equal(up.outcome, 'ok');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://agent.test/api/site/1/account/summary');
+  assert.deepEqual(calls[0].body, { email: 'uptime-check@easybeanscoffee.com', email_verified: true });
+
+  calls = [];
+  answers = [json({ error: 'unavailable' }, 503), json({ customer: null })];
+  assert.deepEqual({ ...(await clubApiHealth()), ms: 0 }, { ok: false, outcome: 'http_503', ms: 0 });
+  assert.equal(calls.length, 1);
+
+  answers = [down];
+  assert.equal((await clubApiHealth()).outcome, 'unreachable');
+  delete process.env.BUSINESS_AGENT_NEWSLETTER_KEY;
+  assert.equal((await clubApiHealth()).outcome, 'no_key');
 });

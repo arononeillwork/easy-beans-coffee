@@ -14,6 +14,8 @@ export function getSupabaseAdmin(): SupabaseClient {
     const env = getSupabaseServerEnv();
     client = createClient(env.url, env.serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
+      // Supabase's client waits for ever by default; no request here is worth more than this.
+      global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(10_000) }) },
     });
   }
   return client;
