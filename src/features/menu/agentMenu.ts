@@ -98,6 +98,12 @@ const text = (value: unknown) => (typeof value === 'string' ? value : null);
 const amount = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
 /**
+ * The agent's section of Square's lists (milk, syrups, toppings). It has sent
+ * it with `extras: false` since December 2026, so it goes by its name too.
+ */
+const isExtrasSection = (name: unknown) => typeof name === 'string' && /^extras?$/i.test(name.split(' / ')[0].trim());
+
+/**
  * The feed, checked: version 1, with every item named. Anything else is null,
  * and the site keeps the menu it already had rather than an empty one.
  */
@@ -125,7 +131,7 @@ export function parseAgentMenu(raw: unknown): AgentMenu | null {
         ...withAllergens(allergenNames(item.allergens)),
       });
     }
-    sections.push({ name: text(section.name), extras: section.extras === true, items });
+    sections.push({ name: text(section.name), extras: section.extras === true || isExtrasSection(section.name), items });
   }
   return {
     version: 1,

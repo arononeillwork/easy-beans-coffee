@@ -283,3 +283,14 @@ test('without the agent’s menu the page still has the board’s drinks', () =>
   assert.equal(fallback[0]?.id, 'drinks');
   assert.ok(itemNames(fallback, 'classics')?.includes('Flat White'));
 });
+
+test('the Extras section goes by its name when the agent sends it as an ordinary one', () => {
+  const unmarked = {
+    ...feed,
+    sections: feed.sections.map((section) =>
+      section.name === 'Extras' ? { ...section, extras: false, items: section.items.map((item) => ({ ...item, on_website: false })) } : section,
+    ),
+  };
+  const drawn = menuSheets({ menu: forWebsite(parseAgentMenu(unmarked)), book: EMPTY_PRICE_BOOK, hidden: (name) => /^test\b/i.test(name) });
+  assert.deepEqual(drawn, sheets);
+});
