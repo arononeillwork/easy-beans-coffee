@@ -83,7 +83,7 @@ test.describe('the club page', () => {
     const offer = page.getByTestId('club-offer');
     await expect(offer).toContainText('Unlimited coffees for €12 a month*');
     await expect(page.getByTestId('club-small-print')).toHaveText('*Any coffee, 9:00–11:00.');
-    await expect(page.getByTestId('club-step').last()).toContainText('whenever you come in, 9:00–11:00, one per order');
+    await expect(page.getByTestId('club-step').last()).toContainText('whenever you come in, from 9:00–11:00, one per order');
     await expect(page.getByTestId('club-join')).toHaveText('Join the club');
     await open(page, '/es/club');
     await expect(page.getByTestId('club-offer')).toContainText(/Cafés ilimitados por 12\s€ al mes\*/);
@@ -101,22 +101,24 @@ test.describe('the club page', () => {
     await expect(page.getByTestId('club-small-print')).toHaveText('*Any coffee, 9:00–10:30.');
     await expect(offer).toContainText('Cancel any time.');
     await expect(offer).not.toContainText('a week');
-    await expect(page.getByTestId('club-step').last()).toContainText('Your coffee’s free, once a day, 9:00–10:30.');
+    await expect(page.getByTestId('club-step').last()).toContainText('Your coffee’s free, once a day, from 9:00–10:30.');
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /A coffee on us every day/);
     await expect(page.getByTestId('club-join')).toHaveText('Join the club');
     await open(page, '/es/club');
     await expect(page.getByTestId('club-offer')).toContainText(/1 café al día por 12\s€ al mes\*/);
     await expect(page.getByTestId('club-small-print')).toHaveText('*Cualquier café, 9:00–10:30.');
-    await expect(page.getByTestId('club-step').last()).toContainText('Tu café es gratis, una vez al día, 9:00–10:30.');
+    await expect(page.getByTestId('club-step').last()).toContainText('Tu café es gratis, una vez al día, en este horario: 9:00–10:30.');
   });
 
   test('other times at weekends: the small print and the last step say both, in both languages', async ({ page, request }) => {
     await setClub(request, 'weekend');
     await open(page, '/en/club');
-    await expect(page.getByTestId('club-small-print')).toHaveText('*Any coffee, 9:00–10:30, Mon–Fri; 10:00–11:30, Sat, Sun.');
-    await expect(page.getByTestId('club-step').last()).toContainText('once a day, 9:00–10:30, Mon–Fri; 10:00–11:30, Sat, Sun.');
+    await expect(page.getByTestId('club-small-print')).toHaveText('*Any coffee, 9:00–10:30, Mon–Fri; 10:00–11:30, Sat & Sun.');
+    await expect(page.getByTestId('club-step').last()).toContainText('Your coffee’s free, once a day, from 9:00–10:30, Mon–Fri; 10:00–11:30, Sat & Sun.');
+    // The times start a line of their own.
+    expect(await page.getByTestId('club-step').last().innerText()).toContain('once a day, from\n9:00–10:30, Mon–Fri');
     await open(page, '/es/club');
-    await expect(page.getByTestId('club-small-print')).toHaveText('*Cualquier café, 9:00–10:30, lun–vie; 10:00–11:30, sáb, dom.');
+    await expect(page.getByTestId('club-small-print')).toHaveText('*Cualquier café, 9:00–10:30, lun–vie; 10:00–11:30, sáb y dom.');
   });
 
   test('four coffees a month: the offer, how it works and the search description say so, in both languages', async ({ page, request }) => {
@@ -370,6 +372,78 @@ test.describe('the account page', () => {
     expect(bars!.y - (above!.y + above!.height)).toBeLessThan(24);
   });
 
+  test.describe('cancelling the membership', () => {
+    const leaving = { ...member, pass: { ...member.pass, standing: 'ending', ends_on: '2026-12-25' } };
+    /** Answers the cancel, counting how often it's asked. */
+    async function answerCancel(page: Page, status: number, json: unknown) {
+      const asked: string[] = [];
+      await page.route('**/api/account/club/cancel', (route) => {
+        asked.push(route.request().method());
+        return route.fulfill({ status, json });
+      });
+      return asked;
+    }
+
+    test('a member cancels, just above deleting the account: asked first, then told until when it runs', async ({ page }) => {
+      await signedIn(page, [member]);
+      const asked = await answerCancel(page, 200, { cancelled: true, ends_on: '2026-12-25' });
+      await open(page, '/en/account');
+
+      const section = page.getByTestId('club-cancel');
+      const button = section.getByRole('button', { name: 'Cancel my membership' });
+      await expect(button).toBeVisible();
+      const [cancel, erase] = [await button.boundingBox(), await page.getByRole('button', { name: 'Delete my account' }).boundingBox()];
+      expect(cancel!.y + cancel!.height).toBeLessThan(erase!.y);
+
+      // Changing their mind sends nothing.
+      await button.click();
+      const dialog = page.getByRole('dialog', { name: 'Cancel your coffee club membership?' });
+      await dialog.getByRole('button', { name: 'Keep my membership' }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(asked).toEqual([]);
+
+      await signedIn(page, [leaving]);
+      await button.click();
+      await dialog.getByRole('button', { name: 'Yes, cancel it' }).click();
+      await expect(section).toContainText('Your membership is cancelled. It runs until 25 December');
+      await expect(button).toHaveCount(0);
+      expect(asked).toEqual(['POST']);
+      // The pass is read again: it still works, and says when it ends.
+      await expect(page.getByTestId('club-pass')).toContainText('Ends 25 December.');
+      await expect(page.getByRole('img', { name: /Barcode for member code/ })).toBeVisible();
+    });
+
+    test('when it can’t be cancelled, says so, and the button stays', async ({ page }) => {
+      await signedIn(page, [member]);
+      await answerCancel(page, 503, { error: 'unavailable' });
+      await open(page, '/en/account');
+
+      const section = page.getByTestId('club-cancel');
+      await section.getByRole('button', { name: 'Cancel my membership' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Yes, cancel it' }).click();
+      await expect(section.getByRole('alert')).toContainText('We couldn’t cancel it just now.');
+      await expect(section).not.toContainText('is cancelled');
+      await expect(section.getByRole('button', { name: 'Cancel my membership' })).toBeEnabled();
+    });
+
+    test('cancelled already: until when, with no button, in Spanish too', async ({ page }) => {
+      await signedIn(page, [leaving]);
+      await open(page, '/es/account');
+
+      await expect(page.getByTestId('club-cancel')).toContainText('Tu suscripción está cancelada. Sigue hasta el 25 de diciembre');
+      await expect(page.getByTestId('club-cancel').getByRole('button')).toHaveCount(0);
+    });
+
+    test('not a member: nothing to cancel', async ({ page }) => {
+      await signedIn(page, [notYet]);
+      await open(page, '/en/account');
+
+      await expect(page.getByTestId('club-join')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Delete my account' })).toBeVisible();
+      await expect(page.getByTestId('club-cancel')).toHaveCount(0);
+    });
+  });
+
   const PAY = 'https://app.squareup.com/pay-invoice/e2e';
   /** Signed up, the card declined: not a member, so no pass, and the agent no longer offers to join. */
   const declined = { ...offer, join_url: null, pass: null, payment_failed: { first_month: true, pay_url: PAY } };
@@ -460,7 +534,7 @@ test.describe('the account page', () => {
     await signedIn(page, [{ ...member, daily: true, coffees_per_week: 7, hours }]);
     await open(page, '/en/account');
 
-    await expect(page.getByText('Today’s coffee is ready (9:00–10:30, Mon–Fri; 10:00–11:30, Sat, Sun).')).toBeVisible();
+    await expect(page.getByText('Today’s coffee is ready (9:00–10:30, Mon–Fri; 10:00–11:30, Sat & Sun).')).toBeVisible();
   });
 
   test('a member of a club of one a day: today’s coffee ready, then had until tomorrow', async ({ page }) => {

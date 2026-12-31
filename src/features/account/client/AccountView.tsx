@@ -21,8 +21,9 @@ import { localePath } from '@/i18n/config';
 import { formatEuros } from '@/features/order/lib/price';
 import { getSupabaseAuth } from '@/shared/lib/supabaseAuthClient';
 import { brand, radius, shadow } from '@/theme/brand';
-import type { AccountOrder, AccountProfile, AccountUpdate } from '../types';
+import type { AccountClub, AccountOrder, AccountProfile, AccountUpdate } from '../types';
 import { accountApi } from './accountApi';
+import { CancelClub } from './CancelClub';
 import { ClubCard } from './ClubCard';
 import { forgetClubPass } from '../clubPassCache';
 
@@ -120,6 +121,9 @@ export function AccountView() {
   const [phase, setPhase] = useState<Phase>('loading');
   const [email, setEmail] = useState('');
   const [payload, setPayload] = useState<AccountPayload | null>(null);
+  /** Their coffee club as its card shows it, for cancelling it further down; read again once cancelled. */
+  const [club, setClub] = useState<AccountClub | null>(null);
+  const [clubVersion, setClubVersion] = useState(0);
   /** One notice slot, shown under the page title — "deleted", mostly. */
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -282,11 +286,15 @@ export function AccountView() {
             <ClubCard
               name={[payload.profile.givenName, payload.profile.familyName].filter(Boolean).join(' ') || null}
               email={payload.profile.emailAddress}
+              version={clubVersion}
+              onClub={setClub}
             />
             <OrdersCard />
             <ProfileCard
               payload={payload}
               onSaved={setPayload}
+              club={club}
+              onClubCancelled={() => setClubVersion((v) => v + 1)}
               onSignedOut={() => {
                 setPayload(null);
                 setNotice(null);
@@ -818,11 +826,15 @@ function ProfileCard({
   onSaved,
   onSignedOut,
   onDeleted,
+  club,
+  onClubCancelled,
 }: {
   payload: AccountPayload;
   onSaved: (next: AccountPayload) => void;
   onSignedOut: () => void;
   onDeleted: () => void;
+  club: AccountClub | null;
+  onClubCancelled: () => void;
 }) {
   const { t } = useLanguage();
   const labels = t.account;
@@ -946,6 +958,8 @@ function ProfileCard({
           {labels.signOut}
         </Button>
       </Box>
+
+      <CancelClub club={club} onCancelled={onClubCancelled} />
 
       <Box sx={{ mt: 3, pt: 3, borderTop: `1px solid ${brand.ink06}` }}>
         <Typography variant="h6" component="h3" sx={{ mb: 0.5 }}>

@@ -48,7 +48,7 @@ async function read<T>(path: 'account/summary' | 'account/sync', body: Record<st
 }
 
 async function post<T>(
-  path: 'account/summary' | 'account/sync' | 'account/club/join',
+  path: 'account/summary' | 'account/sync' | 'account/club/join' | 'account/club/cancel',
   body: Record<string, unknown>,
   timeoutMs = TIMEOUT_MS,
 ): Promise<Result<T>> {
@@ -77,7 +77,7 @@ async function post<T>(
 }
 
 /** What happened, never who: no address in the logs. "off" (a laptop, a test run) says nothing. */
-function report(outcome: Outcome, what: 'read' | 'join' = 'read') {
+function report(outcome: Outcome, what: 'read' | 'join' | 'cancel' = 'read') {
   if (outcome === 'off') return;
   // 404: the café hasn't turned on accounts on its website in the agent (Website & SEO).
   if (outcome === 'no_key' || outcome === 'http_404') console.warn('Business Agent coffee club unavailable', { outcome });
@@ -175,5 +175,32 @@ export async function joinClub(email: string, redirectUrl: string): Promise<Join
   }
   if (result.outcome === 'http_409' && result.error === 'payment_failed') return { error: 'payment_failed', pay_url: result.payUrl ?? null };
   report(result.outcome, 'join');
+  return { error: 'unavailable' };
+}
+
+export type CancelClubResult = { cancelled: true; ends_on: string | null } | { error: 'not_a_member' | 'unavailable' };
+
+/**
+ * Cancels this person's membership: the agent has Square stop charging at the
+ * end of the month already billed, and marks them cancelled. `ends_on`: the
+ * last day their coffees count. Never throws, and never says cancelled unless
+ * the agent did; asking again after "unavailable" is safe.
+ */
+export async function cancelClub(email: string): Promise<CancelClubResult> {
+  const result = await post<{ cancelled?: unknown; ends_on?: unknown } | null>(
+    'account/club/cancel',
+    { email: email.trim().toLowerCase(), email_verified: true },
+    // As long as joining: the agent asks Square while the person waits.
+    JOIN_TIMEOUT_MS,
+  );
+  if (result.ok) {
+    if (result.body?.cancelled === true) {
+      return { cancelled: true, ends_on: typeof result.body.ends_on === 'string' ? result.body.ends_on : null };
+    }
+    console.error('Business Agent coffee club cancel failed', { outcome: 'not_confirmed' });
+    return { error: 'unavailable' };
+  }
+  if (result.outcome === 'http_409' && result.error === 'not_a_member') return { error: 'not_a_member' };
+  report(result.outcome, 'cancel');
   return { error: 'unavailable' };
 }

@@ -1,6 +1,6 @@
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { clubApiHealth, clubFor, joinClub, readClub } from '@/server/businessAgent/accounts';
+import { cancelClub, clubApiHealth, clubFor, joinClub, readClub } from '@/server/businessAgent/accounts';
 
 /**
  * The coffee club on the account page, read from the Business Agent
@@ -190,4 +190,23 @@ test('the uptime check asks about nobody, once, and says what it saw', async () 
   assert.equal((await clubApiHealth()).outcome, 'unreachable');
   delete process.env.BUSINESS_AGENT_NEWSLETTER_KEY;
   assert.equal((await clubApiHealth()).outcome, 'no_key');
+});
+
+test('cancelling: asked once with the key and the email in the body, and the last day comes back', async () => {
+  answers = [json({ cancelled: true, ends_on: '2026-12-25' })];
+  assert.deepEqual(await cancelClub(person.email), { cancelled: true, ends_on: '2026-12-25' });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://agent.test/api/site/1/account/club/cancel');
+  assert.equal(calls[0].auth, 'Bearer nl_test_key');
+  assert.deepEqual(calls[0].body, { email: 'lucia@example.com', email_verified: true });
+});
+
+test('cancelling never says it’s done unless the agent did; no address logged', async () => {
+  answers = [json({ error: 'not_a_member' }, 409)];
+  assert.deepEqual(await cancelClub(person.email), { error: 'not_a_member' });
+  for (const miss of [down, json({ error: 'x' }, 503), json({ error: 'x' }, 404), json({}), json(null)]) {
+    answers = [miss];
+    assert.deepEqual(await cancelClub(person.email), { error: 'unavailable' });
+  }
+  assert.ok(!JSON.stringify(logged).toLowerCase().includes('lucia'));
 });

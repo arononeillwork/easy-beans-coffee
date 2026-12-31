@@ -328,6 +328,16 @@ export const en = {
     ordersNone: 'No orders yet. Collection orders you place online appear here.',
     ordersFailed: 'Could not load your orders just now.',
     ordersView: 'View',
+    /** Cancelling the club, just above deleting the account. */
+    clubCancelHeadline: 'Coffee club membership',
+    clubCancelBody: 'Cancel and you won’t be charged for another month. Your membership runs to the end of the month already billed.',
+    clubCancel: 'Cancel my membership',
+    clubCancelAsk: 'Cancel your coffee club membership?',
+    clubCancelConfirm: 'Yes, cancel it',
+    clubCancelKeep: 'Keep my membership',
+    clubCancelledUntil: 'Your membership is cancelled. It runs until {date}, and you won’t be charged for another month.',
+    clubCancelled: 'Your membership is cancelled. You won’t be charged for another month.',
+    clubCancelFailed: 'We couldn’t cancel it just now. Try again in a moment, or ask us at the counter.',
     deleteHeadline: 'Delete account',
     deleteBody:
       'Removes your details and newsletter signup for good. Completed orders stay in the books — the tax office insists.',
@@ -358,10 +368,11 @@ export const en = {
     steps: [
       { title: 'Join', body: 'Sign in here and pay.' },
       { title: 'Say hello', body: 'At the counter, show your pass or just give your name.' },
-      /** "{hours}", here and in the lines below: ", 9:00–10:30" for a club with set times, or nothing. */
+      /** "{hours}", here and in the lines below: ", from" and the times on their own line for a club with set times, or nothing. */
       { title: 'Enjoy', body: 'Your coffee’s free, once a week{hours}.' },
     ],
     /** Replaces the last step's line when the club is worth more than one a week. */
+    freeFrom: ', from',
     freeMany: 'Your coffee’s free, {n} times a week{hours}.',
     freeUnlimited: 'Your coffee’s free whenever you come in{hours}, one per order.',
     freeDaily: 'Your coffee’s free, once a day{hours}.',

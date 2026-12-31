@@ -84,11 +84,13 @@ export function parseClubHours(v: unknown): ClubHours | null {
 }
 
 const DAY_NAMES = { en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], es: ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'] } as const;
+/** Saturday and Sunday together. */
+const BOTH_WEEKEND_DAYS = { en: 'Sat & Sun', es: 'sáb y dom' } as const;
 const clock = (hhmm: string) => hhmm.replace(/^0(\d)/, '$1');
 
 /**
  * "9:00–11:00", with the days when they aren't every day: "9:00–11:00, Mon–Fri" ("lun–vie" in Spanish), as the agent
- * says them; with other times at weekends, both: "9:00–10:30, Mon–Fri; 10:00–11:30, Sat, Sun".
+ * says them; with other times at weekends, both: "9:00–10:30, Mon–Fri; 10:00–11:30, Sat & Sun".
  */
 export function clubHoursText(h: ClubHours, lang: 'en' | 'es'): string {
   if (h.weekend) {
@@ -107,7 +109,7 @@ export function clubHoursText(h: ClubHours, lang: 'en' | 'es'): string {
       if (last && last[last.length - 1] === d - 1) last.push(d);
       else runs.push([d]);
     }
-    dayText = `, ${runs.map((r) => (r.length > 2 ? `${names[r[0] - 1]}–${names[r[r.length - 1] - 1]}` : r.map((d) => names[d - 1]).join(', '))).join(', ')}`;
+    dayText = `, ${runs.map((r) => (r.length > 2 ? `${names[r[0] - 1]}–${names[r[r.length - 1] - 1]}` : r.join() === '6,7' ? BOTH_WEEKEND_DAYS[lang] : r.map((d) => names[d - 1]).join(', '))).join(', ')}`;
   }
   return `${clock(h.from)}–${clock(h.to)}${dayText}`;
 }
