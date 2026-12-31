@@ -99,6 +99,7 @@ const PRINTED: Record<string, Mark[]> = {
   'vanilla protein': [D],
   'chia fruit parfait': [D],
   'chia pudding': [D],
+  'chia deal': [D],
   // Breakfast
   'small irish breakfast': [G, D, E],
   'large irish breakfast': [G, D, E],

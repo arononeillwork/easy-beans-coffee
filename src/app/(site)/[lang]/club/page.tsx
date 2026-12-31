@@ -90,7 +90,7 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
           : null;
   // Other times at weekends: a line each, here and in the small print, easier to read than one long sentence.
   const timeLines = club.hours && clubHoursLines(club.hours, lang);
-  const hours = club.hours && !timeLines ? `, ${clubHoursText(club.hours, lang)}` : '';
+  const hours = club.hours && !timeLines ? `${copy.freeFrom}\n${clubHoursText(club.hours, lang)}` : '';
   const steps = copy.steps.map((step, i) =>
     i === copy.steps.length - 1 ? { ...step, body: (last ?? step.body).replace('{hours}', hours) } : step,
   );
@@ -166,7 +166,8 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
               <Typography variant="h4" component="h3" sx={{ mb: 0.75 }}>
                 {step.title}
               </Typography>
-              <Typography sx={{ color: brand.ink70 }}>{step.body}</Typography>
+              {/* The times start a line of their own. */}
+              <Typography sx={{ color: brand.ink70, whiteSpace: 'pre-line' }}>{step.body}</Typography>
               {timeLines && i === steps.length - 1 && (
                 <Box sx={{ color: brand.ink70, mt: 1 }}>
                   <TimeLines lines={timeLines} />

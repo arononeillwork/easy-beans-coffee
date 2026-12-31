@@ -3,13 +3,16 @@
 import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import RemoveRoundedIcon from '@mui/icons-material/RemoveRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import { formatEuros } from '@/features/order/lib/price';
 import { brand, motion, radius } from '@/theme/brand';
 import { optionName } from '../bilingual';
 import type { PricedGroup } from '../priceBook';
-import type { Lang, OptionRef } from '../types';
+import { mixLeft } from '../compose';
+import type { DrinkChoice, Lang, Mix, OptionRef } from '../types';
 import { SegmentedChoice } from './SegmentedChoice';
 
 /**
@@ -266,6 +269,93 @@ export function PairRail({
         ]}
         onChange={(next) => onChange(next === 'alternative' ? [alternative.name] : [])}
       />
+    </Box>
+  );
+}
+
+/**
+ * What a deal is made up of: a row per type with how many of it, since three
+ * the same is as good a deal as one of each. Once the deal is full the pluses
+ * rest; taking one off opens them again.
+ */
+export function MixRail({
+  mix,
+  choice,
+  onChange,
+  lang,
+  accent,
+  moreLabel,
+  fewerLabel,
+}: {
+  mix: Mix;
+  choice: DrinkChoice;
+  onChange: (next: Record<string, number>) => void;
+  lang: Lang;
+  accent: string;
+  /** "One more {name}", for screen readers. */
+  moreLabel: string;
+  fewerLabel: string;
+}) {
+  const full = mixLeft(mix, choice) === 0;
+  const step = (disabled: boolean) => ({
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 40,
+    height: 40,
+    p: 0,
+    border: `1px solid ${brand.ink12}`,
+    borderRadius: '50%',
+    background: 'none',
+    cursor: disabled ? 'default' : 'pointer',
+    color: disabled ? brand.ink12 : brand.ink70,
+  });
+
+  return (
+    <Box sx={{ mb: 3, mt: 2 }} data-testid="mix-rail">
+      <Typography variant="h6" component="h3" sx={{ color: accent, mb: 0.5 }}>
+        {mix.label[lang]}
+      </Typography>
+      <Box role="group" aria-label={mix.label[lang]}>
+        {mix.types.map((type) => {
+          const count = choice.mix?.[type.id] ?? 0;
+          const name = type.name[lang];
+          const set = (next: number) => onChange({ ...choice.mix, [type.id]: next });
+          return (
+            <Box
+              key={type.id}
+              sx={{ display: 'flex', alignItems: 'center', gap: 0.5, px: 0.5, py: 0.75, borderBottom: `1px solid ${brand.ink06}` }}
+            >
+              <Typography component="span" sx={{ flexGrow: 1, fontSize: '0.9375rem', fontWeight: count > 0 ? 500 : 400, color: brand.ink }}>
+                {name}
+              </Typography>
+              <Box
+                component="button"
+                type="button"
+                aria-label={fewerLabel.replace('{name}', name)}
+                disabled={count === 0}
+                onClick={() => set(count - 1)}
+                sx={step(count === 0)}
+              >
+                <RemoveRoundedIcon fontSize="small" />
+              </Box>
+              <Typography component="span" aria-live="polite" sx={{ minWidth: 28, textAlign: 'center', fontWeight: 500, color: count > 0 ? accent : brand.ink45 }}>
+                {count}
+              </Typography>
+              <Box
+                component="button"
+                type="button"
+                aria-label={moreLabel.replace('{name}', name)}
+                disabled={full}
+                onClick={() => set(count + 1)}
+                sx={step(full)}
+              >
+                <AddRoundedIcon fontSize="small" />
+              </Box>
+            </Box>
+          );
+        })}
+      </Box>
     </Box>
   );
 }

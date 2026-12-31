@@ -39,5 +39,8 @@ export const accountApi = {
 
   deleteAccount: () => call<object>('/api/account', { method: 'DELETE' }),
 
+  /** Cancels their coffee club membership; `ends_on` is the last day it runs. */
+  cancelClub: () => call<{ cancelled: true; ends_on: string | null }>('/api/account/club/cancel', { method: 'POST' }),
+
   fetchOrders: () => call<{ orders: AccountOrder[] }>('/api/account/orders'),
 };

@@ -216,7 +216,7 @@ test('unlimited coffees at set times: read from the feed and said in words, in b
   assert.equal(clubSmallPrint(club, en.club, 'en'), '*Any coffee, 9:00–11:00.');
   // Weekdays only, as the agent says them.
   assert.equal(clubHoursText({ from: '08:30', to: '10:00', days: [1, 2, 3, 4, 5] }, 'en'), '8:30–10:00, Mon–Fri');
-  assert.equal(clubHoursText({ from: '08:30', to: '10:00', days: [6, 7] }, 'es'), '8:30–10:00, sáb, dom');
+  assert.equal(clubHoursText({ from: '08:30', to: '10:00', days: [6, 7] }, 'es'), '8:30–10:00, sáb y dom');
   // Times that don't make sense are left out rather than shown wrong.
   for (const broken of [{ from: '11:00', to: '09:00', days: [1] }, { from: '9', to: '11:00', days: [1] }, { from: '09:00', to: '11:00', days: [] }, 'mornings']) {
     assert.equal(parseClubHours(broken), null);
@@ -229,7 +229,7 @@ test('other times at weekends: both are said, on the page and in the small print
   assert.equal(clubHoursText(hours, 'en'), 'Mon–Fri 9:00–10:30 and Sat–Sun 10:00–11:30');
   assert.deepEqual(clubHoursLines(hours, 'es'), [{ days: 'lun–vie', times: '9:00–10:30' }, { days: 'sáb–dom', times: '10:00–11:30' }]);
   assert.equal(clubHoursLines({ from: '09:00', to: '10:30', days: hours.days }, 'en'), null);
-  assert.equal(clubHoursText({ ...hours, days: [6, 7] }, 'en'), '10:00–11:30, Sat, Sun');
+  assert.equal(clubHoursText({ ...hours, days: [6, 7] }, 'en'), '10:00–11:30, Sat & Sun');
   assert.equal(clubHoursText({ ...hours, days: [1, 3, 5] }, 'en'), '9:00–10:30, Mon, Wed, Fri');
   assert.equal(clubHoursText({ ...hours, days: [1, 2, 3, 4, 5, 6] }, 'es'), 'lun–vie 9:00–10:30 y sáb 10:00–11:30');
   // Never the weekdays' times said for the weekend: weekend times that make no sense are no times at all.

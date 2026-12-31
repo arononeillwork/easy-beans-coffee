@@ -43,6 +43,7 @@ export const KNOWN_OPTIONS: OptionRef[] = [
   FOAM,
   // Worded as the printed breakfast menu has it. The two to choose from are labelled in ./agentMenu, by Square's own number.
   { square: 'Breakfast Extras', label: { en: 'Each additional item', es: 'Cada extra' } },
+  { square: 'Tostada Toppings', label: { en: 'Extra toppings', es: 'Toppings extra' }, leaveOutIncluded: true },
 ];
 
 /** A milk drink: everything, in build order — and the not-yet last. */

@@ -172,7 +172,15 @@ cards. Two per-list flags in `drinks.ts` shape them:
 
 Within each section the items run **cheapest first**, as on `/menu`: by the lowest price an item
 is sold at (the "from" price on its tile), the agent's order between equals, and anything without a
-price last (`cheapestFirst()` in `agentMenu.ts`). Each section opens on its cheapest item.
+price last (`cheapestFirst()` in `agentMenu.ts`). Two sections have an order of the owner's on top of
+that (`inOrderPageOrder()`): cold drinks open on the fresh orange juice and end with the alcohol, and
+food runs açaí, Irish breakfast, tostadas, sambos, pancakes, chia, then anything else. Each section
+opens on its first item.
+
+A tostada's extra toppings leave out what it already comes with, read off its name and description
+(`leaveOutIncluded`). The chia deal asks for its puddings (`Mix`): the flavours are the ones the agent
+sells the chia in, the number is the deal's description ("Any 3…"), and the choice reaches the counter
+as the line's note, since Square has no list for it.
 
 The strip defends its selection: a swipe (always preceded by a real input event) moves the
 selection; a spontaneous scroll reset — rotation, resize, screenshot capture — is detected by

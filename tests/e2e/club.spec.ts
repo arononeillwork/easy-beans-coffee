@@ -83,7 +83,7 @@ test.describe('the club page', () => {
     const offer = page.getByTestId('club-offer');
     await expect(offer).toContainText('Unlimited coffees for €12 a month*');
     await expect(page.getByTestId('club-small-print')).toHaveText('*Any coffee, 9:00–11:00.');
-    await expect(page.getByTestId('club-step').last()).toContainText('whenever you come in, 9:00–11:00, one per order');
+    await expect(page.getByTestId('club-step').last()).toContainText('whenever you come in, from 9:00–11:00, one per order');
     await expect(page.getByTestId('club-join')).toHaveText('Join the club');
     await open(page, '/es/club');
     await expect(page.getByTestId('club-offer')).toContainText(/Cafés ilimitados por 12\s€ al mes\*/);
@@ -101,13 +101,13 @@ test.describe('the club page', () => {
     await expect(page.getByTestId('club-small-print')).toHaveText('*Any coffee, 9:00–10:30.');
     await expect(offer).toContainText('Cancel any time.');
     await expect(offer).not.toContainText('a week');
-    await expect(page.getByTestId('club-step').last()).toContainText('Your coffee’s free, once a day, 9:00–10:30.');
+    await expect(page.getByTestId('club-step').last()).toContainText('Your coffee’s free, once a day, from 9:00–10:30.');
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /A coffee on us every day/);
     await expect(page.getByTestId('club-join')).toHaveText('Join the club');
     await open(page, '/es/club');
     await expect(page.getByTestId('club-offer')).toContainText(/1 café al día por 12\s€ al mes\*/);
     await expect(page.getByTestId('club-small-print')).toHaveText('*Cualquier café, 9:00–10:30.');
-    await expect(page.getByTestId('club-step').last()).toContainText('Tu café es gratis, una vez al día, 9:00–10:30.');
+    await expect(page.getByTestId('club-step').last()).toContainText('Tu café es gratis, una vez al día, en este horario: 9:00–10:30.');
   });
 
   test('other times at weekends: the small print and the last step say both, in both languages', async ({ page, request }) => {
@@ -371,6 +371,135 @@ test.describe('the account page', () => {
     expect(above!.y + above!.height).toBeLessThanOrEqual(bars!.y);
     // Nothing in between: the email sits straight on top of the bars.
     expect(bars!.y - (above!.y + above!.height)).toBeLessThan(24);
+  });
+
+  test.describe('cancelling the membership', () => {
+    const leaving = { ...member, pass: { ...member.pass, standing: 'ending', ends_on: '2026-12-25' } };
+    /** Answers the cancel, counting how often it's asked. */
+    async function answerCancel(page: Page, status: number, json: unknown) {
+      const asked: string[] = [];
+      await page.route('**/api/account/club/cancel', (route) => {
+        asked.push(route.request().method());
+        return route.fulfill({ status, json });
+      });
+      return asked;
+    }
+
+    test('a member cancels, just above deleting the account: asked first, then told until when it runs', async ({ page }) => {
+      await signedIn(page, [member]);
+      const asked = await answerCancel(page, 200, { cancelled: true, ends_on: '2026-12-25' });
+      await open(page, '/en/account');
+
+      const section = page.getByTestId('club-cancel');
+      const button = section.getByRole('button', { name: 'Cancel my membership' });
+      await expect(button).toBeVisible();
+      const [cancel, erase] = [await button.boundingBox(), await page.getByRole('button', { name: 'Delete my account' }).boundingBox()];
+      expect(cancel!.y + cancel!.height).toBeLessThan(erase!.y);
+
+      // Changing their mind sends nothing.
+      await button.click();
+      const dialog = page.getByRole('dialog', { name: 'Cancel your coffee club membership?' });
+      await dialog.getByRole('button', { name: 'Keep my membership' }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(asked).toEqual([]);
+
+      await signedIn(page, [leaving]);
+      await button.click();
+      await dialog.getByRole('button', { name: 'Yes, cancel it' }).click();
+      await expect(section).toContainText('Your membership is cancelled. It runs until 25 December');
+      await expect(button).toHaveCount(0);
+      expect(asked).toEqual(['POST']);
+      // The pass is read again: it still works, and says when it ends.
+      await expect(page.getByTestId('club-pass')).toContainText('Ends 25 December.');
+      await expect(page.getByRole('img', { name: /Barcode for member code/ })).toBeVisible();
+    });
+
+    test('when it can’t be cancelled, says so, and the button stays', async ({ page }) => {
+      await signedIn(page, [member]);
+      await answerCancel(page, 503, { error: 'unavailable' });
+      await open(page, '/en/account');
+
+      const section = page.getByTestId('club-cancel');
+      await section.getByRole('button', { name: 'Cancel my membership' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Yes, cancel it' }).click();
+      await expect(section.getByRole('alert')).toContainText('We couldn’t cancel it just now.');
+      await expect(section).not.toContainText('is cancelled');
+      await expect(section.getByRole('button', { name: 'Cancel my membership' })).toBeEnabled();
+    });
+
+    test('cancelled already: until when, with no button, in Spanish too', async ({ page }) => {
+      await signedIn(page, [leaving]);
+      await open(page, '/es/account');
+
+      await expect(page.getByTestId('club-cancel')).toContainText('Tu suscripción está cancelada. Sigue hasta el 25 de diciembre');
+      await expect(page.getByTestId('club-cancel').getByRole('button')).toHaveCount(0);
+    });
+
+    /** Answers deleting the account, counting how often it's asked. */
+    async function answerDelete(page: Page, status: number, json: unknown) {
+      const asked: string[] = [];
+      await page.route('**/api/account', (route) => {
+        if (route.request().method() !== 'DELETE') return route.fallback();
+        asked.push('DELETE');
+        return route.fulfill({ status, json });
+      });
+      return asked;
+    }
+
+    test('an active member can’t delete their account: told to cancel first', async ({ page }) => {
+      await signedIn(page, [member]);
+      const asked = await answerDelete(page, 200, { ok: true });
+      await open(page, '/en/account');
+      await expect(page.getByTestId('club-cancel')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Delete my account' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Cancel your coffee club membership first' });
+      await expect(dialog).toContainText('your account can’t be deleted yet');
+      await expect(dialog.getByRole('button', { name: 'Yes, delete everything' })).toHaveCount(0);
+      await dialog.getByRole('button', { name: 'OK' }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(asked).toEqual([]);
+    });
+
+    test('the server refusing over a membership this page didn’t know of says the same', async ({ page }) => {
+      await signedIn(page, [notYet]);
+      const asked = await answerDelete(page, 409, { error: 'active_membership' });
+      await open(page, '/en/account');
+
+      await page.getByRole('button', { name: 'Delete my account' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Yes, delete everything' }).click();
+      await expect(page.getByRole('dialog', { name: 'Cancel your coffee club membership first' })).toBeVisible();
+      expect(asked).toEqual(['DELETE']);
+    });
+
+    test('once cancelled, deleting asks "are you sure" first, and only a yes deletes', async ({ page }) => {
+      await signedIn(page, [leaving]);
+      const asked = await answerDelete(page, 200, { ok: true });
+      await open(page, '/en/account');
+      await expect(page.getByTestId('club-cancel')).toContainText('is cancelled');
+
+      const button = page.getByRole('button', { name: 'Delete my account' });
+      await button.click();
+      const dialog = page.getByRole('dialog', { name: 'Are you sure you want to delete your account?' });
+      await expect(dialog).toContainText('You’ll also lose your coffee club pass');
+      await dialog.getByRole('button', { name: 'Keep my account' }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(asked).toEqual([]);
+
+      await button.click();
+      await dialog.getByRole('button', { name: 'Yes, delete everything' }).click();
+      await expect(page.getByText('All gone. You are signed out')).toBeVisible();
+      expect(asked).toEqual(['DELETE']);
+    });
+
+    test('not a member: nothing to cancel', async ({ page }) => {
+      await signedIn(page, [notYet]);
+      await open(page, '/en/account');
+
+      await expect(page.getByTestId('club-join')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Delete my account' })).toBeVisible();
+      await expect(page.getByTestId('club-cancel')).toHaveCount(0);
+    });
   });
 
   const PAY = 'https://app.squareup.com/pay-invoice/e2e';

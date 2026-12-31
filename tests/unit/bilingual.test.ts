@@ -36,3 +36,11 @@ test('a coffee bag reads as the same facts in Spanish', () => {
   );
   assert.equal(coffeeFacts(spanish)?.[0].text, 'Tueste oscuro');
 });
+
+test('a description of two sentences in each language shows only the reader’s', () => {
+  const text = 'Açaí bowl with gluten-free granola included. Choose your toppings and sauces. Bowl de açaí con granola sin gluten incluida. Elige tus toppings y salsas.';
+  assert.deepEqual(bilingualDescription(text, 'Acai Bowl / Bowl de Açaí'), {
+    en: 'Açaí bowl with gluten-free granola included. Choose your toppings and sauces.',
+    es: 'Bowl de açaí con granola sin gluten incluida. Elige tus toppings y salsas.',
+  });
+});

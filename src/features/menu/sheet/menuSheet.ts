@@ -25,7 +25,7 @@
 import { normalizeName } from '@/features/shop/retail';
 import { websiteDrinks, type AgentMenu, type AgentMenuItem, type AgentMenuSection } from '../agentMenu';
 import { baseArt, DRINKS } from '../drinks';
-import { optionName as splitOption } from '../bilingual';
+import { bilingualDescription, optionName as splitOption } from '../bilingual';
 import { hasArt, resolveArt } from '../drinkArt';
 import { itemKey, plainName, type PriceBook, type PricedItem } from '../priceBook';
 import type { Bilingual, Drink } from '../types';
@@ -400,7 +400,7 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
     return {
       id: item.id,
       name,
-      description: item.description?.trim() ? bilingual(item.description) : null,
+      description: item.description?.trim() ? bilingualDescription(item.description, item.name) : null,
       prices,
       hot: prices.find((price) => !price.label || HOT.test(price.label.en))?.cents ?? null,
       iced: prices.find((price) => price.label && ICED.test(price.label.en))?.cents ?? null,
@@ -482,7 +482,9 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
     ];
     items.forEach((item) => used.add(item));
 
-    const groups = extrasMatching(spec.groups);
+    // The açaí's toppings and sauces: the agent's lists, else what Square has on the bowl itself.
+    const fromAgent = extrasMatching(spec.groups);
+    const groups = fromAgent.length > 0 || !spec.groups ? fromAgent : ownGroups(items.map(square), spec.groups);
     if (items.length === 0 && (spec.layout !== 'boxes' || groups.length === 0)) continue;
     blocks.push({
       sheet: spec.sheet,
@@ -591,6 +593,26 @@ function choicesOf(items: Array<PricedItem | undefined>): OptionGroup[] {
       options: group.modifiers.map((modifier) => ({ name: splitOption(modifier.name), cents: modifier.cents || null, marks: [] })),
       included: true as const,
     }));
+}
+
+/** Square's lists on these items that a block draws, titled and priced as the agent's would be. */
+function ownGroups(items: Array<PricedItem | undefined>, pattern: RegExp): OptionGroup[] {
+  const groups = new Map(items.flatMap((item) => item?.groups ?? []).map((group) => [group.id, group]));
+  return [...groups.values()]
+    .filter((group) => pattern.test(matchKey(group.name)))
+    .map((group) => {
+      const prices = new Set(group.modifiers.map((modifier) => modifier.cents));
+      return {
+        id: group.id,
+        title: LIST_TITLES.find(([titled]) => titled.test(matchKey(group.name)))?.[1] ?? bilingual(group.name),
+        note: null,
+        cents: prices.size === 1 ? group.modifiers[0].cents || null : null,
+        options: group.modifiers.map((modifier) => {
+          const name = splitOption(modifier.name);
+          return { name, cents: modifier.cents, marks: marksFor(name.en) };
+        }),
+      };
+    });
 }
 
 /** The item an extras list is kept for, from its name's last brackets: "Milk / Leche (Americano)" → "americano". */

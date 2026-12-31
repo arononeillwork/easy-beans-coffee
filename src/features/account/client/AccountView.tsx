@@ -21,8 +21,9 @@ import { localePath } from '@/i18n/config';
 import { formatEuros } from '@/features/order/lib/price';
 import { getSupabaseAuth } from '@/shared/lib/supabaseAuthClient';
 import { brand, radius, shadow } from '@/theme/brand';
-import type { AccountOrder, AccountProfile, AccountUpdate } from '../types';
+import type { AccountClub, AccountOrder, AccountProfile, AccountUpdate } from '../types';
 import { accountApi } from './accountApi';
+import { CancelClub } from './CancelClub';
 import { ClubCard } from './ClubCard';
 import { forgetClubPass } from '../clubPassCache';
 
@@ -120,6 +121,9 @@ export function AccountView() {
   const [phase, setPhase] = useState<Phase>('loading');
   const [email, setEmail] = useState('');
   const [payload, setPayload] = useState<AccountPayload | null>(null);
+  /** Their coffee club as its card shows it, for cancelling it further down; read again once cancelled. */
+  const [club, setClub] = useState<AccountClub | null>(null);
+  const [clubVersion, setClubVersion] = useState(0);
   /** One notice slot, shown under the page title — "deleted", mostly. */
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -282,11 +286,15 @@ export function AccountView() {
             <ClubCard
               name={[payload.profile.givenName, payload.profile.familyName].filter(Boolean).join(' ') || null}
               email={payload.profile.emailAddress}
+              version={clubVersion}
+              onClub={setClub}
             />
             <OrdersCard />
             <ProfileCard
               payload={payload}
               onSaved={setPayload}
+              club={club}
+              onClubCancelled={() => setClubVersion((v) => v + 1)}
               onSignedOut={() => {
                 setPayload(null);
                 setNotice(null);
@@ -818,11 +826,15 @@ function ProfileCard({
   onSaved,
   onSignedOut,
   onDeleted,
+  club,
+  onClubCancelled,
 }: {
   payload: AccountPayload;
   onSaved: (next: AccountPayload) => void;
   onSignedOut: () => void;
   onDeleted: () => void;
+  club: AccountClub | null;
+  onClubCancelled: () => void;
 }) {
   const { t } = useLanguage();
   const labels = t.account;
@@ -871,10 +883,20 @@ function ProfileCard({
     }
   };
 
+  // Still being charged for the club: that's cancelled first. (The server says no too, and has the last word.)
+  const [refused, setRefused] = useState(false);
+  const pass = club?.pass;
+  const mustCancelFirst = refused || Boolean(pass && !pass.ends_on);
+
   const erase = async () => {
     setDeleting(true);
     try {
       const res = await fetch('/api/account', { method: 'DELETE' });
+      if (res.status === 409 && (await readError(res)) === 'active_membership') {
+        setDeleting(false);
+        setRefused(true);
+        return;
+      }
       if (!res.ok) throw new Error(`deletion failed: ${res.status}`);
       // The server already revoked the session; this clears the local copy.
       forgetClubPass();
@@ -947,6 +969,8 @@ function ProfileCard({
         </Button>
       </Box>
 
+      <CancelClub club={club} onCancelled={onClubCancelled} />
+
       <Box sx={{ mt: 3, pt: 3, borderTop: `1px solid ${brand.ink06}` }}>
         <Typography variant="h6" component="h3" sx={{ mb: 0.5 }}>
           {labels.deleteHeadline}
@@ -954,7 +978,14 @@ function ProfileCard({
         <Typography sx={{ fontSize: '0.875rem', color: brand.ink70, mb: 2 }}>
           {labels.deleteBody}
         </Typography>
-        <Button variant="outlined" color="error" onClick={() => setConfirmingDelete(true)}>
+        <Button
+          variant="outlined"
+          color="error"
+          onClick={() => {
+            setRefused(false);
+            setConfirmingDelete(true);
+          }}
+        >
           {labels.delete}
         </Button>
       </Box>
@@ -967,17 +998,22 @@ function ProfileCard({
         }}
         aria-labelledby="delete-account-title"
       >
-        <DialogTitle id="delete-account-title">{labels.deleteHeadline}</DialogTitle>
+        <DialogTitle id="delete-account-title">{mustCancelFirst ? labels.deleteBlockedTitle : labels.deleteAskTitle}</DialogTitle>
         <DialogContent>
-          <DialogContentText>{labels.deleteAsk}</DialogContentText>
+          <DialogContentText>
+            {mustCancelFirst ? labels.deleteBlocked : labels.deleteAsk}
+            {!mustCancelFirst && pass?.ends_on && ` ${labels.deleteAskClub}`}
+          </DialogContentText>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button variant="text" onClick={() => setConfirmingDelete(false)} disabled={deleting}>
-            {labels.deleteKeep}
+            {mustCancelFirst ? labels.deleteBlockedOk : labels.deleteKeep}
           </Button>
-          <Button variant="contained" color="error" onClick={erase} disabled={deleting}>
-            {labels.deleteConfirm}
-          </Button>
+          {!mustCancelFirst && (
+            <Button variant="contained" color="error" onClick={erase} disabled={deleting}>
+              {labels.deleteConfirm}
+            </Button>
+          )}
         </DialogActions>
       </Dialog>
     </Card>
