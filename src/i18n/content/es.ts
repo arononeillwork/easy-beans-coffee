@@ -341,6 +341,7 @@ export const es: SiteContent = {
     metaDescriptionMonthly: 'Cafés de nuestra parte cada mes, por un precio al mes. Únete al club de café de Easy Beans.',
     anyCoffee: 'Cualquier café.',
     anyCoffeeAt: '*Cualquier café, {hours}.',
+    anyCoffeeTimes: '*Cualquier café:',
     cancel: 'Cancela cuando quieras.',
     join: 'Únete al club',
     mine: 'Mi club',

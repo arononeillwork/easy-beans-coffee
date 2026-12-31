@@ -9,7 +9,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { ViewItem } from '@/features/analytics/client/ViewItem';
 import { clubItem } from '@/features/analytics/events';
-import { clubHoursText, clubOfferLine, clubSmallPrint } from '@/features/club/agentClub';
+import { clubHoursLines, clubHoursText, clubOfferLine, clubSmallPrint } from '@/features/club/agentClub';
 import { JoinClubButton } from '@/features/club/client/JoinClubButton';
 import { LANGS, isLang, localePath } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionary';
@@ -36,6 +36,18 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       languages: { es: '/es/club', en: '/en/club' },
     },
   };
+}
+
+/** The weekdays' times and the weekend's, a line each, with the times lined up. */
+function TimeLines({ lines }: { lines: { days: string; times: string }[] }) {
+  return lines.map((line) => (
+    <Typography key={line.days} data-testid="club-times" sx={{ fontSize: 'inherit', display: 'flex' }}>
+      <Box component="span" sx={{ minWidth: '5.25em', fontWeight: 600, color: brand.ink, '&::first-letter': { textTransform: 'uppercase' } }}>
+        {line.days}
+      </Box>{' '}
+      <span>{line.times}</span>
+    </Typography>
+  ));
 }
 
 /**
@@ -76,7 +88,9 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
         : n > 1
           ? copy.freeMany.replace('{n}', String(n))
           : null;
-  const hours = club.hours ? `, ${clubHoursText(club.hours, lang)}` : '';
+  // Other times at weekends: a line each, here and in the small print, easier to read than one long sentence.
+  const timeLines = club.hours && clubHoursLines(club.hours, lang);
+  const hours = club.hours && !timeLines ? `, ${clubHoursText(club.hours, lang)}` : '';
   const steps = copy.steps.map((step, i) =>
     i === copy.steps.length - 1 ? { ...step, body: (last ?? step.body).replace('{hours}', hours) } : step,
   );
@@ -111,16 +125,23 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
           )}
 
           <Box sx={{ color: brand.ink70, fontSize: '0.875rem' }}>
-            <Typography data-testid="club-small-print" sx={{ fontSize: 'inherit' }}>
-              {clubSmallPrint(club, copy, lang)}
-            </Typography>
+            {timeLines ? (
+              <Box data-testid="club-small-print">
+                <Typography sx={{ fontSize: 'inherit' }}>{copy.anyCoffeeTimes}</Typography>
+                <TimeLines lines={timeLines} />
+              </Box>
+            ) : (
+              <Typography data-testid="club-small-print" sx={{ fontSize: 'inherit' }}>
+                {clubSmallPrint(club, copy, lang)}
+              </Typography>
+            )}
             <Typography sx={{ fontSize: 'inherit' }}>{copy.cancel}</Typography>
           </Box>
         </Stack>
 
         {/* The cup alone, cut out so it stands on the page. Its height is what the screen has left:
             under the offer on a phone, beside it on a laptop, so the whole cup shows without scrolling. */}
-        <Box data-testid="club-cup" sx={{ position: 'relative', width: '100%', height: { xs: 'clamp(220px, calc(100svh - 456px), 440px)', md: 'clamp(320px, calc(100svh - 220px), 600px)' } }}>
+        <Box data-testid="club-cup" sx={{ position: 'relative', width: '100%', height: { xs: 'clamp(190px, calc(100svh - 478px), 440px)', md: 'clamp(320px, calc(100svh - 220px), 600px)' } }}>
           <Image
             src="/media/club-cup.webp"
             alt={copy.photoAlt}
@@ -146,6 +167,11 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
                 {step.title}
               </Typography>
               <Typography sx={{ color: brand.ink70 }}>{step.body}</Typography>
+              {timeLines && i === steps.length - 1 && (
+                <Box sx={{ color: brand.ink70, mt: 1 }}>
+                  <TimeLines lines={timeLines} />
+                </Box>
+              )}
             </Box>
           ))}
         </Box>

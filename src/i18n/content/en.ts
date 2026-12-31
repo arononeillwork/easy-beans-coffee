@@ -377,6 +377,8 @@ export const en = {
     /** The small print under the button: what the free coffee can be; with set times, the footnote to the offer's star ("{hours}": "9:00–10:30"). */
     anyCoffee: 'Any coffee.',
     anyCoffeeAt: '*Any coffee, {hours}.',
+    /** With other times at weekends: the line above them, one for the weekdays and one for the weekend. */
+    anyCoffeeTimes: '*Any coffee:',
     cancel: 'Cancel any time.',
     join: 'Join the club',
     /** The header's club button for someone who's already a member: to their pass. */

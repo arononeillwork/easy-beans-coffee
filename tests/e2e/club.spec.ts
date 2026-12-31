@@ -113,10 +113,13 @@ test.describe('the club page', () => {
   test('other times at weekends: the small print and the last step say both, in both languages', async ({ page, request }) => {
     await setClub(request, 'weekend');
     await open(page, '/en/club');
-    await expect(page.getByTestId('club-small-print')).toHaveText('*Any coffee, 9:00–10:30, Mon–Fri; 10:00–11:30, Sat, Sun.');
-    await expect(page.getByTestId('club-step').last()).toContainText('once a day, 9:00–10:30, Mon–Fri; 10:00–11:30, Sat, Sun.');
+    await expect(page.getByTestId('club-small-print')).toContainText('*Any coffee:');
+    await expect(page.getByTestId('club-small-print').getByTestId('club-times')).toHaveText(['Mon–Fri 9:00–10:30', 'Sat–Sun 10:00–11:30']);
+    await expect(page.getByTestId('club-step').last()).toContainText('Your coffee’s free, once a day.');
+    await expect(page.getByTestId('club-step').last().getByTestId('club-times')).toHaveText(['Mon–Fri 9:00–10:30', 'Sat–Sun 10:00–11:30']);
     await open(page, '/es/club');
-    await expect(page.getByTestId('club-small-print')).toHaveText('*Cualquier café, 9:00–10:30, lun–vie; 10:00–11:30, sáb, dom.');
+    await expect(page.getByTestId('club-small-print')).toContainText('*Cualquier café:');
+    await expect(page.getByTestId('club-small-print').getByTestId('club-times')).toHaveText(['lun–vie 9:00–10:30', 'sáb–dom 10:00–11:30']);
   });
 
   test('four coffees a month: the offer, how it works and the search description say so, in both languages', async ({ page, request }) => {
@@ -460,7 +463,7 @@ test.describe('the account page', () => {
     await signedIn(page, [{ ...member, daily: true, coffees_per_week: 7, hours }]);
     await open(page, '/en/account');
 
-    await expect(page.getByText('Today’s coffee is ready (9:00–10:30, Mon–Fri; 10:00–11:30, Sat, Sun).')).toBeVisible();
+    await expect(page.getByText('Today’s coffee is ready (Mon–Fri 9:00–10:30 and Sat–Sun 10:00–11:30).')).toBeVisible();
   });
 
   test('a member of a club of one a day: today’s coffee ready, then had until tomorrow', async ({ page }) => {

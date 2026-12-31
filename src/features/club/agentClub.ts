@@ -87,16 +87,31 @@ const DAY_NAMES = { en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], es: [
 const clock = (hhmm: string) => hhmm.replace(/^0(\d)/, '$1');
 
 /**
+ * The times of a club with other ones at weekends, a line for each: "Mon–Fri" 9:00–10:30, then "Sat–Sun" 10:00–11:30
+ * ("lun–vie", "sáb–dom" in Spanish). Null when one set of times says it all ({@link clubHoursText}).
+ */
+export function clubHoursLines(h: ClubHours, lang: 'en' | 'es'): { days: string; times: string }[] | null {
+  const weekdays = h.days.filter((d) => d < 6);
+  const weekend = h.days.filter((d) => d >= 6);
+  if (!h.weekend || !weekdays.length || !weekend.length) return null;
+  const line = (t: { from: string; to: string }, days: number[]) => {
+    const names = days.map((d) => DAY_NAMES[lang][d - 1]);
+    const inARow = days.length > 1 && days[days.length - 1] - days[0] === days.length - 1;
+    return { days: inARow ? `${names[0]}–${names[names.length - 1]}` : names.join(', '), times: `${clock(t.from)}–${clock(t.to)}` };
+  };
+  return [line(h, weekdays), line(h.weekend, weekend)];
+}
+
+/**
  * "9:00–11:00", with the days when they aren't every day: "9:00–11:00, Mon–Fri" ("lun–vie" in Spanish), as the agent
- * says them; with other times at weekends, both: "9:00–10:30, Mon–Fri; 10:00–11:30, Sat, Sun".
+ * says them; with other times at weekends, both: "Mon–Fri 9:00–10:30 and Sat–Sun 10:00–11:30".
  */
 export function clubHoursText(h: ClubHours, lang: 'en' | 'es'): string {
+  const lines = clubHoursLines(h, lang);
+  if (lines) return lines.map((l) => `${l.days} ${l.times}`).join(lang === 'es' ? ' y ' : ' and ');
   if (h.weekend) {
-    const sets = [
-      { from: h.from, to: h.to, days: h.days.filter((d) => d < 6) },
-      { ...h.weekend, days: h.days.filter((d) => d >= 6) },
-    ];
-    return sets.filter((s) => s.days.length).map((s) => clubHoursText(s, lang)).join('; ');
+    const { weekend, ...rest } = h;
+    return clubHoursText(h.days.every((d) => d >= 6) ? { ...weekend, days: h.days } : rest, lang);
   }
   const names = DAY_NAMES[lang];
   let dayText = '';
