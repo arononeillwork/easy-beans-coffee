@@ -29,7 +29,6 @@ export const es: SiteContent = {
   video: {
     headline: 'Del primer molido al último sorbo.',
     body: 'Ven por el café, quédate por la terraza.',
-    cta: 'Más en Instagram',
     label: 'Un día normal en Easy Beans: mostrador, molinillo y terraza',
   },
   hero: {
@@ -84,6 +83,7 @@ export const es: SiteContent = {
   },
   social: {
     handle: '@easy.beans.coffee',
+    more: 'Más en Instagram',
     tiktokHandle: '@easybeanscoffee',
     instagram: 'Instagram',
     tiktok: 'TikTok',
@@ -196,10 +196,7 @@ export const es: SiteContent = {
     body: 'Durante 6 meses desde la apertura, al suscribirte.',
     interestsLabel: 'Quiero saber de',
     interests: {
-      coffee: 'Trucos de café',
-      spanish: 'Aprender español',
-      english: 'Aprender inglés',
-      menu: 'Novedades',
+      coffee: 'Café',
       events: 'Eventos',
       offers: 'Ofertas',
       dropshipping: 'Dropshipping',

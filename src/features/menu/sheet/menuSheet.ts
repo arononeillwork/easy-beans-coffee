@@ -105,6 +105,10 @@ export interface SheetBlock {
   groups: OptionGroup[];
   /** The "Can it!" card beside the milk and syrup boxes. */
   canIt?: boolean;
+  /** A price table with the hot column alone: the teas. */
+  hotOnly?: boolean;
+  /** Rows without a photo, nor the plate that stands in for one: breakfast. */
+  noPhotos?: boolean;
 }
 
 export interface Sheet {
@@ -146,6 +150,8 @@ interface BlockSpec {
   /** Extras lists drawn with the block: its boxes, or the açaí bowl's lists. */
   groups?: RegExp;
   canIt?: boolean;
+  hotOnly?: boolean;
+  noPhotos?: boolean;
 }
 
 /**
@@ -178,6 +184,7 @@ const BLOCKS: BlockSpec[] = [
     title: { en: 'Tea', es: 'Té' },
     tone: 'matcha',
     sections: /^(teas?|tes?|infusion(s|es)?)$/,
+    hotOnly: true,
   },
   {
     id: 'drink-extras',
@@ -235,6 +242,7 @@ const BLOCKS: BlockSpec[] = [
     items: /^(build your own (irish )?)?breakfast$|^(small|large|full|big) (irish |english |full )?breakfast\b/,
     choices: true,
     addOns: /^breakfast extras?$/,
+    noPhotos: true,
   },
   {
     id: 'pancakes',
@@ -488,6 +496,8 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
         addOns: [...(spec.choices ? choicesOf(items.map(square)) : []), ...extrasMatching(spec.addOns)],
         groups,
         ...(spec.canIt ? { canIt: true } : {}),
+        ...(spec.hotOnly ? { hotOnly: true } : {}),
+        ...(spec.noPhotos ? { noPhotos: true } : {}),
       },
     });
   }

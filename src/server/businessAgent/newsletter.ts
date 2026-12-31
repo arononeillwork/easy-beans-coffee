@@ -6,7 +6,7 @@ import { liveSiteBase } from './agent';
  * sign-up here (the subscribe popup, the newsletter section, the shop page,
  * competition entries) is sent on, so the person is on its Customers page as a
  * lead from the website with a yes to marketing, and the topics they ticked are
- * tags its campaigns can pick ("Learning English"). Unsubscribes go too, so its
+ * tags its campaigns can pick ("Coffee"). Unsubscribes go too, so its
  * campaigns leave them out.
  *
  * The site's own lead list (email_signups) stays the record here; this is a

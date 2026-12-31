@@ -1,8 +1,10 @@
 import Image from 'next/image';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import InstagramIcon from '@mui/icons-material/Instagram';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import type { SiteContent } from '@/i18n/content/en';
 import { getSocialFeed } from '@/server/social/feed';
@@ -11,7 +13,8 @@ import { brand, radius } from '@/theme/brand';
 
 /**
  * The newest posts from the café's Instagram, read through the Business Agent,
- * each opening its own post, under the account the agent has connected. Until
+ * each opening its own post, under the account the agent has connected, with a
+ * button to the rest below them. Until
  * the agent answers it shows our own photography linking to the profile —
  * silently; visitors do not need to know which.
  */
@@ -68,6 +71,12 @@ export async function InstagramGrid({ t }: { t: SiteContent }) {
               )}
             </Box>
           ))}
+        </Box>
+
+        <Box sx={{ display: 'flex', justifyContent: 'center', mt: { xs: 3, md: 4 } }}>
+          <Button href={profileUrl} target="_blank" rel="noopener noreferrer" variant="contained" startIcon={<InstagramIcon />}>
+            {t.social.more}
+          </Button>
         </Box>
       </Container>
     </Box>

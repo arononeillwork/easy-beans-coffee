@@ -8,9 +8,6 @@
  */
 export const INTEREST_KEYS = [
   'coffee',
-  'spanish',
-  'english',
-  'menu',
   'events',
   'offers',
   'dropshipping',
