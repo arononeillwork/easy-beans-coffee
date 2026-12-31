@@ -12,7 +12,7 @@ import { FIXTURE } from './mockFeedsFixture.mjs';
 
 const MOCK_PORT = Number(process.env.MOCK_FEEDS_PORT ?? Number(process.env.PW_PORT ?? 3000) + 89);
 
-async function setClub(request: APIRequestContext, mode: 'open' | 'closed' | 'none' | 'unlimited' | 'daily' | 'monthly') {
+async function setClub(request: APIRequestContext, mode: 'open' | 'closed' | 'none' | 'unlimited' | 'daily' | 'weekend' | 'monthly') {
   const res = await request.post(`http://localhost:${MOCK_PORT}/control/club?mode=${mode}`);
   expect(res.ok()).toBe(true);
 }
@@ -108,6 +108,15 @@ test.describe('the club page', () => {
     await expect(page.getByTestId('club-offer')).toContainText(/1 café al día por 12\s€ al mes\*/);
     await expect(page.getByTestId('club-small-print')).toHaveText('*Cualquier café, 9:00–10:30.');
     await expect(page.getByTestId('club-step').last()).toContainText('Tu café es gratis, una vez al día, 9:00–10:30.');
+  });
+
+  test('other times at weekends: the small print and the last step say both, in both languages', async ({ page, request }) => {
+    await setClub(request, 'weekend');
+    await open(page, '/en/club');
+    await expect(page.getByTestId('club-small-print')).toHaveText('*Any coffee, 9:00–10:30, Mon–Fri; 10:00–11:30, Sat, Sun.');
+    await expect(page.getByTestId('club-step').last()).toContainText('once a day, 9:00–10:30, Mon–Fri; 10:00–11:30, Sat, Sun.');
+    await open(page, '/es/club');
+    await expect(page.getByTestId('club-small-print')).toHaveText('*Cualquier café, 9:00–10:30, lun–vie; 10:00–11:30, sáb, dom.');
   });
 
   test('four coffees a month: the offer, how it works and the search description say so, in both languages', async ({ page, request }) => {
@@ -444,6 +453,14 @@ test.describe('the account page', () => {
     await open(page, '/en/account');
 
     await expect(page.getByRole('region', { name: 'E2E Coffee Club' })).toContainText('Unlimited coffees (9:00–11:00, Mon–Fri) for €12.00 a month');
+  });
+
+  test('other times at weekends: the pass says both', async ({ page }) => {
+    const hours = { from: '09:00', to: '10:30', days: [1, 2, 3, 4, 5, 6, 7], weekend: { from: '10:00', to: '11:30' } };
+    await signedIn(page, [{ ...member, daily: true, coffees_per_week: 7, hours }]);
+    await open(page, '/en/account');
+
+    await expect(page.getByText('Today’s coffee is ready (9:00–10:30, Mon–Fri; 10:00–11:30, Sat, Sun).')).toBeVisible();
   });
 
   test('a member of a club of one a day: today’s coffee ready, then had until tomorrow', async ({ page }) => {

@@ -13,6 +13,8 @@ export interface ClubHours {
   from: string;
   to: string;
   days: number[];
+  /** Other times on Saturday and Sunday (those of them in `days`); left out when they're the same as the rest. */
+  weekend?: { from: string; to: string };
 }
 
 /** What the club's coffees are counted over: the café's day, Monday to Sunday, or the calendar month. */
@@ -64,18 +66,38 @@ const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : nul
 const amount = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** A from and to that make sense, or null. */
+function parseTimes(v: unknown): { from: string; to: string } | null {
+  if (!isObject(v) || typeof v.from !== 'string' || typeof v.to !== 'string' || !HHMM.test(v.from) || !HHMM.test(v.to) || v.from >= v.to) return null;
+  return { from: v.from, to: v.to };
+}
+
 /** The free coffee's times as the agent sends them, checked; anything else is null (shown without times). */
 export function parseClubHours(v: unknown): ClubHours | null {
-  if (!isObject(v) || typeof v.from !== 'string' || typeof v.to !== 'string' || !HHMM.test(v.from) || !HHMM.test(v.to) || v.from >= v.to) return null;
+  const times = parseTimes(v);
+  if (!isObject(v) || !times) return null;
+  const weekend = parseTimes(v.weekend);
+  // Weekend times that make no sense: no times at all, rather than the weekdays' said for the weekend.
+  if (v.weekend && !weekend) return null;
   const days = Array.isArray(v.days) ? [...new Set(v.days)].filter((d): d is number => Number.isInteger(d) && (d as number) >= 1 && (d as number) <= 7).sort() : [];
-  return days.length ? { from: v.from, to: v.to, days } : null;
+  return days.length ? { ...times, days, ...(weekend ? { weekend } : {}) } : null;
 }
 
 const DAY_NAMES = { en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], es: ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'] } as const;
 const clock = (hhmm: string) => hhmm.replace(/^0(\d)/, '$1');
 
-/** "9:00–11:00", with the days when they aren't every day: "9:00–11:00, Mon–Fri" ("lun–vie" in Spanish), as the agent says them. */
+/**
+ * "9:00–11:00", with the days when they aren't every day: "9:00–11:00, Mon–Fri" ("lun–vie" in Spanish), as the agent
+ * says them; with other times at weekends, both: "9:00–10:30, Mon–Fri; 10:00–11:30, Sat, Sun".
+ */
 export function clubHoursText(h: ClubHours, lang: 'en' | 'es'): string {
+  if (h.weekend) {
+    const sets = [
+      { from: h.from, to: h.to, days: h.days.filter((d) => d < 6) },
+      { ...h.weekend, days: h.days.filter((d) => d >= 6) },
+    ];
+    return sets.filter((s) => s.days.length).map((s) => clubHoursText(s, lang)).join('; ');
+  }
   const names = DAY_NAMES[lang];
   let dayText = '';
   if (h.days.length < 7) {

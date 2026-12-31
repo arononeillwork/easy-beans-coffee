@@ -128,11 +128,14 @@ function agentClub() {
     version: 1,
     business: { id: 1, name: 'Easy Beans Coffee' },
     club: {
-      ...FIXTURE.club, taking_members: ['open', 'unlimited', 'daily', 'monthly'].includes(clubMode), signup_url: null,
+      ...FIXTURE.club, taking_members: ['open', 'unlimited', 'daily', 'weekend', 'monthly'].includes(clubMode), signup_url: null,
       // Unlimited coffees in the mornings (the agent's "unlimited", with its set times).
       ...(clubMode === 'unlimited' ? { unlimited: true, hours: { from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5, 6, 7] } } : {}),
       // One coffee a day (the agent's "daily": 7 a week, the most it comes to), 9:00–10:30 every day, like the café's.
       ...(clubMode === 'daily' ? { daily: true, coffees_per_week: 7, hours: { from: '09:00', to: '10:30', days: [1, 2, 3, 4, 5, 6, 7] } } : {}),
+      // The same, with other times on Saturday and Sunday (the agent's "weekend").
+      ...(clubMode === 'weekend' ? { daily: true, coffees_per_week: 7,
+        hours: { from: '09:00', to: '10:30', days: [1, 2, 3, 4, 5, 6, 7], weekend: { from: '10:00', to: '11:30' } } } : {}),
       // Four coffees a month (the agent's "coffees" and "period"; about one a week).
       ...(clubMode === 'monthly' ? { coffees: 4, period: 'month', coffees_per_week: 1 } : {}),
     },

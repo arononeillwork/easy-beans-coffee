@@ -222,3 +222,14 @@ test('unlimited coffees at set times: read from the feed and said in words, in b
     assert.equal(parseClubHours(broken), null);
   }
 });
+
+test('other times at weekends: both are said, on the page and in the small print', () => {
+  const hours = { from: '09:00', to: '10:30', days: [1, 2, 3, 4, 5, 6, 7], weekend: { from: '10:00', to: '11:30' } };
+  assert.deepEqual(parseClubHours(hours), hours);
+  assert.equal(clubHoursText(hours, 'en'), '9:00–10:30, Mon–Fri; 10:00–11:30, Sat, Sun');
+  assert.equal(clubHoursText({ ...hours, days: [1, 2, 3, 4, 5, 6] }, 'es'), '9:00–10:30, lun–vie; 10:00–11:30, sáb');
+  // Never the weekdays' times said for the weekend: weekend times that make no sense are no times at all.
+  assert.equal(parseClubHours({ ...hours, weekend: { from: '12:00', to: '11:30' } }), null);
+  // None: as before, with nothing added.
+  assert.deepEqual(parseClubHours({ ...hours, weekend: undefined }), { from: '09:00', to: '10:30', days: hours.days });
+});
