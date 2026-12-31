@@ -357,7 +357,7 @@ export const en = {
     stepsTitle: 'How it works',
     steps: [
       { title: 'Join', body: 'Sign in here and pay.' },
-      { title: 'Say hello', body: 'At the counter, show your pass or just give your name.' },
+      { title: 'Show your pass', body: 'At the counter, show your pass or just give your name.' },
       /** "{hours}", here and in the lines below: ", 9:00–10:30" for a club with set times, or nothing. */
       { title: 'Enjoy', body: 'Your coffee’s free, once a week{hours}.' },
     ],
@@ -475,13 +475,15 @@ export const en = {
       scrollBack: 'Scroll back',
       scrollAhead: 'Scroll for more',
       chooseMore: 'Choose {n} more',
+      /** Screen-reader only: the + and − beside each type in a deal. */
+      oneMore: 'One more {name}',
+      oneFewer: 'One fewer {name}',
       showMore: 'Show more',
       showLess: 'Show less',
       comingSoon: 'Coming soon',
       price: 'Price',
       ready: 'Ready in',
       readyMinutes: '{min} min',
-      readyNow: 'Right away',
       priceUnknown: 'Ask at the counter',
       add: 'Add to order',
       added: 'Added',

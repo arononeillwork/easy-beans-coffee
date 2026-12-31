@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Square } from 'square';
 import { normalizeCatalog } from '@/server/square/catalog';
-import { applyAgentMenu, boardDrinks, cheapestFirst, forWebsite, forWebsiteBook, parseAgentMenu, websiteDrinks, type AgentMenu, type AgentMenuItem } from '@/features/menu/agentMenu';
+import { applyAgentMenu, boardDrinks, cheapestFirst, forWebsite, forWebsiteBook, inOrderPageOrder, parseAgentMenu, websiteDrinks, type AgentMenu, type AgentMenuItem } from '@/features/menu/agentMenu';
 import { buildDisplayBoard } from '@/features/menu/display/boardData';
-import { composePrice, initialChoice, stillToChoose, toCartLine, withDefaults } from '@/features/menu/compose';
+import { composePrice, initialChoice, resolveOptions, stillToChoose, toCartLine, withDefaults } from '@/features/menu/compose';
 import { EMPTY_PRICE_BOOK, indexPriceBook, toPriceBook } from '@/features/menu/priceBook';
 import { DRINKS, groupOf } from '@/features/menu/drinks';
 
@@ -464,4 +464,93 @@ test('a drink changed before the prices arrive still gets its default milk, and 
   assert.equal(later.quantity, 3);
   assert.deepEqual(later.options, { Milk: ['Whole'], Syrup: [] });
   assert.equal(stillToChoose(latte, priced, later), 0);
+});
+
+/** A book of the agent's food and cold drinks, each [name, cents, section, description, option list]. */
+function cafeBook() {
+  const toppings = ['Tomato / Tomate', 'Avocado / Aguacate', 'Egg / Huevo', 'Ham / Jamón', 'Cheese / Queso'];
+  const rows: Array<[string, number, string, string?]> = [
+    ['Chia Deal', 1500, 'Deals / Ofertas', 'Any 3 chia puddings for €15.'],
+    ['Chia Fruit Parfait', 550, 'Food / Comida'],
+    ['Biscoff Crunch', 750, 'Pancakes & Crêpes / Tortitas y Crepes'],
+    ['Bacon Sambo', 500, 'Sambos / Toasties'],
+    ['Soup', 100, 'Food / Comida'],
+    ['Tostada – Avocado & Eggs', 550, 'Food / Comida', 'Avocado, eggs & olive oil.'],
+    ['Tostada – Classic with Jamón', 450, 'Food / Comida', 'Tomato, olive oil & jamón serrano.'],
+    ['BREAKFAST', 500, 'Food / Comida'],
+    ['Acai Bowl / Bowl de Açaí', 1100, 'Food / Comida'],
+    ['Corona', 150, 'Alcohol / Alcohol'],
+    ['Water', 200, 'Cold Drinks / Bebidas Frías'],
+    ['Fresh Orange Juice', 380, 'Cold Drinks / Bebidas Frías'],
+  ];
+  return {
+    ...EMPTY_PRICE_BOOK,
+    listed: rows.map(([name]) => name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')),
+    items: rows.map(([name, cents, section, description = null], order) => ({
+      id: name,
+      name,
+      key: name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
+      categoryName: section,
+      categoryKey: section.toLowerCase(),
+      soldOut: false,
+      variations: [{ id: `${name}-v`, name: 'Regular', key: 'regular', cents, soldOut: false }],
+      groups: name.startsWith('Tostada')
+        ? [{
+            id: 'tt', name: 'Tostada Toppings', key: 'tostada toppings', required: false, minSelected: 0, maxSelected: 99,
+            modifiers: toppings.map((topping) => ({ id: topping, name: topping, key: topping.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), cents: 100 })),
+          }]
+        : [],
+      listing: {
+        order, section, name, description: description ?? null, featured: false, photo: null,
+        ...(name === 'Chia Fruit Parfait' ? { ways: ['Strawberry', 'Mango', 'Blackberry'] } : {}),
+      },
+    })),
+  };
+}
+
+test('/order: food in the owner’s order; orange juice first and alcohol last among the cold drinks', () => {
+  const book = cafeBook();
+  const names = (section: string) =>
+    inOrderPageOrder(websiteDrinks(book).filter((drink) => drink.section === section), indexPriceBook(book)).map((drink) => drink.square);
+  assert.deepEqual(names('food'), [
+    'Acai Bowl / Bowl de Açaí', 'BREAKFAST', 'Tostada – Classic with Jamón', 'Tostada – Avocado & Eggs',
+    'Bacon Sambo', 'Biscoff Crunch', 'Chia Fruit Parfait', 'Chia Deal', 'Soup',
+  ]);
+  assert.deepEqual(names('cold'), ['Fresh Orange Juice', 'Water', 'Corona']);
+});
+
+test('a tostada offers only the toppings it doesn’t come with', () => {
+  const book = cafeBook();
+  const offered = (square: string) => {
+    const drink = websiteDrinks(book).find((entry) => entry.square === square)!;
+    return resolveOptions(drink, indexPriceBook(book).get(drink.square.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')))
+      .flatMap(({ group }) => group.modifiers.map((modifier) => modifier.name.split(' / ')[0]));
+  };
+  assert.deepEqual(offered('Tostada – Avocado & Eggs'), ['Tomato', 'Ham', 'Cheese']);
+  assert.deepEqual(offered('Tostada – Classic with Jamón'), ['Avocado', 'Egg', 'Cheese']);
+});
+
+test('the chia deal is ordered once all three are chosen from the agent’s flavours, and the counter is told which', () => {
+  const book = cafeBook();
+  const deal = websiteDrinks(book).find((drink) => drink.square === 'Chia Deal')!;
+  const item = indexPriceBook(book).get('chia deal');
+  assert.deepEqual(deal.mix!.types.map((type) => type.name.es), ['Fresa', 'Mango', 'Mora']);
+  const empty = initialChoice(deal, item);
+  assert.equal(stillToChoose(deal, item, empty), 3);
+  const two = { ...empty, mix: { strawberry: 2 } };
+  assert.equal(stillToChoose(deal, item, two), 1);
+  assert.equal(toCartLine(deal, item, two, 'en', null), null);
+  const line = toCartLine(deal, item, { ...empty, mix: { strawberry: 2, blackberry: 1 } }, 'en', null)!;
+  assert.deepEqual(line.modifierNames, ['2 × Strawberry', '1 × Blackberry']);
+  assert.equal(line.note, '2 × Fresa, 1 × Mora');
+  assert.equal(line.unitPriceCents, 1500);
+  assert.deepEqual(line.modifierIds, []);
+});
+
+test('the agent’s flavours ride along with the price', () => {
+  const menu = parseAgentMenu({
+    version: 1, business: { id: 1, name: 'x', currency: 'EUR' }, source: 'custom', generated_at: '2026-12-31T00:00:00Z',
+    sections: [{ name: 'Food', items: [{ name: 'Flat White', price: 5, price_label: 'Hot', variants: [{ name: 'Iced', price: 5 }] }] }],
+  });
+  assert.deepEqual(applyAgentMenu(squareBook(), menu).book.items[0].listing?.ways, ['Hot', 'Iced']);
 });

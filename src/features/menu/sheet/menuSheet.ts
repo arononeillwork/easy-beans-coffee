@@ -88,6 +88,8 @@ export interface OptionGroup {
   /** The one price when every option costs the same; null when they differ or are free. */
   cents: number | null;
   options: SheetOption[];
+  /** Said straight after the last option: "(toast included)". */
+  after?: Bilingual;
   /** Part of the item's price rather than added to it: breakfast's "Choose any 2 items". */
   included?: true;
 }
@@ -144,7 +146,7 @@ interface BlockSpec {
   /** Items shown straight under the item they are an offer on, whatever they cost: the chia deal under the chia. */
   under?: { offer: RegExp; item: RegExp };
   /** Lists what Square makes the customer choose from as part of the price: breakfast's two. */
-  choices?: true;
+  choices?: { after: Bilingual };
   /** Extras lists (by the English half of their name) shown as lines under the items. */
   addOns?: RegExp;
   /** Extras lists drawn with the block: its boxes, or the açaí bowl's lists. */
@@ -240,7 +242,7 @@ const BLOCKS: BlockSpec[] = [
     sections: /^(breakfasts?|desayunos?)$/,
     // "BREAKFAST" or "Small Irish Breakfast", not the tea of that name or the breakfast deal.
     items: /^(build your own (irish )?)?breakfast$|^(small|large|full|big) (irish |english |full )?breakfast\b/,
-    choices: true,
+    choices: { after: { en: '(toast included)', es: '(tostada incluida)' } },
     addOns: /^breakfast extras?$/,
     noPhotos: true,
   },
@@ -482,7 +484,9 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
     ];
     items.forEach((item) => used.add(item));
 
-    const groups = extrasMatching(spec.groups);
+    // The açaí's toppings and sauces: the agent's lists, else what Square has on the bowl itself.
+    const fromAgent = extrasMatching(spec.groups);
+    const groups = fromAgent.length > 0 || !spec.groups ? fromAgent : ownGroups(items.map(square), spec.groups);
     if (items.length === 0 && (spec.layout !== 'boxes' || groups.length === 0)) continue;
     blocks.push({
       sheet: spec.sheet,
@@ -493,7 +497,7 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
         note: spec.note ?? null,
         tone: spec.tone,
         items: offersUnder(byPrice(items.map((item) => toItem(item, spec))), spec.under),
-        addOns: [...(spec.choices ? choicesOf(items.map(square)) : []), ...extrasMatching(spec.addOns)],
+        addOns: [...(spec.choices ? choicesOf(items.map(square), spec.choices.after) : []), ...extrasMatching(spec.addOns)],
         groups,
         ...(spec.canIt ? { canIt: true } : {}),
         ...(spec.hotOnly ? { hotOnly: true } : {}),
@@ -579,7 +583,7 @@ function offersUnder(items: SheetItem[], under: BlockSpec['under']): SheetItem[]
  * Sausages · Bacon · …". The agent's feed has no such list, only the extras, so this is
  * Square's own, how many included.
  */
-function choicesOf(items: Array<PricedItem | undefined>): OptionGroup[] {
+function choicesOf(items: Array<PricedItem | undefined>, after: Bilingual): OptionGroup[] {
   const groups = new Map(items.flatMap((item) => item?.groups ?? []).map((group) => [group.id, group]));
   return [...groups.values()]
     .filter((group) => group.minSelected > 0 && group.modifiers.length > 1)
@@ -589,8 +593,29 @@ function choicesOf(items: Array<PricedItem | undefined>): OptionGroup[] {
       note: null,
       cents: null,
       options: group.modifiers.map((modifier) => ({ name: splitOption(modifier.name), cents: modifier.cents || null, marks: [] })),
+      after,
       included: true as const,
     }));
+}
+
+/** Square's lists on these items that a block draws, titled and priced as the agent's would be. */
+function ownGroups(items: Array<PricedItem | undefined>, pattern: RegExp): OptionGroup[] {
+  const groups = new Map(items.flatMap((item) => item?.groups ?? []).map((group) => [group.id, group]));
+  return [...groups.values()]
+    .filter((group) => pattern.test(matchKey(group.name)))
+    .map((group) => {
+      const prices = new Set(group.modifiers.map((modifier) => modifier.cents));
+      return {
+        id: group.id,
+        title: LIST_TITLES.find(([titled]) => titled.test(matchKey(group.name)))?.[1] ?? bilingual(group.name),
+        note: null,
+        cents: prices.size === 1 ? group.modifiers[0].cents || null : null,
+        options: group.modifiers.map((modifier) => {
+          const name = splitOption(modifier.name);
+          return { name, cents: modifier.cents, marks: marksFor(name.en) };
+        }),
+      };
+    });
 }
 
 /** The item an extras list is kept for, from its name's last brackets: "Milk / Leche (Americano)" → "americano". */

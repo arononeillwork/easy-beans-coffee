@@ -38,7 +38,7 @@ import { normalizeName } from '@/features/shop/retail';
 import { bilingual, bilingualDescription } from './bilingual';
 import { DRINKS, KNOWN_OPTIONS, SECTIONS } from './drinks';
 import { indexPriceBook, itemKey, lowestCents, type Listing, type PriceBook, type PricedGroup, type PricedItem } from './priceBook';
-import type { Bilingual, Drink, Family, OptionRef, Section, Serve, VariationMap } from './types';
+import type { Bilingual, Drink, Family, Mix, OptionRef, Section, Serve, VariationMap } from './types';
 
 // ── The feed (business-agent: shared/websiteFeed.ts, version 1) ──────────────
 
@@ -313,6 +313,9 @@ export function applyAgentMenu(
       description: entry.description?.trim() || null,
       featured: entry.featured,
       photo: entry.photo_url?.trim() || null,
+      ...(entry.variants.length
+        ? { ways: [entry.price_label, ...entry.variants.map((variant) => variant.name)].filter((way): way is string => Boolean(way)) }
+        : {}),
     });
     const agent = agentCents(entry, item);
     prices.set(item.id, agent);
@@ -358,13 +361,14 @@ const SECTION_OF: Array<[RegExp, Section]> = [
  * would land under food.
  */
 function sectionFor(name: string | null): Section {
-  const halves = normalizeName(name ?? '').split('/').map((half) => half.trim());
-  for (const key of halves) {
+  for (const key of sectionHalves(name)) {
     const found = SECTION_OF.find(([pattern]) => pattern.test(key));
     if (found) return found[1];
   }
   return 'food';
 }
+
+const sectionHalves = (name: string | null) => normalizeName(name ?? '').split('/').map((half) => half.trim());
 
 /** "Acai Bowl / Bowl de Açaí" as its two languages; any other name is the same in both, or has its Spanish from the site. */
 function bilingualName(value: string): Bilingual {
@@ -525,7 +529,32 @@ export function boardDrinks(book: PriceBook): Drink[] {
 
 /** The board as the website shows it (/order, /menu): one espresso, not the screens' two. */
 export function websiteDrinks(book: PriceBook): Drink[] {
-  return boardDrinks(book).filter((drink) => !isDouble(drink.square));
+  const mix = chiaMix(book);
+  return boardDrinks(book)
+    .filter((drink) => !isDouble(drink.square))
+    .map((drink) => (mix && CHIA_DEAL.test(normalizeName(drink.square)) ? { ...drink, mix } : drink));
+}
+
+const CHIA_DEAL = /^chia (deal|offer)\b/;
+
+/**
+ * What the chia deal is filled with: the chia puddings the agent sells one by
+ * one, by the names it has for them, so a flavour added or dropped there is
+ * added or dropped here. How many is the deal's own description ("Any 3 chia
+ * puddings for €15"). Null while the agent lists no deal, or no chia to fill it.
+ */
+function chiaMix(book: PriceBook): Mix | null {
+  const deal = book.items.find((item) => CHIA_DEAL.test(item.key));
+  const chia = book.items.find((item) => /^chia\b/.test(item.key) && !CHIA_DEAL.test(item.key));
+  if (!deal || !chia) return null;
+  const ways = chia.listing?.ways ?? chia.variations.map((variation) => variation.name);
+  if (ways.length < 2) return null;
+  const count = Number(/\b(?:any|choose|pick)\s+(\d+)\b/i.exec(deal.listing?.description ?? '')?.[1]) || 3;
+  return {
+    label: { en: `Choose any ${count}`, es: `Elige ${count}` },
+    count,
+    types: ways.map((way) => ({ id: normalizeName(way), name: bilingual(way) })),
+  };
 }
 
 /**
@@ -545,4 +574,43 @@ export function cheapestFirst(drinks: Drink[], prices: Map<string, PricedItem>):
     .map((drink) => ({ drink, ...rank(drink) }))
     .sort((a, b) => compare(a.cents, b.cents) || compare(a.order, b.order))
     .map((entry) => entry.drink);
+}
+
+// ── The order /order reads in ────────────────────────────────────────────────
+
+const ALCOHOL_SECTION = /^(alcohol|beers?|cervezas?|wines?|vinos?)$/;
+/** The beers this site has its own entry for, when the agent can't say which section they are in. */
+const ALCOHOL_NAME = /^(corona|estrella)\b/;
+
+/** The owner's order for the food: each part in turn, anything else after them. */
+const FOOD_ORDER: Array<(name: string, section: string[]) => boolean> = [
+  (name) => /\bacai\b/.test(name),
+  (name) => /\bbreakfast\b/.test(name) && !/\bdeal\b/.test(name),
+  (name) => /^tostadas?\b/.test(name),
+  (name, section) => /\bsambo\b/.test(name) || section.some((half) => /^(sambos?|toasties?)$/.test(half)),
+  (_name, section) => section.some((half) => /(pancake|crepe|tortita)/.test(half)),
+  (name) => /^chia\b/.test(name),
+];
+
+/**
+ * A section of /order in the owner's order: fresh orange juice first and the
+ * alcohol last among the cold drinks, the food part by part ({@link FOOD_ORDER}),
+ * and cheapest first inside each part and everywhere else.
+ */
+export function inOrderPageOrder(drinks: Drink[], prices: Map<string, PricedItem>): Drink[] {
+  const rank = (drink: Drink): number => {
+    const name = normalizeName(drink.square);
+    const section = sectionHalves(prices.get(name)?.listing?.section ?? null);
+    if (drink.section === 'cold') {
+      if (/^fresh orange juice\b/.test(name)) return 0;
+      return ALCOHOL_NAME.test(name) || section.some((half) => ALCOHOL_SECTION.test(half)) ? 2 : 1;
+    }
+    if (drink.section === 'food') {
+      const place = FOOD_ORDER.findIndex((matches) => matches(name, section));
+      return place < 0 ? FOOD_ORDER.length : place;
+    }
+    return 0;
+  };
+  // Array.sort is stable, so the price order holds inside each part.
+  return cheapestFirst(drinks, prices).sort((a, b) => rank(a) - rank(b));
 }

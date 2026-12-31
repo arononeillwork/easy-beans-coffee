@@ -114,6 +114,11 @@ export interface OptionRef {
    */
   comingSoon?: boolean;
   /**
+   * Leaves out of the list what the item already comes with, read off its name
+   * and description: a tostada of avocado and eggs offers neither as an extra.
+   */
+  leaveOutIncluded?: boolean;
+  /**
    * A list with one real alternative, shown as two options side by side: the
    * standard (nothing chosen) and the alternative (the list's first modifier).
    * Granola is the case: Square holds only "Gluten Free Granola", and the
@@ -143,6 +148,19 @@ export interface FlavourArt {
   name?: Bilingual;
 }
 
+/**
+ * A deal the customer fills themselves: "any 3 chia puddings". Square has one
+ * price and no list for it, so what was chosen reaches the counter as the
+ * line's note. The same type can be chosen more than once.
+ */
+export interface Mix {
+  label: Bilingual;
+  /** How many the deal is of. */
+  count: number;
+  /** What there is to choose from, by the name the Business Agent has for it. */
+  types: Array<{ id: string; name: Bilingual }>;
+}
+
 export interface Drink {
   /** Stable slug. Also the default art folder and the URL fragment. */
   id: string;
@@ -159,6 +177,7 @@ export interface Drink {
   serves: Serve[];
   options: OptionRef[];
   flavours?: FlavourArt[];
+  mix?: Mix;
   /** Art folder when it differs from {@link id}. */
   art?: string;
   /**
@@ -175,10 +194,7 @@ export interface Drink {
    * still one colour at a time, per the brand rules.
    */
   hue?: StageHue;
-  /**
-   * Made to order at the counter, so the collection buffer applies. False for
-   * anything taken off a shelf.
-   */
+  /** Made to order at the counter; false for anything taken off a shelf. */
   madeToOrder: boolean;
 }
 
@@ -191,5 +207,7 @@ export interface DrinkChoice {
   pickId: string | null;
   /** Chosen modifier ids, per Square modifier-list name. */
   options: Record<string, string[]>;
+  /** For a {@link Mix}: how many of each type, by its id. */
+  mix?: Record<string, number>;
   quantity: number;
 }

@@ -180,6 +180,43 @@ test('breakfast: Square’s two to choose, then the extras at Square’s prices'
   assert.deepEqual(extras.options.map((option) => [option.name.en, option.cents]), [['Sausages', 150], ['Bread', 0]]);
 });
 
+test('breakfast says the toast is included after the last choice; the chia deal is marked dairy', () => {
+  const modifiers = ['BACON (Beicon)', 'BEANS (Alubias)'].map((name, i) => ({ id: `${i}`, name, key: name.toLowerCase(), cents: 0 }));
+  const book = {
+    ...EMPTY_PRICE_BOOK,
+    items: [
+      {
+        id: 'SQ-B', name: 'BREAKFAST', key: 'breakfast', categoryName: 'Food', categoryKey: 'food', soldOut: false, variations: [],
+        groups: [{ id: 'g', name: 'ONLY 2', key: 'only 2', required: true, minSelected: 2, maxSelected: 2, modifiers }],
+      },
+    ],
+  };
+  const [choose] = block(menuSheets({ menu: forWebsite(parseAgentMenu(feed)), book }), 'breakfast')!.addOns;
+  assert.equal(choose.options.at(-1)!.name.en, 'Beans');
+  assert.deepEqual(choose.after, { en: '(toast included)', es: '(tostada incluida)' });
+  assert.deepEqual(item('kitchen', 'Chia Deal').marks, ['milk']);
+});
+
+test('the açaí bowl shows Square’s toppings and sauces when the agent sends no lists', () => {
+  const list = (name: string, options: string[]) => ({
+    id: name, name, key: name.toLowerCase(), required: false, minSelected: 0, maxSelected: 99,
+    modifiers: options.map((option) => ({ id: option, name: option, key: option.toLowerCase(), cents: 0 })),
+  });
+  const acaiFeed = { ...feed, sections: [{ name: 'Food / Comida', items: [{ name: 'Acai Bowl / Bowl de Açaí', price: 11, square_id: 'SQ-A' }] }] };
+  const book = {
+    ...EMPTY_PRICE_BOOK,
+    items: [
+      {
+        id: 'SQ-A', name: 'Acai Bowl', key: 'acai bowl', categoryName: 'Food', categoryKey: 'food', soldOut: false, variations: [],
+        groups: [list('Toppings / Toppings', ['Kiwi / Kiwi', 'Banana / Plátano']), list('Sauces / Salsas', ['Biscoff / Biscoff']), list('Ice / Hielo', ['With ice'])],
+      },
+    ],
+  };
+  const acai = block(menuSheets({ menu: forWebsite(parseAgentMenu(acaiFeed)), book }), 'acai')!;
+  assert.deepEqual(acai.groups.map((group) => group.title.es), ['Toppings', 'Salsas']);
+  assert.deepEqual(acai.groups[0].options.map((option) => option.name.es), ['Kiwi', 'Plátano']);
+});
+
 test('what is off the website, hidden by name or the shop’s stays off', () => {
   const everything = sheets.flatMap((sheet) => sheet.blocks).flatMap((b) => b.items.map((item) => item.name.en));
   assert.ok(!everything.includes('Avocado & Eggs'), 'left off the website in the agent');

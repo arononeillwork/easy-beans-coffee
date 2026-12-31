@@ -41,14 +41,14 @@ import {
 } from "../compose";
 import { displayNameFor, framesToPreload } from "../drinkArt";
 import { livePhotosToPreload, photoFor, THUMB_WIDTH } from "../livePhoto";
-import { websiteDrinks, cheapestFirst } from "../agentMenu";
+import { inOrderPageOrder, websiteDrinks } from "../agentMenu";
 import { GROUPS, SECTIONS, groupOf } from "../drinks";
 import { indexPriceBook, lowestCents, type PricedItem, type PriceBook } from "../priceBook";
 import { paletteForDrink } from "../palette";
 import { coffeeFacts, type CoffeeFact, type CoffeeFactKind } from "../coffeeFacts";
 import type { Drink, DrinkChoice, MenuGroup, Section } from "../types";
 import { DrinkStage, type StagePanel } from "./DrinkStage";
-import { ComingSoonRail, OptionRail, PairRail } from "./OptionRail";
+import { ComingSoonRail, MixRail, OptionRail, PairRail } from "./OptionRail";
 import { DrinkRail, SectionRail, type RailDrink } from "./Rails";
 import { SegmentedChoice, type SegmentOption } from "./SegmentedChoice";
 import { CanIcon, ToggleChip } from "./ToggleChip";
@@ -108,7 +108,7 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
 
   const sectionDrinks = useMemo(
     () =>
-      cheapestFirst(
+      inOrderPageOrder(
         board.filter((entry) => entry.section === section),
         prices,
       ),
@@ -642,6 +642,18 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
             </Box>
           )}
 
+          {drink.mix && (
+            <MixRail
+              mix={drink.mix}
+              choice={choice}
+              onChange={(mix) => update({ ...choice, mix })}
+              lang={lang}
+              accent={palette.accent}
+              moreLabel={labels.oneMore}
+              fewerLabel={labels.oneFewer}
+            />
+          )}
+
           {drink.options.length > 0 && <Box sx={{ mt: 3.5 }} />}
 
           {/* Every rail, open by default, in the order a barista builds the
@@ -726,11 +738,7 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
               id="ready"
               icon={<AccessTimeRoundedIcon fontSize="small" />}
               label={labels.ready}
-              value={
-                drink.madeToOrder
-                  ? labels.readyMinutes.replace("{min}", String(PREP_TIME_MIN))
-                  : labels.readyNow
-              }
+              value={labels.readyMinutes.replace("{min}", String(PREP_TIME_MIN))}
             />
           </Box>
 

@@ -720,7 +720,7 @@ function AddOns({ groups, ctx }: { groups: OptionGroup[]; ctx: Ctx }) {
                 {say(group.title, lang)}
               </Box>
               {group.options.length > 1 && (
-                <Box sx={small}>{group.options.map(optionText).join(' · ')}</Box>
+                <Box sx={small}>{group.options.map(optionText).join(' · ')}{group.after ? ` ${say(group.after, lang)}` : ''}</Box>
               )}
             </Box>
             {each ? <Box sx={priceText}>+{price(each, lang)}</Box> : null}
