@@ -41,13 +41,17 @@ export function inLang(value: string, lang: Lang): string {
 
 /**
  * A description in one language. An item named in both languages has its
- * description written the same way, as an English sentence then a Spanish one;
+ * description written the same way, in English then again in Spanish, as many
+ * sentences each (the açaí bowl's is two and two);
  * anything else is one language already and is shown as it is.
  */
 export function bilingualDescription(description: string, name: string): Bilingual {
   const paired = bilingual(description);
   if (paired.en !== paired.es) return paired;
   const sentences = description.trim().split(/(?<=[.!?])\s+/);
-  if (BETWEEN.test(name) && sentences.length === 2) return { en: sentences[0], es: sentences[1] };
+  const half = sentences.length / 2;
+  if (BETWEEN.test(name) && Number.isInteger(half)) {
+    return { en: sentences.slice(0, half).join(' '), es: sentences.slice(half).join(' ') };
+  }
   return { en: description, es: spanishFor(description) };
 }

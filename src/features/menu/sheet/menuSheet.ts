@@ -25,7 +25,7 @@
 import { normalizeName } from '@/features/shop/retail';
 import { websiteDrinks, type AgentMenu, type AgentMenuItem, type AgentMenuSection } from '../agentMenu';
 import { baseArt, DRINKS } from '../drinks';
-import { optionName as splitOption } from '../bilingual';
+import { bilingualDescription, optionName as splitOption } from '../bilingual';
 import { hasArt, resolveArt } from '../drinkArt';
 import { itemKey, plainName, type PriceBook, type PricedItem } from '../priceBook';
 import type { Bilingual, Drink } from '../types';
@@ -88,8 +88,6 @@ export interface OptionGroup {
   /** The one price when every option costs the same; null when they differ or are free. */
   cents: number | null;
   options: SheetOption[];
-  /** Said straight after the last option: "(toast included)". */
-  after?: Bilingual;
   /** Part of the item's price rather than added to it: breakfast's "Choose any 2 items". */
   included?: true;
 }
@@ -146,7 +144,7 @@ interface BlockSpec {
   /** Items shown straight under the item they are an offer on, whatever they cost: the chia deal under the chia. */
   under?: { offer: RegExp; item: RegExp };
   /** Lists what Square makes the customer choose from as part of the price: breakfast's two. */
-  choices?: { after: Bilingual };
+  choices?: true;
   /** Extras lists (by the English half of their name) shown as lines under the items. */
   addOns?: RegExp;
   /** Extras lists drawn with the block: its boxes, or the açaí bowl's lists. */
@@ -242,7 +240,7 @@ const BLOCKS: BlockSpec[] = [
     sections: /^(breakfasts?|desayunos?)$/,
     // "BREAKFAST" or "Small Irish Breakfast", not the tea of that name or the breakfast deal.
     items: /^(build your own (irish )?)?breakfast$|^(small|large|full|big) (irish |english |full )?breakfast\b/,
-    choices: { after: { en: '(toast included)', es: '(tostada incluida)' } },
+    choices: true,
     addOns: /^breakfast extras?$/,
     noPhotos: true,
   },
@@ -402,7 +400,7 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
     return {
       id: item.id,
       name,
-      description: item.description?.trim() ? bilingual(item.description) : null,
+      description: item.description?.trim() ? bilingualDescription(item.description, item.name) : null,
       prices,
       hot: prices.find((price) => !price.label || HOT.test(price.label.en))?.cents ?? null,
       iced: prices.find((price) => price.label && ICED.test(price.label.en))?.cents ?? null,
@@ -497,7 +495,7 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
         note: spec.note ?? null,
         tone: spec.tone,
         items: offersUnder(byPrice(items.map((item) => toItem(item, spec))), spec.under),
-        addOns: [...(spec.choices ? choicesOf(items.map(square), spec.choices.after) : []), ...extrasMatching(spec.addOns)],
+        addOns: [...(spec.choices ? choicesOf(items.map(square)) : []), ...extrasMatching(spec.addOns)],
         groups,
         ...(spec.canIt ? { canIt: true } : {}),
         ...(spec.hotOnly ? { hotOnly: true } : {}),
@@ -583,7 +581,7 @@ function offersUnder(items: SheetItem[], under: BlockSpec['under']): SheetItem[]
  * Sausages · Bacon · …". The agent's feed has no such list, only the extras, so this is
  * Square's own, how many included.
  */
-function choicesOf(items: Array<PricedItem | undefined>, after: Bilingual): OptionGroup[] {
+function choicesOf(items: Array<PricedItem | undefined>): OptionGroup[] {
   const groups = new Map(items.flatMap((item) => item?.groups ?? []).map((group) => [group.id, group]));
   return [...groups.values()]
     .filter((group) => group.minSelected > 0 && group.modifiers.length > 1)
@@ -593,7 +591,6 @@ function choicesOf(items: Array<PricedItem | undefined>, after: Bilingual): Opti
       note: null,
       cents: null,
       options: group.modifiers.map((modifier) => ({ name: splitOption(modifier.name), cents: modifier.cents || null, marks: [] })),
-      after,
       included: true as const,
     }));
 }

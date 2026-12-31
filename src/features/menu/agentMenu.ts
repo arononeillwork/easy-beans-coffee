@@ -204,7 +204,7 @@ export function forWebsite(menu: AgentMenu | null): AgentMenu | null {
 /** The till's "BREAKFAST", as the printed menu words it. A description written in the agent wins. */
 const BREAKFAST = {
   name: 'Build your own Irish breakfast / Monta tu desayuno irlandés',
-  description: 'Choose your favourite breakfast items and build it your way. / Elige lo que más te guste y móntalo a tu manera.',
+  description: 'Choose your favourite breakfast items and build it your way (toast included). / Elige lo que más te guste y móntalo a tu manera (tostada incluida).',
 };
 
 /**

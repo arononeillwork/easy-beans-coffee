@@ -180,7 +180,7 @@ test('breakfast: Square’s two to choose, then the extras at Square’s prices'
   assert.deepEqual(extras.options.map((option) => [option.name.en, option.cents]), [['Sausages', 150], ['Bread', 0]]);
 });
 
-test('breakfast says the toast is included after the last choice; the chia deal is marked dairy', () => {
+test('breakfast says the toast is included once, in its description; the chia deal is marked dairy', () => {
   const modifiers = ['BACON (Beicon)', 'BEANS (Alubias)'].map((name, i) => ({ id: `${i}`, name, key: name.toLowerCase(), cents: 0 }));
   const book = {
     ...EMPTY_PRICE_BOOK,
@@ -191,9 +191,11 @@ test('breakfast says the toast is included after the last choice; the chia deal 
       },
     ],
   };
-  const [choose] = block(menuSheets({ menu: forWebsite(parseAgentMenu(feed)), book }), 'breakfast')!.addOns;
+  const breakfast = block(menuSheets({ menu: forWebsite(parseAgentMenu(feed)), book }), 'breakfast')!;
+  const [choose] = breakfast.addOns;
   assert.equal(choose.options.at(-1)!.name.en, 'Beans');
-  assert.deepEqual(choose.after, { en: '(toast included)', es: '(tostada incluida)' });
+  assert.equal(JSON.stringify(breakfast).split('(toast included)').length - 1, 1);
+  assert.equal(JSON.stringify(breakfast).split('(tostada incluida)').length - 1, 1);
   assert.deepEqual(item('kitchen', 'Chia Deal').marks, ['milk']);
 });
 

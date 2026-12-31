@@ -432,7 +432,7 @@ test('breakfast opens with the till\'s bread on, and waits for both of its two c
   const priced = site.items[0];
   // Worded for a customer, as the printed menu is, not as the till is for staff.
   assert.deepEqual(drink.name, { en: 'Build your own Irish breakfast', es: 'Monta tu desayuno irlandés' });
-  assert.equal(drink.description.en, 'Choose your favourite breakfast items and build it your way.');
+  assert.equal(drink.description.en, 'Choose your favourite breakfast items and build it your way (toast included).');
   assert.deepEqual(drink.options.map((option) => option.label.en), ['Choose any 2 items', 'Each additional item']);
   const opened = initialChoice(drink, priced);
   assert.deepEqual(opened.options, { 'Breakfast Extras': ['Bread (Pan)'] });
