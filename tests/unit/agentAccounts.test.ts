@@ -1,6 +1,6 @@
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { cancelClub, clubApiHealth, clubFor, joinClub, readClub } from '@/server/businessAgent/accounts';
+import { cancelClub, clubAllowsDeletion, clubApiHealth, clubFor, joinClub, readClub } from '@/server/businessAgent/accounts';
 
 /**
  * The coffee club on the account page, read from the Business Agent
@@ -209,4 +209,41 @@ test('cancelling never says it’s done unless the agent did; no address logged'
     assert.deepEqual(await cancelClub(person.email), { error: 'unavailable' });
   }
   assert.ok(!JSON.stringify(logged).toLowerCase().includes('lucia'));
+});
+
+test('deleting the account: never with a membership still being charged; a cancelled one, or none, is fine', async () => {
+  const withPass = (pass: object) => json({ customer: { id: 'c1' }, club: { ...club, pass: { ...club.pass, ...pass } } });
+  answers = [withPass({})];
+  assert.equal(await clubAllowsDeletion(person.email), 'active_membership');
+  for (const standing of ['payment_failed', 'paused', 'pending']) {
+    answers = [withPass({ standing })];
+    assert.equal(await clubAllowsDeletion(person.email), 'active_membership', standing);
+  }
+  answers = [withPass({ standing: 'ending', ends_on: '2026-12-25' })];
+  assert.equal(await clubAllowsDeletion(person.email), 'yes');
+  answers = [json({ customer: { id: 'c1' }, club: { ...club, pass: null } })];
+  assert.equal(await clubAllowsDeletion(person.email), 'yes');
+  // Unknown to the agent: fine, and not added to it on their way out.
+  calls = [];
+  answers = [json({ customer: null })];
+  assert.equal(await clubAllowsDeletion(person.email), 'yes');
+  assert.equal(calls.length, 1);
+});
+
+test('deleting the account when the agent can’t say: not yet, rather than a membership left charging', async () => {
+  for (const miss of [down, json({}, 503), json({}, 401)]) {
+    answers = [miss, miss];
+    assert.equal(await clubAllowsDeletion(person.email), 'unavailable');
+  }
+  answers = [json({}, 404)];
+  assert.equal(await clubAllowsDeletion(person.email), 'yes');
+});
+
+test('deleting the account after a declined sign-up: Square is told to stop trying the card first', async () => {
+  const declined = json({ customer: { id: 'c1' }, club: { ...club, pass: null, payment_failed: { first_month: true, pay_url: null } } });
+  answers = [declined, json({ cancelled: true, ends_on: null })];
+  assert.equal(await clubAllowsDeletion(person.email), 'yes');
+  assert.ok(calls.at(-1)!.url.endsWith('/account/club/cancel'));
+  answers = [declined, json({}, 503)];
+  assert.equal(await clubAllowsDeletion(person.email), 'unavailable');
 });

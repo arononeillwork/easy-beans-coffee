@@ -317,7 +317,12 @@ export const es: SiteContent = {
     deleteBody:
       'Borra tus datos y tu suscripción para siempre. Los pedidos completados se quedan en los libros — Hacienda insiste.',
     delete: 'Eliminar mi cuenta',
-    deleteAsk: '¿Seguro? Tus datos y tu suscripción se borran para siempre — no se puede deshacer.',
+    deleteAskTitle: '¿Seguro que quieres eliminar tu cuenta?',
+    deleteAsk: 'Tus datos y tu suscripción se borran para siempre — no se puede deshacer.',
+    deleteAskClub: 'También perderás tu pase del club de café y los cafés que te queden.',
+    deleteBlockedTitle: 'Primero cancela tu suscripción al club de café',
+    deleteBlocked: 'Tienes una suscripción activa al club de café, así que aún no puedes eliminar tu cuenta. Cancela la suscripción y después elimina la cuenta.',
+    deleteBlockedOk: 'Entendido',
     deleteConfirm: 'Sí, borrarlo todo',
     deleteKeep: 'Conservar mi cuenta',
     deleted: 'Todo borrado. Has salido de tu cuenta — nos vemos en el mostrador.',

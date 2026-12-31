@@ -883,10 +883,20 @@ function ProfileCard({
     }
   };
 
+  // Still being charged for the club: that's cancelled first. (The server says no too, and has the last word.)
+  const [refused, setRefused] = useState(false);
+  const pass = club?.pass;
+  const mustCancelFirst = refused || Boolean(pass && !pass.ends_on);
+
   const erase = async () => {
     setDeleting(true);
     try {
       const res = await fetch('/api/account', { method: 'DELETE' });
+      if (res.status === 409 && (await readError(res)) === 'active_membership') {
+        setDeleting(false);
+        setRefused(true);
+        return;
+      }
       if (!res.ok) throw new Error(`deletion failed: ${res.status}`);
       // The server already revoked the session; this clears the local copy.
       forgetClubPass();
@@ -968,7 +978,14 @@ function ProfileCard({
         <Typography sx={{ fontSize: '0.875rem', color: brand.ink70, mb: 2 }}>
           {labels.deleteBody}
         </Typography>
-        <Button variant="outlined" color="error" onClick={() => setConfirmingDelete(true)}>
+        <Button
+          variant="outlined"
+          color="error"
+          onClick={() => {
+            setRefused(false);
+            setConfirmingDelete(true);
+          }}
+        >
           {labels.delete}
         </Button>
       </Box>
@@ -981,17 +998,22 @@ function ProfileCard({
         }}
         aria-labelledby="delete-account-title"
       >
-        <DialogTitle id="delete-account-title">{labels.deleteHeadline}</DialogTitle>
+        <DialogTitle id="delete-account-title">{mustCancelFirst ? labels.deleteBlockedTitle : labels.deleteAskTitle}</DialogTitle>
         <DialogContent>
-          <DialogContentText>{labels.deleteAsk}</DialogContentText>
+          <DialogContentText>
+            {mustCancelFirst ? labels.deleteBlocked : labels.deleteAsk}
+            {!mustCancelFirst && pass?.ends_on && ` ${labels.deleteAskClub}`}
+          </DialogContentText>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button variant="text" onClick={() => setConfirmingDelete(false)} disabled={deleting}>
-            {labels.deleteKeep}
+            {mustCancelFirst ? labels.deleteBlockedOk : labels.deleteKeep}
           </Button>
-          <Button variant="contained" color="error" onClick={erase} disabled={deleting}>
-            {labels.deleteConfirm}
-          </Button>
+          {!mustCancelFirst && (
+            <Button variant="contained" color="error" onClick={erase} disabled={deleting}>
+              {labels.deleteConfirm}
+            </Button>
+          )}
         </DialogActions>
       </Dialog>
     </Card>

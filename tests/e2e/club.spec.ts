@@ -434,6 +434,63 @@ test.describe('the account page', () => {
       await expect(page.getByTestId('club-cancel').getByRole('button')).toHaveCount(0);
     });
 
+    /** Answers deleting the account, counting how often it's asked. */
+    async function answerDelete(page: Page, status: number, json: unknown) {
+      const asked: string[] = [];
+      await page.route('**/api/account', (route) => {
+        if (route.request().method() !== 'DELETE') return route.fallback();
+        asked.push('DELETE');
+        return route.fulfill({ status, json });
+      });
+      return asked;
+    }
+
+    test('an active member can’t delete their account: told to cancel first', async ({ page }) => {
+      await signedIn(page, [member]);
+      const asked = await answerDelete(page, 200, { ok: true });
+      await open(page, '/en/account');
+      await expect(page.getByTestId('club-cancel')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Delete my account' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Cancel your coffee club membership first' });
+      await expect(dialog).toContainText('your account can’t be deleted yet');
+      await expect(dialog.getByRole('button', { name: 'Yes, delete everything' })).toHaveCount(0);
+      await dialog.getByRole('button', { name: 'OK' }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(asked).toEqual([]);
+    });
+
+    test('the server refusing over a membership this page didn’t know of says the same', async ({ page }) => {
+      await signedIn(page, [notYet]);
+      const asked = await answerDelete(page, 409, { error: 'active_membership' });
+      await open(page, '/en/account');
+
+      await page.getByRole('button', { name: 'Delete my account' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Yes, delete everything' }).click();
+      await expect(page.getByRole('dialog', { name: 'Cancel your coffee club membership first' })).toBeVisible();
+      expect(asked).toEqual(['DELETE']);
+    });
+
+    test('once cancelled, deleting asks "are you sure" first, and only a yes deletes', async ({ page }) => {
+      await signedIn(page, [leaving]);
+      const asked = await answerDelete(page, 200, { ok: true });
+      await open(page, '/en/account');
+      await expect(page.getByTestId('club-cancel')).toContainText('is cancelled');
+
+      const button = page.getByRole('button', { name: 'Delete my account' });
+      await button.click();
+      const dialog = page.getByRole('dialog', { name: 'Are you sure you want to delete your account?' });
+      await expect(dialog).toContainText('You’ll also lose your coffee club pass');
+      await dialog.getByRole('button', { name: 'Keep my account' }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(asked).toEqual([]);
+
+      await button.click();
+      await dialog.getByRole('button', { name: 'Yes, delete everything' }).click();
+      await expect(page.getByText('All gone. You are signed out')).toBeVisible();
+      expect(asked).toEqual(['DELETE']);
+    });
+
     test('not a member: nothing to cancel', async ({ page }) => {
       await signedIn(page, [notYet]);
       await open(page, '/en/account');

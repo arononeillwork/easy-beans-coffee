@@ -204,3 +204,27 @@ export async function cancelClub(email: string): Promise<CancelClubResult> {
   report(result.outcome, 'cancel');
   return { error: 'unavailable' };
 }
+
+/**
+ * Whether this person's account may be deleted. Not with a membership that isn't cancelled: Square would go on
+ * charging someone who can no longer sign in to stop it. One that's cancelled and running out is no obstacle.
+ * A sign-up whose first payment never went through isn't a membership, but Square would keep trying the card, so
+ * it's cancelled here. When the agent can't say, the answer is "unavailable", never yes. Asks without adding
+ * someone the agent doesn't know: they're leaving.
+ */
+export async function clubAllowsDeletion(email: string): Promise<'yes' | 'active_membership' | 'unavailable'> {
+  const summary = await read<Summary>('account/summary', { email: email.trim().toLowerCase(), email_verified: true });
+  if (!summary.ok) {
+    // No agent here, or no accounts on it: no membership could be cancelled or found.
+    if (summary.outcome === 'off' || summary.outcome === 'no_key' || summary.outcome === 'http_404') return 'yes';
+    report(summary.outcome);
+    return 'unavailable';
+  }
+  const club = summary.body.club;
+  if (club?.pass) return club.pass.ends_on ? 'yes' : 'active_membership';
+  if (club?.payment_failed) {
+    const result = await cancelClub(email);
+    return 'error' in result && result.error === 'unavailable' ? 'unavailable' : 'yes';
+  }
+  return 'yes';
+}

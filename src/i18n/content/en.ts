@@ -342,7 +342,14 @@ export const en = {
     deleteBody:
       'Removes your details and newsletter signup for good. Completed orders stay in the books — the tax office insists.',
     delete: 'Delete my account',
-    deleteAsk: 'Are you sure? Your details and newsletter signup are removed for good — this cannot be undone.',
+    deleteAskTitle: 'Are you sure you want to delete your account?',
+    deleteAsk: 'Your details and newsletter signup are removed for good — this cannot be undone.',
+    /** Added when a cancelled membership is still running. */
+    deleteAskClub: 'You’ll also lose your coffee club pass and any coffees left on it.',
+    /** With a membership that isn't cancelled, the account can't be deleted. */
+    deleteBlockedTitle: 'Cancel your coffee club membership first',
+    deleteBlocked: 'You have an active coffee club membership, so your account can’t be deleted yet. Cancel your membership, then delete your account.',
+    deleteBlockedOk: 'OK',
     deleteConfirm: 'Yes, delete everything',
     deleteKeep: 'Keep my account',
     deleted: 'All gone. You are signed out — see you at the counter.',

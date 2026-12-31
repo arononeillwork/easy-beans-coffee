@@ -141,6 +141,11 @@ month already billed; the pass works until then and the page says the day. The a
 *Cancelled*, on the website, with the date. If the agent or Square can't be asked it says so and changes nothing. It
 needs an agent that has the route, so the agent goes live first.
 
+**Deleting the account** is refused (`409 active_membership`) while a membership isn't cancelled, as Square would go on
+charging someone who can't sign in any more. The server checks with the agent (`clubAllowsDeletion`); if it can't be
+asked, nothing is deleted (`503`). Once cancelled they can delete straight away, losing what's left of the pass. A
+sign-up whose first payment was declined is cancelled as part of deleting.
+
 ## Selling the coffee club
 
 `/club` (with **Join the club** in the header on every page, and a **Coffee club** link in the footer and phone menu) shows the
