@@ -6,6 +6,7 @@ import { getSupabaseAuthServer } from '@/server/auth/supabaseSession';
 import { deleteLeadByEmail } from '@/server/leads/leadRepo';
 import { sendUnsubscribeToAgent } from '@/server/businessAgent/newsletter';
 import { deleteCustomer, updateCustomer, type CustomerProfileInput } from '@/server/square/customers';
+import { clubAllowsDeletion } from '@/server/businessAgent/accounts';
 
 /**
  * The signed-in customer's own profile — the GDPR self-service surface.
@@ -85,6 +86,12 @@ export async function DELETE() {
   try {
     const identity = await getAccountIdentity();
     if (!identity) return unauthorised();
+
+    // Never with a coffee club membership still being charged: they cancel it first.
+    const allowed = await clubAllowsDeletion(identity.email);
+    if (allowed !== 'yes') {
+      return NextResponse.json({ error: allowed }, { status: allowed === 'active_membership' ? 409 : 503 });
+    }
 
     // Erasure covers every store: the Square profile, our newsletter rows and
     // the Supabase Auth user. Paid orders stay — accounting, not marketing.

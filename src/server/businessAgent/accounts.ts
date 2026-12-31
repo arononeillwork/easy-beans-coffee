@@ -48,7 +48,7 @@ async function read<T>(path: 'account/summary' | 'account/sync', body: Record<st
 }
 
 async function post<T>(
-  path: 'account/summary' | 'account/sync' | 'account/club/join',
+  path: 'account/summary' | 'account/sync' | 'account/club/join' | 'account/club/cancel',
   body: Record<string, unknown>,
   timeoutMs = TIMEOUT_MS,
 ): Promise<Result<T>> {
@@ -77,7 +77,7 @@ async function post<T>(
 }
 
 /** What happened, never who: no address in the logs. "off" (a laptop, a test run) says nothing. */
-function report(outcome: Outcome, what: 'read' | 'join' = 'read') {
+function report(outcome: Outcome, what: 'read' | 'join' | 'cancel' = 'read') {
   if (outcome === 'off') return;
   // 404: the café hasn't turned on accounts on its website in the agent (Website & SEO).
   if (outcome === 'no_key' || outcome === 'http_404') console.warn('Business Agent coffee club unavailable', { outcome });
@@ -176,4 +176,55 @@ export async function joinClub(email: string, redirectUrl: string): Promise<Join
   if (result.outcome === 'http_409' && result.error === 'payment_failed') return { error: 'payment_failed', pay_url: result.payUrl ?? null };
   report(result.outcome, 'join');
   return { error: 'unavailable' };
+}
+
+export type CancelClubResult = { cancelled: true; ends_on: string | null } | { error: 'not_a_member' | 'unavailable' };
+
+/**
+ * Cancels this person's membership: the agent has Square stop charging at the
+ * end of the month already billed, and marks them cancelled. `ends_on`: the
+ * last day their coffees count. Never throws, and never says cancelled unless
+ * the agent did; asking again after "unavailable" is safe.
+ */
+export async function cancelClub(email: string): Promise<CancelClubResult> {
+  const result = await post<{ cancelled?: unknown; ends_on?: unknown } | null>(
+    'account/club/cancel',
+    { email: email.trim().toLowerCase(), email_verified: true },
+    // As long as joining: the agent asks Square while the person waits.
+    JOIN_TIMEOUT_MS,
+  );
+  if (result.ok) {
+    if (result.body?.cancelled === true) {
+      return { cancelled: true, ends_on: typeof result.body.ends_on === 'string' ? result.body.ends_on : null };
+    }
+    console.error('Business Agent coffee club cancel failed', { outcome: 'not_confirmed' });
+    return { error: 'unavailable' };
+  }
+  if (result.outcome === 'http_409' && result.error === 'not_a_member') return { error: 'not_a_member' };
+  report(result.outcome, 'cancel');
+  return { error: 'unavailable' };
+}
+
+/**
+ * Whether this person's account may be deleted. Not with a membership that isn't cancelled: Square would go on
+ * charging someone who can no longer sign in to stop it. One that's cancelled and running out is no obstacle.
+ * A sign-up whose first payment never went through isn't a membership, but Square would keep trying the card, so
+ * it's cancelled here. When the agent can't say, the answer is "unavailable", never yes. Asks without adding
+ * someone the agent doesn't know: they're leaving.
+ */
+export async function clubAllowsDeletion(email: string): Promise<'yes' | 'active_membership' | 'unavailable'> {
+  const summary = await read<Summary>('account/summary', { email: email.trim().toLowerCase(), email_verified: true });
+  if (!summary.ok) {
+    // No agent here, or no accounts on it: no membership could be cancelled or found.
+    if (summary.outcome === 'off' || summary.outcome === 'no_key' || summary.outcome === 'http_404') return 'yes';
+    report(summary.outcome);
+    return 'unavailable';
+  }
+  const club = summary.body.club;
+  if (club?.pass) return club.pass.ends_on ? 'yes' : 'active_membership';
+  if (club?.payment_failed) {
+    const result = await cancelClub(email);
+    return 'error' in result && result.error === 'unavailable' ? 'unavailable' : 'yes';
+  }
+  return 'yes';
 }

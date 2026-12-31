@@ -46,7 +46,19 @@ export const groupedCode = (code: string) => (code.length > 4 ? `${code.slice(0,
  * pays twice while Square and the agent catch up. If Square couldn't take the
  * payment, that's said instead, with the way to try again.
  */
-export function ClubCard({ name, email }: { name: string | null; email: string | null }) {
+export function ClubCard({
+  name,
+  email,
+  version = 0,
+  onClub,
+}: {
+  name: string | null;
+  email: string | null;
+  /** Changed to have the club read again (it was just cancelled). */
+  version?: number;
+  /** Told the club as it's shown, for the rest of the page (cancelling it). */
+  onClub?: (club: AccountClub | null) => void;
+}) {
   const [club, setClub] = useState<AccountClub | null>(null);
   const [wallet, setWallet] = useState(false);
   const [joined] = useState(
@@ -117,7 +129,11 @@ export function ClubCard({ name, email }: { name: string | null; email: string |
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [joined, email]);
+  }, [joined, email, version]);
+
+  useEffect(() => {
+    onClub?.(club);
+  }, [club, onClub]);
 
   // Back from the checkout and a member (or Square still telling the agent so): a sale, counted once.
   const bought = joined && !club?.payment_failed && (!!club?.pass || slow);

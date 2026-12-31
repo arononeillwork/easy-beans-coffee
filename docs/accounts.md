@@ -132,6 +132,20 @@ A member has to be able to show their barcode whatever the agent is doing:
   through the café's day (GitHub emails the owner when it fails three times running), and `npm run test:live` checks
   it each morning. Any outside monitor can be pointed at the same address.
 
+### Cancelling
+
+A member cancels at the bottom of the account page ("My club" in the header), just above **Delete my account**
+(`src/features/account/client/CancelClub.tsx`): it asks once more, then posts to `/api/account/club/cancel`, which asks
+the agent (`account/club/cancel`, with the website key and the sign-in email). Square stops charging at the end of the
+month already billed; the pass works until then and the page says the day. The agent's Coffee club page shows them as
+*Cancelled*, on the website, with the date. If the agent or Square can't be asked it says so and changes nothing. It
+needs an agent that has the route, so the agent goes live first.
+
+**Deleting the account** is refused (`409 active_membership`) while a membership isn't cancelled, as Square would go on
+charging someone who can't sign in any more. The server checks with the agent (`clubAllowsDeletion`); if it can't be
+asked, nothing is deleted (`503`). Once cancelled they can delete straight away, losing what's left of the pass. A
+sign-up whose first payment was declined is cancelled as part of deleting.
+
 ## Selling the coffee club
 
 `/club` (with **Join the club** in the header on every page, and a **Coffee club** link in the footer and phone menu) shows the

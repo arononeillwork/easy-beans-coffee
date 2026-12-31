@@ -76,7 +76,7 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
         : n > 1
           ? copy.freeMany.replace('{n}', String(n))
           : null;
-  const hours = club.hours ? `, ${clubHoursText(club.hours, lang)}` : '';
+  const hours = club.hours ? `${copy.freeFrom}\n${clubHoursText(club.hours, lang)}` : '';
   const steps = copy.steps.map((step, i) =>
     i === copy.steps.length - 1 ? { ...step, body: (last ?? step.body).replace('{hours}', hours) } : step,
   );
@@ -145,7 +145,8 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
               <Typography variant="h4" component="h3" sx={{ mb: 0.75 }}>
                 {step.title}
               </Typography>
-              <Typography sx={{ color: brand.ink70 }}>{step.body}</Typography>
+              {/* The times start a line of their own. */}
+              <Typography sx={{ color: brand.ink70, whiteSpace: 'pre-line' }}>{step.body}</Typography>
             </Box>
           ))}
         </Box>
