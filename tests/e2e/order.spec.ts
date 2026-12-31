@@ -18,7 +18,7 @@ test.describe('ordering', () => {
 
     // Square marks Milk as required. The studio picks the first one so a price
     // can be quoted immediately, rather than disabling the button until asked.
-    await expect(order.optionChip('Leche', 'Whole')).toHaveAttribute('aria-checked', 'true');
+    await expect(order.optionChip('Leche', 'Entera')).toHaveAttribute('aria-checked', 'true');
     await expect(order.addButton()).toBeEnabled();
 
     await order.addButton().click();
@@ -30,14 +30,14 @@ test.describe('ordering', () => {
     const order = await openStudio(page);
     await order.railEntry('Latte').click();
     await order.toggle('En lata').click();
-    await order.optionChip('Leche', 'Oat').click();
+    await order.optionChip('Leche', 'Avena').click();
 
     await order.addButton().click();
     await order.openCart();
 
     const cart = page.getByRole('dialog');
     await expect(cart).toContainText('Latte');
-    await expect(cart).toContainText('Oat');
+    await expect(cart).toContainText('Avena');
     // The vessel is not a Square variation for a coffee, so it travels as a
     // note — and the customer should still see it on their own order.
     await expect(cart).toContainText('en lata');

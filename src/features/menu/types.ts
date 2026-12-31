@@ -57,7 +57,7 @@ export type Family = 'coffee' | 'matcha' | 'ube' | 'chai' | 'chocolate' | 'fruit
 export type StageHue = Family | 'ubeMatcha';
 
 /** Which half of the board an entry belongs under. */
-export type Section = 'coffee' | 'speciality' | 'smoothies' | 'cold' | 'bakery' | 'food' | 'bags';
+export type Section = 'coffee' | 'speciality' | 'tea' | 'smoothies' | 'cold' | 'bakery' | 'food' | 'bags';
 
 /** The first choice on the board: what kind of thing you are after. */
 export type MenuGroup = 'drinks' | 'food' | 'bags';
@@ -100,6 +100,8 @@ export interface OptionRef {
   /** Square MODIFIER_LIST name — the join key, same contract as item names. */
   square: string;
   label: Bilingual;
+  /** A line under the label, when the label needs one: "Each selection counts as one item". */
+  hint?: Bilingual;
   /**
    * A list long enough to fold on a phone: the first few rows show and the
    * rest sit behind "show more". Wider screens always show everything.

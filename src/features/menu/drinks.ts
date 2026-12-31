@@ -35,7 +35,15 @@ const FOAM: OptionRef = {
 const SHOT: OptionRef = { square: 'Extra Shot', label: { en: 'Extra shot', es: 'Café extra' } };
 
 /** The shared rails, for items the Business Agent adds that this file has no entry for. */
-export const KNOWN_OPTIONS: OptionRef[] = [MILK, SYRUP, PUREE, SHOT, FOAM];
+export const KNOWN_OPTIONS: OptionRef[] = [
+  MILK,
+  SYRUP,
+  PUREE,
+  SHOT,
+  FOAM,
+  // Worded as the printed breakfast menu has it. The two to choose from are labelled in ./agentMenu, by Square's own number.
+  { square: 'Breakfast Extras', label: { en: 'Each additional item', es: 'Cada extra' } },
+];
 
 /** A milk drink: everything, in build order — and the not-yet last. */
 const FULL: OptionRef[] = [MILK, SYRUP, PUREE, SHOT, FOAM];
@@ -173,8 +181,8 @@ const COFFEE: Drink[] = [
     name: { en: 'Espresso', es: 'Espresso' },
     tagline: { en: 'Straight, no chaser', es: 'Solo, sin más' },
     description: {
-      en: 'One shot, pulled short. Everything else on this board starts here.',
-      es: 'Un café, corto. Todo lo demás en este menú empieza aquí.',
+      en: 'Two shots, pulled short. Everything else on this board starts here.',
+      es: 'Dos cafés, cortos. Todo lo demás en este menú empieza aquí.',
     },
     variations: { by: 'none', name: 'Regular', temp: 'hot' },
     serves: ['takeaway'],
@@ -869,6 +877,11 @@ export const SECTIONS: Array<{ id: Section; label: Bilingual; blurb: Bilingual }
     blurb: { en: 'What we are known for', es: 'Por lo que nos conocen' },
   },
   {
+    id: 'tea',
+    label: { en: 'Tea', es: 'Té' },
+    blurb: { en: 'Brewed to order', es: 'Hecho al momento' },
+  },
+  {
     id: 'smoothies',
     label: { en: 'Smoothies', es: 'Batidos' },
     blurb: { en: 'Blended to order', es: 'Batidos al momento' },
@@ -904,7 +917,7 @@ export const GROUPS: Array<{ id: MenuGroup; label: Bilingual; sections: Section[
   {
     id: 'drinks',
     label: { en: 'Drinks', es: 'Bebidas' },
-    sections: ['coffee', 'speciality', 'smoothies', 'cold'],
+    sections: ['coffee', 'speciality', 'tea', 'smoothies', 'cold'],
   },
   {
     id: 'food',

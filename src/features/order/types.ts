@@ -9,6 +9,8 @@ export interface MenuModifier {
   id: string;
   name: string;
   priceCents: number;
+  /** Chosen already when the item is opened, as on the till: breakfast's bread. */
+  onByDefault?: true;
 }
 
 export interface MenuModifierGroup {

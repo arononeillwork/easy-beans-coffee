@@ -7,7 +7,7 @@ import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import { formatEuros } from '@/features/order/lib/price';
 import { brand, motion, radius } from '@/theme/brand';
-import { inLang } from '../bilingual';
+import { optionName } from '../bilingual';
 import type { PricedGroup } from '../priceBook';
 import type { Lang, OptionRef } from '../types';
 import { SegmentedChoice } from './SegmentedChoice';
@@ -107,6 +107,10 @@ export function OptionRail({
         )}
       </Box>
 
+      {optionRef.hint && (
+        <Typography sx={{ fontSize: '0.8125rem', color: brand.ink70, mb: 0.5 }}>{optionRef.hint[lang]}</Typography>
+      )}
+
       <Box role={single ? 'radiogroup' : 'group'} aria-label={optionRef.label[lang]}>
         {group.modifiers.map((modifier, index) => {
           const selected = chosen.includes(modifier.name);
@@ -173,7 +177,7 @@ export function OptionRail({
                   color: brand.ink,
                 }}
               >
-                {inLang(modifier.name, lang)}
+                {optionName(modifier.name)[lang]}
               </Typography>
 
               {modifier.cents > 0 && (

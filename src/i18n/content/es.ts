@@ -396,6 +396,7 @@ export const es: SiteContent = {
     canIt: { title: '¡En lata!', text: 'Cualquier bebida fría, en lata,', strong: 'sin coste extra.' },
     soldOut: 'Agotado hoy',
     allergens: 'Alérgenos',
+    free: 'gratis',
   },
   menuPage: {
     eyebrow: 'El menú',
@@ -432,6 +433,7 @@ export const es: SiteContent = {
       nextDrink: 'Siguiente bebida',
       scrollBack: 'Desplazar hacia atrás',
       scrollAhead: 'Desplazar para ver más',
+      chooseMore: 'Elige {n} más',
       showMore: 'Ver más',
       showLess: 'Ver menos',
       comingSoon: 'Muy pronto',

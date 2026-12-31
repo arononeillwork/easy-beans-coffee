@@ -37,7 +37,7 @@
 import { normalizeName } from '@/features/shop/retail';
 import { bilingual, bilingualDescription } from './bilingual';
 import { DRINKS, KNOWN_OPTIONS, SECTIONS } from './drinks';
-import { indexPriceBook, itemKey, lowestCents, type Listing, type PriceBook, type PricedItem } from './priceBook';
+import { indexPriceBook, itemKey, lowestCents, type Listing, type PriceBook, type PricedGroup, type PricedItem } from './priceBook';
 import type { Bilingual, Drink, Family, OptionRef, Section, Serve, VariationMap } from './types';
 
 // ── The feed (business-agent: shared/websiteFeed.ts, version 1) ──────────────
@@ -173,25 +173,54 @@ export const MAX_PHOTO_CACHE_SECONDS = 365 * 24 * 60 * 60;
  */
 export function forWebsite(menu: AgentMenu | null): AgentMenu | null {
   if (!menu) return null;
+  const hasDouble = menu.sections.some((section) => !section.extras && section.items.some((item) => isDouble(item.name)));
+  const named = (item: AgentMenuItem): AgentMenuItem => {
+    if (isDouble(item.name)) return { ...item, name: ESPRESSO };
+    if (itemKey(item.name) === 'breakfast') return { ...item, name: BREAKFAST.name, description: item.description?.trim() || BREAKFAST.description };
+    return item;
+  };
   return {
     ...menu,
     sections: menu.sections.map((section) =>
       section.extras
         ? section
-        : { ...section, items: section.items.filter((item) => item.on_website !== false && !isOffWebsite(item.name)) },
+        : {
+            ...section,
+            items: section.items
+              .filter((item) => item.on_website !== false && !(hasDouble && isSingle(item.name)))
+              .map(named),
+          },
     ),
   };
 }
 
-/**
- * Items the website never shows, whatever the agent or Square lists. The site
- * sells one espresso: the till's Double Espresso stays at the counter, off
- * /menu and /order. The in-café screens are not the website and keep it.
- */
-const OFF_WEBSITE = new Set(['double espresso', 'espresso doble']);
+/** The till's "BREAKFAST", as the printed menu words it. A description written in the agent wins. */
+const BREAKFAST = {
+  name: 'Build your own Irish breakfast / Monta tu desayuno irlandés',
+  description: 'Choose your favourite breakfast items and build it your way. / Elige lo que más te guste y móntalo a tu manera.',
+};
 
-export function isOffWebsite(name: string): boolean {
-  return name.split(' / ').some((half) => OFF_WEBSITE.has(itemKey(half)));
+/**
+ * The website sells one espresso, and it is the till's Double Espresso at its
+ * price, called just "Espresso" (the owner's choice). The till's single shot
+ * stays at the counter, off /menu and /order. The in-café screens are not the
+ * website: they keep both, under the till's names.
+ */
+const ESPRESSO = 'Espresso';
+const ESPRESSO_KEY = itemKey(ESPRESSO);
+const DOUBLES = new Set(['double espresso', 'espresso doble']);
+const isDouble = (name: string) => name.split(' / ').some((half) => DOUBLES.has(itemKey(half)));
+const isSingle = (name: string) => itemKey(name) === ESPRESSO_KEY;
+
+/** Square's items as the website sells them: the double as "Espresso", so an order for one is charged as the double. */
+export function forWebsiteBook(book: PriceBook): PriceBook {
+  if (!book.items.some((item) => isDouble(item.name))) return book;
+  return {
+    ...book,
+    items: book.items
+      .filter((item) => !isSingle(item.name))
+      .map((item) => (isDouble(item.name) ? { ...item, name: ESPRESSO, key: ESPRESSO_KEY } : item)),
+  };
 }
 
 // ── Following it ─────────────────────────────────────────────────────────────
@@ -301,6 +330,7 @@ export function applyAgentMenu(
 const SECTION_OF: Array<[RegExp, Section]> = [
   [/^(classics?|clasicos?|coffees?|cafes?|hot drinks?|bebidas calientes)$/, 'coffee'],
   [/^(speciality|specialty|specials?|especialidad(es)?)$/, 'speciality'],
+  [/^(teas?|tes?|infusion(s|es)?)$/, 'tea'],
   [/^(smoothies?|batidos?|juices?|zumos?)$/, 'smoothies'],
   [/^(cold drinks?|soft drinks?|drinks|bebidas( frias)?|refrescos|the fridge|la nevera|alcohol|beers?|cervezas?|wines?|water)$/, 'cold'],
   [/^(bakery|panaderia|pastr(y|ies)|cakes?|sweet things|bolleria|pasteleria|tartas?|dulces)$/, 'bakery'],
@@ -332,6 +362,7 @@ function bilingualName(value: string): Bilingual {
 const FAMILY: Record<Section, Family> = {
   coffee: 'coffee',
   speciality: 'chai',
+  tea: 'leaf',
   smoothies: 'fruit',
   cold: 'bottle',
   bakery: 'coffee',
@@ -342,6 +373,7 @@ const FAMILY: Record<Section, Family> = {
 const SERVES: Record<Section, Serve[]> = {
   coffee: ['takeaway'],
   speciality: ['takeaway'],
+  tea: ['takeaway'],
   smoothies: ['takeaway'],
   cold: ['takeaway'],
   bakery: ['takeaway'],
@@ -413,12 +445,27 @@ function withSize(description: Bilingual, variations: VariationMap, section: Sec
   return { en: join(`${size} bag.`, description.en), es: join(`Bolsa de ${size}.`, description.es) };
 }
 
+/**
+ * A list the site has no label for: Square's name, unless the customer has to
+ * choose a set number from it. The till's "BREAKFAST ONLY 2" says that to
+ * staff; this says it to a customer, as the printed menu does.
+ */
+function optionRefFor(group: PricedGroup): OptionRef {
+  const n = group.minSelected;
+  if (n < 2 || n !== group.maxSelected) return { square: group.name, label: bilingual(group.name) };
+  return {
+    square: group.name,
+    label: { en: `Choose any ${n} items`, es: `Elige ${n} ingredientes` },
+    hint: { en: 'Each selection counts as one item', es: 'Cada elección cuenta como uno' },
+  };
+}
+
 /** An item the site has no copy for, dressed from the agent and Square. */
 function drinkFromAgent(item: PricedItem & { listing: Listing }, id: string): Drink {
   const section = sectionFor(item.listing.section);
   const variations = variationsOf(item, section);
   const blurb = SECTIONS.find((entry) => entry.id === section)?.blurb;
-  const options: OptionRef[] = item.groups.map((group) => KNOWN.get(group.key) ?? { square: group.name, label: bilingual(group.name) });
+  const options: OptionRef[] = item.groups.map((group) => KNOWN.get(group.key) ?? optionRefFor(group));
   return {
     id,
     square: item.name,
@@ -462,9 +509,9 @@ export function boardDrinks(book: PriceBook): Drink[] {
   return [...curated, ...extra];
 }
 
-/** The board as the website shows it (/order, /menu): without the items it never shows. */
+/** The board as the website shows it (/order, /menu): one espresso, not the screens' two. */
 export function websiteDrinks(book: PriceBook): Drink[] {
-  return boardDrinks(book).filter((drink) => !isOffWebsite(drink.square));
+  return boardDrinks(book).filter((drink) => !isDouble(drink.square));
 }
 
 /**

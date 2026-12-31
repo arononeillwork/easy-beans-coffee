@@ -9,8 +9,8 @@ const SEEN_KEY = 'ebc:popup-seen';
 
 /**
  * The menu page (/es/menu, /en/menu), which people open from the QR code on
- * the tables to read the menu: the popup doesn't open over it. The bar above
- * the header is there, as on every page.
+ * the tables to read the menu: no newsletter there, neither the popup nor the
+ * bar. They get the offer on the next page they open.
  */
 export function isMenuPage(pathname: string | null): boolean {
   return /^\/(es|en)\/menu\/?$/.test(pathname ?? '');

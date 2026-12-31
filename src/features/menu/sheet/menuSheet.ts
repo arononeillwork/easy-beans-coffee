@@ -25,6 +25,7 @@
 import { normalizeName } from '@/features/shop/retail';
 import { websiteDrinks, type AgentMenu, type AgentMenuItem, type AgentMenuSection } from '../agentMenu';
 import { baseArt, DRINKS } from '../drinks';
+import { optionName as splitOption } from '../bilingual';
 import { hasArt, resolveArt } from '../drinkArt';
 import { itemKey, plainName, type PriceBook, type PricedItem } from '../priceBook';
 import type { Bilingual, Drink } from '../types';
@@ -35,7 +36,7 @@ import { marksFor, type Mark } from './marks';
 export type SheetId = 'drinks' | 'blend' | 'food' | 'tostadas';
 
 /**
- * How a block is drawn: a hot/iced price `table` (coffee), a `list` of names,
+ * How a block is drawn: a hot/iced price `table` (coffee, tea), a `list` of names,
  * descriptions and prices (smoothies, cold drinks), photo `cards` (bakes,
  * toasties), `rows` with a photo on the left (pancakes, tostadas), a single-line
  * `band` (alcohol, deals), the açaí bowl's `feature`, or the `boxes` of extras
@@ -87,6 +88,8 @@ export interface OptionGroup {
   /** The one price when every option costs the same; null when they differ or are free. */
   cents: number | null;
   options: SheetOption[];
+  /** Part of the item's price rather than added to it: breakfast's "Choose any 2 items". */
+  included?: true;
 }
 
 export interface SheetBlock {
@@ -134,6 +137,10 @@ interface BlockSpec {
   items?: RegExp;
   /** Dropped from an item's name here: "Tostada – Spanish Classic" is "Spanish Classic" under Tostadas. */
   trim?: RegExp;
+  /** Items shown straight under the item they are an offer on, whatever they cost: the chia deal under the chia. */
+  under?: { offer: RegExp; item: RegExp };
+  /** Lists what Square makes the customer choose from as part of the price: breakfast's two. */
+  choices?: true;
   /** Extras lists (by the English half of their name) shown as lines under the items. */
   addOns?: RegExp;
   /** Extras lists drawn with the block: its boxes, or the açaí bowl's lists. */
@@ -162,6 +169,15 @@ const BLOCKS: BlockSpec[] = [
     title: { en: 'Specialties', es: 'Especialidades' },
     tone: 'matcha',
     sections: /^(speciality|specialty|specialties|specials?|especialidad(es)?)$/,
+  },
+  {
+    id: 'tea',
+    sheet: 'drinks',
+    // Under the specialties, drawn the same way: the owner's choice.
+    layout: 'table',
+    title: { en: 'Tea', es: 'Té' },
+    tone: 'matcha',
+    sections: /^(teas?|tes?|infusion(s|es)?)$/,
   },
   {
     id: 'drink-extras',
@@ -211,12 +227,13 @@ const BLOCKS: BlockSpec[] = [
   {
     id: 'breakfast',
     sheet: 'food',
-    layout: 'list',
+    layout: 'rows',
     title: { en: 'Breakfast', es: 'Desayunos' },
     tone: 'matcha',
     sections: /^(breakfasts?|desayunos?)$/,
-    // "Small Irish Breakfast", not the tea of the same name.
-    items: /^(small|large|full|big) (irish |english |full )?breakfast\b/,
+    // "BREAKFAST" or "Small Irish Breakfast", not the tea of that name or the breakfast deal.
+    items: /^(build your own (irish )?)?breakfast$|^(small|large|full|big) (irish |english |full )?breakfast\b/,
+    choices: true,
     addOns: /^breakfast extras?$/,
   },
   {
@@ -244,6 +261,8 @@ const BLOCKS: BlockSpec[] = [
     title: { en: 'From the kitchen', es: 'De la cocina' },
     tone: 'matcha',
     sections: /^(food|comida|kitchen|cocina|brunch)$/,
+    items: /^chia (deal|offer)$/,
+    under: { offer: /^chia (deal|offer)$/, item: /^chia\b/ },
   },
   {
     id: 'toasties',
@@ -251,32 +270,23 @@ const BLOCKS: BlockSpec[] = [
     // A list like the smoothies', without photos: the owner's choice.
     layout: 'list',
     title: { en: 'Toasties', es: 'Sándwiches' },
-    note: { en: 'Freshly made', es: 'Recién hechos' },
     tone: 'matcha',
     sections: /^(sambos?|toasties?|sandwich(es)?|bocadillos?|sandwiches)$/,
     trim: /\s+sambo$/i,
-  },
-  {
-    id: 'tea',
-    sheet: 'food',
-    // A plain list of names and prices, without photos: the owner's choice.
-    layout: 'list',
-    title: { en: 'Tea', es: 'Té' },
-    tone: 'matcha',
-    sections: /^(teas?|tes?|infusion(s|es)?)$/,
   },
   {
     id: 'tostadas',
     sheet: 'tostadas',
     layout: 'rows',
     title: { en: 'Tostadas', es: 'Tostadas' },
-    note: { en: 'All our tostadas are served on sourdough bread', es: 'Todas nuestras tostadas, en pan de masa madre' },
+    note: { en: 'All our tostadas are served on fresh sourdough bread', es: 'Todas nuestras tostadas, en pan fresco de masa madre' },
     tone: 'rose',
     sections: /^tostadas?$/,
     // Not the breakfast deal, which is a deal that comes with one.
     items: /^(tostadas?\b|eggs and toast\b)|\btostadas?$/,
     trim: /^tostadas?\s*[–—-]\s*/i,
-    addOns: /^(tostada toppings|add (an )?eggs?)$/,
+    // Not the separate "Add egg" list: the owner's choice. Egg is one of the toppings.
+    addOns: /^tostada toppings$/,
   },
   {
     id: 'deals',
@@ -321,9 +331,8 @@ const LIST_TITLES: Array<[RegExp, Bilingual, Bilingual?]> = [
   [/^granola$/, { en: 'Granola', es: 'Granola' }],
   [/^toppings?$/, { en: 'Toppings', es: 'Toppings' }],
   [/^sauces?$/, { en: 'Sauces', es: 'Salsas' }],
-  [/^add (an )?eggs?$/, { en: 'Add an egg', es: 'Añade un huevo' }],
   [/^tostada toppings$/, { en: 'Extra toppings', es: 'Toppings extra' }],
-  [/^breakfast extras?$/, { en: 'Add extra', es: 'Añade extra' }],
+  [/^breakfast extras?$/, { en: 'Each additional item', es: 'Cada extra' }],
 ];
 
 /** A section's or list's name as the specs match it: its English half, plain. */
@@ -406,7 +415,7 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
       .map((option) => {
         const own = ownPrices?.get(normalizeName(option));
         return {
-          name: bilingual(option),
+          name: /\)$/.test(option) ? splitOption(option) : bilingual(option),
           cents: own ?? listCents,
           marks: marksFor(bilingual(option).en),
         };
@@ -475,8 +484,8 @@ export function menuSheets({ menu, book, hidden = () => false }: SheetInputs): S
         title: spec.title,
         note: spec.note ?? null,
         tone: spec.tone,
-        items: byPrice(items.map((item) => toItem(item, spec))),
-        addOns: extrasMatching(spec.addOns),
+        items: offersUnder(byPrice(items.map((item) => toItem(item, spec))), spec.under),
+        addOns: [...(spec.choices ? choicesOf(items.map(square)) : []), ...extrasMatching(spec.addOns)],
         groups,
         ...(spec.canIt ? { canIt: true } : {}),
       },
@@ -545,6 +554,35 @@ function byPrice(items: SheetItem[]): SheetItem[] {
   return [...items].sort((a, b) => lowest(a) - lowest(b));
 }
 
+/** The offers moved to straight after the last item they are for; where they were when there is none. */
+function offersUnder(items: SheetItem[], under: BlockSpec['under']): SheetItem[] {
+  if (!under) return items;
+  const isOffer = (item: SheetItem) => under.offer.test(matchKey(item.name.en));
+  const rest = items.filter((item) => !isOffer(item));
+  const after = rest.findLastIndex((item) => under.item.test(matchKey(item.name.en)));
+  if (after < 0) return items;
+  return [...rest.slice(0, after + 1), ...items.filter(isOffer), ...rest.slice(after + 1)];
+}
+
+/**
+ * What Square makes the customer choose, as a line: "Choose any 2 items:
+ * Sausages · Bacon · …". The agent's feed has no such list, only the extras, so this is
+ * Square's own, how many included.
+ */
+function choicesOf(items: Array<PricedItem | undefined>): OptionGroup[] {
+  const groups = new Map(items.flatMap((item) => item?.groups ?? []).map((group) => [group.id, group]));
+  return [...groups.values()]
+    .filter((group) => group.minSelected > 0 && group.modifiers.length > 1)
+    .map((group) => ({
+      id: group.id,
+      title: { en: `Choose any ${group.minSelected} items`, es: `Elige ${group.minSelected} ingredientes` },
+      note: null,
+      cents: null,
+      options: group.modifiers.map((modifier) => ({ name: splitOption(modifier.name), cents: modifier.cents || null, marks: [] })),
+      included: true as const,
+    }));
+}
+
 /** The item an extras list is kept for, from its name's last brackets: "Milk / Leche (Americano)" → "americano". */
 function itemOfList(name: string): string | null {
   const owner = /\(([^()]+)\)\s*$/.exec(name)?.[1]?.trim();
@@ -599,6 +637,7 @@ const BOARD_SECTION: Record<Drink['section'], string> = {
   speciality: 'Speciality',
   smoothies: 'Smoothies',
   cold: 'Cold Drinks',
+  tea: 'Tea',
   bakery: 'Bakery',
   food: 'Food',
   bags: 'Coffee Bags',

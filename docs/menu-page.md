@@ -12,16 +12,17 @@ docked at the bottom of the screen. It is sticky, not fixed, so it comes to rest
 
 | Part | What's on it |
 | --- | --- |
-| Drinks | Daily grind and Specialties as price tables (hot / iced), the milk and syrup boxes with Can it!, cold drinks, alcohol |
+| Drinks | Daily grind, and Specialties with Tea under it, as price tables (hot / iced), the milk and syrup boxes with Can it!, cold drinks, alcohol |
 | Smoothies & Bakes | Fresh bakes (and cakes) as photo cards, the smoothies (no boosts) |
-| Food | Breakfast, crêpes & pancakes, the açaí bowl with its granola, toppings and sauces, from the kitchen, toasties (a list, like the smoothies), tea (a list, without photos) |
-| Tostadas | The tostadas (on sourdough) with their extra toppings, deals |
+| Food | Breakfast (its photo, the two to choose from and the extras, from Square), crêpes & pancakes, the açaí bowl with its granola, toppings and sauces, from the kitchen (the chia deal straight under the chia), toasties (a list, like the smoothies) |
+| Tostadas | The tostadas (on fresh sourdough) with their extra toppings, deals |
 
 A part with nothing on it today is left out.
 
-The table QR code ("Scan for the menu", `easybeanscoffee.com/menu`) opens this page, so the
-first-visit newsletter popup doesn't open over it (`isMenuPage` in
-`components/marketing/offerSeen.ts`). The newsletter bar above the header shows, as on every page.
+The table QR code ("Scan for the menu", `easybeanscoffee.com/menu`) opens this page, so it shows
+no newsletter: neither the first-visit popup nor the bar above the header
+(`isMenuPage` in `components/marketing/offerSeen.ts`). Visitors get the offer on the next page
+they open.
 
 ## Live from the Business Agent
 
@@ -37,6 +38,12 @@ regenerates every five minutes (`revalidate = 300`).
   Cheesecake and the Granola Yogurt Pot (`NOT_ON_THIS_PAGE` in `menuSheet.ts`).
 - Without the feed (local dev, or the agent down) the page falls back on the site's own board
   (`features/menu/drinks.ts`), like `/order` does.
+
+## One espresso
+
+The website sells one espresso: the till's Double Espresso, at its price, called "Espresso"
+(`forWebsite()` and `forWebsiteBook()` in `agentMenu.ts`), here and on `/order`. The till's
+single shot stays off the website. The in-café screens keep both.
 
 ## Where each section goes
 

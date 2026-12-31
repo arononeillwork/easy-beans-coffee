@@ -118,8 +118,10 @@ export function normalizeCatalog(
       if (!group || group.modifiers.length === 0) continue;
       const min = info.minSelectedModifiers ?? 0;
       const rawMax = info.maxSelectedModifiers ?? -1;
+      const defaults = new Set((info.modifierOverrides ?? []).filter((o) => o.onByDefault).map((o) => o.modifierId));
       groups.push({
         ...group,
+        modifiers: group.modifiers.map((m) => (defaults.has(m.id) ? { ...m, onByDefault: true } : m)),
         minSelected: Math.max(0, min),
         maxSelected: rawMax > 0 ? rawMax : 99,
         required: min > 0,

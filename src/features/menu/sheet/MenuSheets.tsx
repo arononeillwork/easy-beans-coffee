@@ -15,7 +15,6 @@ import type { Lang } from '@/i18n/config';
 import { localePath } from '@/i18n/config';
 import type { SiteContent } from '@/i18n/content/en';
 import { brand, radius, shadow } from '@/theme/brand';
-import { belowPinned } from '@/theme/layout';
 import { isMenuPhotoHost, optimized } from '../livePhoto';
 import type { Bilingual } from '../types';
 import { MARK_LABEL, MARK_LETTER, MARKS, type Mark } from './marks';
@@ -29,6 +28,12 @@ interface Ctx {
 }
 
 const DISPLAY = 'var(--font-poppins), system-ui, sans-serif';
+
+/**
+ * The site header, pinned at the top. This page has no newsletter bar above
+ * it (see components/marketing/offerSeen), so the header alone.
+ */
+const PINNED_HEADER = { xs: 60, md: 68 } as const;
 
 /** The parts listed in the jump links on a phone; wider, all of them. */
 const ON_A_PHONE: ReadonlySet<SheetId> = new Set(['drinks', 'food']);
@@ -137,7 +142,7 @@ function JumpLinks({ sheets, ctx }: { sheets: Sheet[]; ctx: Ctx }) {
       aria-label={t.jump}
       sx={{
         position: 'sticky',
-        top: belowPinned(),
+        top: PINNED_HEADER,
         zIndex: 2,
         mb: { xs: 2, md: 3 },
         // Below md the parts scroll edge to edge, out of the page's side padding.
@@ -326,11 +331,12 @@ function SheetView({ sheet, ctx }: { sheet: Sheet; ctx: Ctx }) {
     ]),
   );
 
-  // Two price tables side by side, as on the printed menu.
+  // Price tables sit two across, as on the printed menu: the first on the left,
+  // the others stacked on the right (Specialties with Tea under it).
   const rows: SheetBlock[][] = [];
   for (const block of sheet.blocks) {
     const last = rows.at(-1);
-    if (block.layout === 'table' && last?.length === 1 && last[0].layout === 'table') last.push(block);
+    if (block.layout === 'table' && last?.[0].layout === 'table') last.push(block);
     else rows.push([block]);
   }
 
@@ -341,7 +347,7 @@ function SheetView({ sheet, ctx }: { sheet: Sheet; ctx: Ctx }) {
       aria-labelledby={`${sheet.id}-title`}
       sx={{
         // Below the pinned header and the row of links that stays under it.
-        scrollMarginTop: { xs: belowPinned(60).xs, md: belowPinned(64).md },
+        scrollMarginTop: { xs: PINNED_HEADER.xs + 60, md: PINNED_HEADER.md + 64 },
         backgroundColor: PAPER,
         border: OUTLINE,
         borderRadius: { xs: `${radius.lg}px`, md: '28px' },
@@ -371,14 +377,17 @@ function SheetView({ sheet, ctx }: { sheet: Sheet; ctx: Ctx }) {
 
       <Box sx={{ display: 'grid', gap: { xs: 3, md: 4 } }}>
         {rows.map((row) =>
-          row.length === 2 ? (
+          row.length > 1 ? (
             <Box
               key={row.map((block) => block.id).join('+')}
               sx={{ display: 'grid', gap: { xs: 3, md: 4 }, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, alignItems: 'start' }}
             >
-              {row.map((block) => (
-                <BlockView key={block.id} block={block} ctx={ctx} />
-              ))}
+              <BlockView block={row[0]} ctx={ctx} />
+              <Box sx={{ display: 'grid', gap: { xs: 3, md: 4 } }}>
+                {row.slice(1).map((block) => (
+                  <BlockView key={block.id} block={block} ctx={ctx} />
+                ))}
+              </Box>
             </Box>
           ) : (
             <BlockView key={row[0].id} block={row[0]} ctx={ctx} />
@@ -682,22 +691,33 @@ const visuallyHidden = {
   whiteSpace: 'nowrap',
 } as const;
 
-/** "+ Extra shot €0.50", and a list's options after it when it has more than one. */
+/**
+ * "+ Extra shot €0.50", and a list's options after it when it has more than one.
+ * When every option that costs something costs the same, that price is on the
+ * right and a free one says so; otherwise each has its own beside it.
+ */
 function AddOns({ groups, ctx }: { groups: OptionGroup[]; ctx: Ctx }) {
-  const { lang } = ctx;
+  const { lang, t } = ctx;
   if (groups.length === 0) return null;
   return (
     <Box sx={{ mt: 1, pt: 1, borderTop: `1px dashed ${brand.ink12}`, display: 'grid', gap: 0.75 }}>
       {groups.map((group) => {
-        const each = group.cents ?? (group.options.length === 1 ? group.options[0].cents : null);
+        const paid = [...new Set(group.options.flatMap((option) => (option.cents ? [option.cents] : [])))];
+        const each = group.cents ?? (paid.length === 1 ? paid[0] : null);
+        const optionText = (option: OptionGroup['options'][number]) => {
+          const name = say(option.name, lang);
+          if (paid.length > 1 && option.cents) return `${name} +${price(option.cents, lang)}`;
+          return paid.length > 0 && option.cents === 0 ? `${name} (${t.free})` : name;
+        };
         return (
           <Box key={group.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, alignItems: 'baseline' }}>
             <Box>
               <Box component="span" sx={{ ...itemName, color: brand.ink70 }}>
-                + {say(group.title, lang)}
+                {group.included ? '' : '+ '}
+                {say(group.title, lang)}
               </Box>
               {group.options.length > 1 && (
-                <Box sx={small}>{group.options.map((option) => say(option.name, lang)).join(' · ')}</Box>
+                <Box sx={small}>{group.options.map(optionText).join(' · ')}</Box>
               )}
             </Box>
             {each ? <Box sx={priceText}>+{price(each, lang)}</Box> : null}

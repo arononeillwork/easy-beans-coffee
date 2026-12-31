@@ -23,6 +23,18 @@ export function bilingual(value: string): Bilingual {
   return { en: parts[0], es: parts[1] };
 }
 
+/**
+ * An option's name. The till has the breakfast's as "HASH BROWN (Tortita de
+ * patata)": English, then Spanish in brackets, some in capitals. Each language
+ * gets its half in sentence case; any other name is read as {@link bilingual}.
+ */
+export function optionName(value: string): Bilingual {
+  const pair = /^([^()]+?)\s*\(([^()]+)\)$/.exec(value.trim());
+  if (!pair) return bilingual(value);
+  const sentence = (part: string) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+  return { en: sentence(pair[1]), es: sentence(pair[2].trim()) };
+}
+
 export function inLang(value: string, lang: Lang): string {
   return bilingual(value)[lang];
 }

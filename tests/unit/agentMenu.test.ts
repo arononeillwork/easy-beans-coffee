@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Square } from 'square';
 import { normalizeCatalog } from '@/server/square/catalog';
-import { applyAgentMenu, boardDrinks, cheapestFirst, forWebsite, parseAgentMenu, websiteDrinks, type AgentMenu, type AgentMenuItem } from '@/features/menu/agentMenu';
+import { applyAgentMenu, boardDrinks, cheapestFirst, forWebsite, forWebsiteBook, parseAgentMenu, websiteDrinks, type AgentMenu, type AgentMenuItem } from '@/features/menu/agentMenu';
 import { buildDisplayBoard } from '@/features/menu/display/boardData';
-import { composePrice, initialChoice } from '@/features/menu/compose';
+import { composePrice, initialChoice, stillToChoose, toCartLine, withDefaults } from '@/features/menu/compose';
 import { EMPTY_PRICE_BOOK, indexPriceBook, toPriceBook } from '@/features/menu/priceBook';
-import { DRINKS } from '@/features/menu/drinks';
+import { DRINKS, groupOf } from '@/features/menu/drinks';
 
 /**
  * The Business Agent decides what is on the menu; Square still prices and
@@ -249,6 +249,7 @@ test('sections named in both languages, as the agent sends them, put each item w
         item('SQ-TT', 'Tropical Touch', [variation('tt-in', 'Sit In', 650), variation('tt-out', 'Takeaway', 650)]),
         item('SQ-GM', 'Green Machine', [variation('gm-in', 'Sit In', 650), variation('gm-out', 'Takeaway', 650)]),
         item('SQ-GT', 'Green Tea', [variation('gt', 'Regular', 250)]),
+        item('SQ-CH', 'Chamomile / Manzanilla', [variation('ch', 'Regular', 250)]),
         item('SQ-ESP', 'Espresso - Single Shot', [variation('esp', 'Regular', 240)]),
         item('SQ-CC', 'Chocolate Croissant', [variation('cc', 'Regular', 330)]),
         item('SQ-ACAI', 'Acai Bowl / Bowl de Açaí', [variation('acai', 'Regular', 1100)]),
@@ -262,6 +263,7 @@ test('sections named in both languages, as the agent sends them, put each item w
   const menu = agentMenu([
     { name: 'Speciality / Especialidades', extras: false, items: [entry('Green Tea', { square_id: 'SQ-GT' })] },
     { name: 'Classics / Clásicos', extras: false, items: [entry('Espresso - Single Shot', { square_id: 'SQ-ESP' })] },
+    { name: 'Tea / Té', extras: false, items: [entry('Chamomile / Manzanilla', { square_id: 'SQ-CH' })] },
     {
       name: 'Smoothies / Batidos',
       extras: false,
@@ -277,6 +279,9 @@ test('sections named in both languages, as the agent sends them, put each item w
   assert.equal(sectionOf('Tropical Touch'), 'smoothies');
   assert.equal(sectionOf('Green Machine'), 'smoothies');
   assert.equal(sectionOf('Green Tea'), 'speciality');
+  // Tea is a drink, with a part of its own, not food.
+  assert.equal(sectionOf('Chamomile / Manzanilla'), 'tea');
+  assert.equal(groupOf('tea'), 'drinks');
   // The till's "Espresso - Single Shot" is the site's own Espresso, not a second item.
   assert.equal(sectionOf('Espresso'), 'coffee');
   assert.equal(sectionOf('Espresso - Single Shot'), undefined);
@@ -347,11 +352,11 @@ test('the order page runs cheapest first, the agent’s order between equals, no
   assert.deepEqual(cheapestFirst(drinks, new Map()), drinks);
 });
 
-test('the website sells one espresso: the till\'s single shot as "Espresso", priced, and no Double Espresso', () => {
+test('the website sells one espresso: the till\'s double, at its price, as "Espresso"', () => {
   const book = toPriceBook(
     normalizeCatalog(
       [
-        item('SQ-ESP', 'Espresso - Single Shot', [variation('esp', 'Regular', 240)]),
+        item('SQ-ESP', 'Espresso - Single Shot', [variation('esp', 'Regular', 200)]),
         item('SQ-DBL', 'Double Espresso', [variation('dbl', 'Regular', 240)]),
         item('SQ-FW', 'Flat White', [variation('fw-hot', 'Hot', 380)]),
       ],
@@ -371,14 +376,16 @@ test('the website sells one espresso: the till\'s single shot as "Espresso", pri
     },
   ]);
 
-  const site = applyAgentMenu(book, forWebsite(menu)).book;
+  const site = applyAgentMenu(forWebsiteBook(book), forWebsite(menu)).book;
   const board = websiteDrinks(site);
   assert.deepEqual(board.map((drink) => drink.id).sort(), ['espresso', 'flat-white']);
   const espresso = board.find((drink) => drink.id === 'espresso')!;
   assert.deepEqual(espresso.name, { en: 'Espresso', es: 'Espresso' });
   assert.deepEqual(espresso.serves, ['takeaway']);
   const priced = indexPriceBook(site).get('espresso');
-  assert.equal(priced?.id, 'SQ-ESP');
+  assert.equal(priced?.id, 'SQ-DBL');
+  // What checkout is sent, and so charges: the double's own variation.
+  assert.equal(priced?.variations[0].id, 'dbl');
   assert.equal(priced?.variations[0].cents, 240);
 
   // The café's screens are not the website: they keep both.
@@ -388,4 +395,73 @@ test('the website sells one espresso: the till\'s single shot as "Espresso", pri
   // Without the agent the site's own board leaves the double off too.
   assert.ok(!websiteDrinks(EMPTY_PRICE_BOOK).some((drink) => drink.id === 'double-espresso'));
   assert.ok(websiteDrinks(EMPTY_PRICE_BOOK).some((drink) => drink.id === 'espresso'));
+});
+
+test('breakfast opens with the till\'s bread on, and waits for both of its two choices', () => {
+  const list = (id: string, name: string, modifiers: Array<[string, string, number]>) => ({
+    type: 'MODIFIER_LIST',
+    id,
+    presentAtAllLocations: true,
+    modifierListData: {
+      name,
+      modifiers: modifiers.map(([mid, label, amount]) => ({
+        type: 'MODIFIER',
+        id: mid,
+        modifierData: { name: label, priceMoney: { amount: BigInt(amount), currency: 'EUR' } },
+      })),
+    },
+  });
+  const breakfast = item('SQ-B', 'BREAKFAST', [variation('b', 'Normal', 500)]) as Square.CatalogObject.Item;
+  breakfast.itemData!.modifierListInfo = [
+    { modifierListId: 'TWO', minSelectedModifiers: 2, maxSelectedModifiers: 2, enabled: true },
+    { modifierListId: 'EXTRAS', enabled: true, modifierOverrides: [{ modifierId: 'bread', onByDefault: true }] },
+  ];
+  const book = toPriceBook(
+    normalizeCatalog(
+      [
+        list('TWO', 'BREAKFAST ONLY 2 | SOLO 2', [['egg', 'EGGS (Huevos)', 0], ['beans', 'BEANS (Alubias)', 0]]),
+        list('EXTRAS', 'Breakfast Extras', [['bacon', 'Bacon (Beicon)', 150], ['bread', 'Bread (Pan)', 0]]),
+        breakfast,
+      ] as Square.CatalogObject[],
+      LOCATION,
+    ),
+    '2026-12-30',
+  );
+  const site = applyAgentMenu(book, forWebsite(agentMenu([{ name: 'Food', extras: false, items: [entry('BREAKFAST', { square_id: 'SQ-B', price: 5 })] }]))).book;
+  const [drink] = websiteDrinks(site);
+  const priced = site.items[0];
+  // Worded for a customer, as the printed menu is, not as the till is for staff.
+  assert.deepEqual(drink.name, { en: 'Build your own Irish breakfast', es: 'Monta tu desayuno irlandés' });
+  assert.equal(drink.description.en, 'Choose your favourite breakfast items and build it your way.');
+  assert.deepEqual(drink.options.map((option) => option.label.en), ['Choose any 2 items', 'Each additional item']);
+  const opened = initialChoice(drink, priced);
+  assert.deepEqual(opened.options, { 'Breakfast Extras': ['Bread (Pan)'] });
+  assert.equal(stillToChoose(drink, priced, opened), 2);
+  assert.equal(toCartLine(drink, priced, opened, 'en', null), null);
+
+  const two = 'BREAKFAST ONLY 2 | SOLO 2';
+  const chosen = { ...opened, options: { 'Breakfast Extras': ['Bread (Pan)', 'Bacon (Beicon)'], [two]: ['EGGS (Huevos)', 'BEANS (Alubias)'] } };
+  assert.equal(stillToChoose(drink, priced, chosen), 0);
+  const line = toCartLine(drink, priced, chosen, 'en', null);
+  assert.deepEqual(line?.modifierIds.sort(), ['bacon', 'beans', 'bread', 'egg']);
+  assert.equal(line?.unitPriceCents, 650);
+  assert.deepEqual(line?.modifierNames, ['Eggs', 'Beans', 'Bread', 'Bacon']);
+});
+
+test('a drink changed before the prices arrive still gets its default milk, and a cleared list stays cleared', () => {
+  const latte = DRINKS.find((drink) => drink.id === 'latte')!;
+  const group = (name: string, min: number, modifier: string) => ({
+    id: name, name, key: name.toLowerCase(), required: min > 0, minSelected: min, maxSelected: min || 99,
+    modifiers: [{ id: modifier, name: modifier, key: modifier.toLowerCase(), cents: 0, onByDefault: min === 0 ? (true as const) : undefined }],
+  });
+  const priced = {
+    id: 'SQ-LATTE', name: 'Latte', key: 'latte', categoryName: 'Classics', categoryKey: 'classics', soldOut: false,
+    variations: [{ id: 'v', name: 'Hot', key: 'hot', cents: 400, soldOut: false }],
+    groups: [group('Milk', 1, 'Whole'), group('Syrup', 0, 'Vanilla')],
+  };
+  const early = { ...initialChoice(latte, undefined), quantity: 3, options: { Syrup: [] } };
+  const later = withDefaults(latte, priced, early);
+  assert.equal(later.quantity, 3);
+  assert.deepEqual(later.options, { Milk: ['Whole'], Syrup: [] });
+  assert.equal(stillToChoose(latte, priced, later), 0);
 });

@@ -16,7 +16,9 @@ import { bilingual, menuSheets, type Sheet } from '@/features/menu/sheet/menuShe
  *   - the allergen dots are the agent's once it has them, the printed menu's
  *     until then
  *   - each part lists its items cheapest first
- *   - no boosts box, and "Espresso - Single Shot" reads "Espresso"; no Double Espresso on the website
+ *   - no boosts box, and one espresso: the till's double, at its price, called "Espresso"
+ *   - tea sits under the specialties, the chia deal under the chia
+ *   - breakfast shows what Square lets you choose, and what the extras cost
  */
 
 const feed = {
@@ -32,14 +34,16 @@ const feed = {
         { name: 'Americano', price: 2.5 },
         { name: 'Test Latte', price: 1 },
         { name: 'Mocha', price: null },
-        { name: 'Espresso - Single Shot', price: 2.4 },
+        { name: 'Espresso - Single Shot', price: 2 },
         { name: 'Double Espresso', price: 2.4 },
       ],
     },
     { name: 'Smoothies / Batidos', items: [{ name: 'Gym Nut', price: 6.5 }, { name: 'Berry Blast', price: 6 }] },
     { name: 'Fresh bakes / Bollería', items: [{ name: 'Croissant', price: 1.9 }, { name: 'Almond Croissant', price: 2.8, allergens: ['Gluten', 'Frutos secos'] }] },
     { name: 'Cake / Tarta', items: [{ name: 'Apple Crumble Cheesecake', price: 4.9 }] },
-    { name: 'Food / Comida', items: [{ name: 'Chia Fruit Parfait', price: 5.5 }, { name: 'Granola Yogurt Pot', price: 5.5 }] },
+    { name: 'Food / Comida', items: [{ name: 'BREAKFAST', price: 5, square_id: 'SQ-B' }, { name: 'Chia Fruit Parfait', price: 5.5 }, { name: 'Granola Yogurt Pot', price: 5.5 }, { name: 'Soup', price: 7 }] },
+    { name: 'Deals / Ofertas', items: [{ name: 'Chia Deal', price: 15, description: 'Any 3 chia puddings for €15.' }] },
+    { name: 'Speciality / Especialidades', items: [{ name: 'Matcha Latte', price: 5.5 }] },
     { name: 'Sambos / Toasties', items: [{ name: 'Ham And Cheese Sambo', price: 4.5 }, { name: 'Bacon And Egg Sambo', price: 6 }] },
     { name: 'Tea / Té', items: [{ name: "Barry's Tea", price: 2.5 }, { name: 'Chamomile / Manzanilla', price: 2.5 }] },
     { name: 'Tostadas', items: [{ name: 'Tostada – Spanish Classic', price: 4.5 }, { name: 'Tostada – Avocado & Eggs', price: 6, on_website: false }] },
@@ -53,6 +57,9 @@ const feed = {
         { name: 'Syrup / Sirope', price: 0.5, description: 'Vanilla / Vainilla, Caramel' },
         { name: 'Milk / Leche (Americano)', price: 0.2 },
         { name: 'Extra Shot', price: 0.6 },
+        { name: 'Tostada Toppings', price: 0.5, description: 'Tomato / Tomate, Egg / Huevo' },
+        { name: 'Add egg / Añadir huevo', price: 1, description: 'Add egg / Añadir huevo' },
+        { name: 'Breakfast Extras', price: 0, description: 'Sausages (Salchichas), Bread (Pan)' },
         { name: 'Boosts / Extras', price: 1.5, description: 'Spirulina / Espirulina, Vanilla Protein / Proteína de Vainilla' },
       ],
     },
@@ -87,7 +94,8 @@ test('each part lists its items cheapest first, the agent’s order at the same 
   assert.deepEqual(itemNames(sheets, 'toasties'), ['Ham & Cheese', 'Bacon & Egg']);
 });
 
-test('"Espresso - Single Shot" reads "Espresso", in both languages', () => {
+test('one espresso: the till’s double at its price, called "Espresso" in both languages', () => {
+  assert.equal(itemNames(sheets, 'classics')!.filter((name) => /espresso/i.test(name)).length, 1);
   assert.deepEqual(block(sheets, 'classics')!.items[0].name, { en: 'Espresso', es: 'Espresso' });
   assert.equal(item('classics', 'Espresso').hot, 240);
 });
@@ -113,16 +121,58 @@ test('the toasties are a list like the smoothies’, named without "Sambo"', () 
   assert.deepEqual(toasties.items.map((item) => item.name.en), ['Ham & Cheese', 'Bacon & Egg']);
 });
 
-test('the teas are a plain list, without photos', () => {
+test('the teas come straight after the specialties, drawn the same way', () => {
   const tea = block(sheets, 'tea')!;
-  assert.equal(tea.layout, 'list');
+  assert.equal(tea.layout, block(sheets, 'speciality')!.layout);
+  const drinks = sheets.find((sheet) => sheet.id === 'drinks')!.blocks.map((entry) => entry.id);
+  assert.equal(drinks.indexOf('tea'), drinks.indexOf('speciality') + 1);
+  assert.equal(tea.items[0].hot, 250);
   assert.deepEqual(tea.title, { en: 'Tea', es: 'Té' });
   assert.deepEqual(tea.items.map((item) => item.name.es), ["Barry's Tea", 'Manzanilla']);
 });
 
 test('the cheesecake and the granola pot stay off this page only', () => {
   assert.deepEqual(itemNames(sheets, 'bakes'), ['Croissant', 'Almond Croissant']);
-  assert.deepEqual(itemNames(sheets, 'kitchen'), ['Chia Fruit Parfait']);
+  assert.ok(!itemNames(sheets, 'kitchen')!.includes('Granola Yogurt Pot'));
+});
+
+test('the chia deal is straight under the chia, not a deal of its own', () => {
+  assert.deepEqual(itemNames(sheets, 'kitchen'), ['Chia Fruit Parfait', 'Chia Deal', 'Soup']);
+  assert.equal(block(sheets, 'deals'), undefined);
+});
+
+test('the tostadas: toppings but no separate egg, on fresh sourdough; no line on the toasties', () => {
+  assert.deepEqual(block(sheets, 'tostadas')!.addOns.map((group) => group.title.en), ['Extra toppings']);
+  assert.match(block(sheets, 'tostadas')!.note!.en, /fresh sourdough bread/);
+  assert.equal(block(sheets, 'toasties')!.note, null);
+});
+
+test('breakfast: Square’s two to choose, then the extras at Square’s prices', () => {
+  const modifier = (id: string, name: string, cents: number) => ({ id, name, key: name.toLowerCase(), cents });
+  const book = {
+    ...EMPTY_PRICE_BOOK,
+    items: [
+      {
+        id: 'SQ-B', name: 'BREAKFAST', key: 'breakfast', categoryName: 'Food', categoryKey: 'food', soldOut: false,
+        variations: [{ id: 'v', name: 'Normal', key: 'normal', cents: 500, soldOut: false }],
+        groups: [
+          { id: 'g1', name: 'BREAKFAST ONLY 2 | SOLO 2', key: 'breakfast only 2 | solo 2', required: true, minSelected: 2, maxSelected: 2,
+            modifiers: [modifier('m1', 'HASH BROWN (Tortita de patata)', 0), modifier('m2', 'EGGS (Huevos)', 0)] },
+          { id: 'g2', name: 'Breakfast Extras', key: 'breakfast extras', required: false, minSelected: 0, maxSelected: 99,
+            modifiers: [modifier('m3', 'Sausages (Salchichas)', 150), modifier('m4', 'Bread (Pan)', 0)] },
+        ],
+      },
+    ],
+  };
+  const breakfast = block(menuSheets({ menu: forWebsite(parseAgentMenu(feed)), book }), 'breakfast')!;
+  assert.equal(breakfast.layout, 'rows');
+  assert.equal(breakfast.items[0].name.en, 'Build your own Irish breakfast');
+  assert.match(breakfast.items[0].description!.es, /^Elige lo que más te guste/);
+  assert.equal(breakfast.items[0].prices[0].cents, 500);
+  const [choose, extras] = breakfast.addOns;
+  assert.equal(choose.title.en, 'Choose any 2 items');
+  assert.deepEqual(choose.options.map((option) => option.name), [{ en: 'Hash brown', es: 'Tortita de patata' }, { en: 'Eggs', es: 'Huevos' }]);
+  assert.deepEqual(extras.options.map((option) => [option.name.en, option.cents]), [['Sausages', 150], ['Bread', 0]]);
 });
 
 test('what is off the website, hidden by name or the shop’s stays off', () => {

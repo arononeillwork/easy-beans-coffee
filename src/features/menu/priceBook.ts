@@ -32,6 +32,8 @@ export interface PricedModifier {
   name: string;
   key: string;
   cents: number;
+  /** Chosen already when the item is opened, as on the till. */
+  onByDefault?: true;
 }
 
 export interface PricedGroup {
@@ -169,6 +171,7 @@ export function toPriceBook(menu: MenuResponse, day: string): PriceBook {
             name: m.name,
             key: normalizeName(m.name),
             cents: m.priceCents,
+            ...(m.onByDefault ? { onByDefault: true as const } : {}),
           })),
         })),
       });

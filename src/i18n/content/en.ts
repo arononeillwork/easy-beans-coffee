@@ -438,6 +438,8 @@ export const en = {
     canIt: { title: 'Can it!', text: 'Any iced drink in a can,', strong: 'at no extra cost.' },
     soldOut: 'Sold out today',
     allergens: 'Allergens',
+    /** An extra that costs nothing in a list where the rest do: "Bread (free)". */
+    free: 'free',
   },
   menuPage: {
     eyebrow: 'The menu',
@@ -475,6 +477,7 @@ export const en = {
       nextDrink: 'Next drink',
       scrollBack: 'Scroll back',
       scrollAhead: 'Scroll for more',
+      chooseMore: 'Choose {n} more',
       showMore: 'Show more',
       showLess: 'Show less',
       comingSoon: 'Coming soon',

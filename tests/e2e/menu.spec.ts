@@ -214,7 +214,7 @@ test.describe('drink studio', () => {
     await order.section('Especialidades').click();
     await order.toggle('Con hielo').click();
 
-    await order.optionChip('Puré', 'Strawberry').click();
+    await order.optionChip('Puré', 'Fresa').click();
 
     await expect(order.drinkName()).toHaveText('Matcha con Fresa');
     await expect(order.photo('matcha-latte')).toHaveAttribute(

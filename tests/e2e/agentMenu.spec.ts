@@ -91,13 +91,13 @@ test.describe('drink studio following the Business Agent', () => {
     await expect(order.cartBadge()).toHaveText('1');
   });
 
-  test('shows the agent’s description for it outside the coffee section', async ({ page }) => {
+  test('orders a bake the agent added, with no description, like the rest of the bakery', async ({ page }) => {
     const order = await openStudio(page);
     await order.menuGroup('Comida').click();
     await order.railEntry('Carrot Cake Slice').click();
 
     await expect(order.drinkName()).toHaveText('Carrot Cake Slice');
-    await expect(page.getByText(DESCRIPTIONS['Carrot Cake Slice'])).toBeVisible();
+    await expect(page.getByText(DESCRIPTIONS['Carrot Cake Slice'])).toHaveCount(0);
     await expect(order.price()).toContainText('€4,50');
   });
 

@@ -56,6 +56,7 @@ const CARD_STYLE: Record<Section, {
 }> = {
   coffee: { title: 'Clásicos', color: ESPRESSO, tempCols: true },
   speciality: { title: 'Especiales', color: brand.matchaGreenDeep, tempCols: true, fill: brand.matchaTint },
+  tea: { title: 'Té', color: brand.matchaGreenDeep },
   smoothies: { title: 'Smoothies', color: brand.rosePinkDeep, desc: 'tagline' },
   cold: { title: 'Bebidas Frías', color: ESPRESSO, desc: 'options' },
   bakery: { title: 'Bollería', color: ESPRESSO },

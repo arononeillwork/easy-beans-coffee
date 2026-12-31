@@ -1,6 +1,6 @@
 import { normalizeName } from '@/features/shop/retail';
 import type { CartLine } from '@/features/order/types';
-import { inLang } from './bilingual';
+import { inLang, optionName } from './bilingual';
 import { displayNameFor } from './drinkArt';
 import { findGroup, findVariation, type PricedGroup, type PricedItem } from './priceBook';
 import type { Drink, DrinkChoice, Lang, OptionRef, Serve, Temp } from './types';
@@ -103,10 +103,12 @@ export function resolveOptions(drink: Drink, item: PricedItem | undefined): Reso
 }
 
 /**
- * The choice a drink opens on: its default temperature and vessel, and the
- * first option of anything Square marks required — a milk drink has to be made
- * with *some* milk, and making the customer name it before the price appears
- * would be a worse screen.
+ * The choice a drink opens on: its default temperature and vessel, what the
+ * till has on by default (breakfast's bread), and the first option of anything
+ * Square requires one of — a milk drink has to be made with *some* milk, and
+ * making the customer name it before the price appears would be a worse screen.
+ * A list that asks for more than one (breakfast's two) is left for the
+ * customer to choose; see {@link stillToChoose}.
  */
 export function initialChoice(
   drink: Drink,
@@ -120,14 +122,35 @@ export function initialChoice(
 
   const options: Record<string, string[]> = {};
   for (const { ref, group } of resolveOptions(drink, item)) {
-    if (group.minSelected > 0 && group.modifiers[0]) {
-      options[ref.square] = [group.modifiers[0].name];
-    }
+    const defaults = group.modifiers.filter((m) => m.onByDefault).map((m) => m.name);
+    if (defaults.length > 0) options[ref.square] = defaults.slice(0, group.maxSelected);
+    else if (group.minSelected === 1 && group.modifiers[0]) options[ref.square] = [group.modifiers[0].name];
   }
 
   const pickId = drink.variations.by === 'pick' ? drink.variations.picks[0].id : null;
 
   return { drinkId: drink.id, temp, serve, pickId, options, quantity: 1 };
+}
+
+/**
+ * A build made before the prices arrived (a quantity changed on a slow
+ * connection) was saved with no milk, since the lists come with the prices.
+ * Any list the customer has not touched gets its default; one they have, even
+ * emptied, stays as they left it.
+ */
+export function withDefaults(drink: Drink, item: PricedItem | undefined, saved: DrinkChoice): DrinkChoice {
+  return { ...saved, options: { ...initialChoice(drink, item).options, ...saved.options } };
+}
+
+/**
+ * How many more options have to be chosen before this can be ordered: Square
+ * refuses a breakfast with one of its two, so the button waits for both.
+ */
+export function stillToChoose(drink: Drink, item: PricedItem | undefined, choice: DrinkChoice): number {
+  return resolveOptions(drink, item).reduce(
+    (sum, { ref, group }) => sum + Math.max(0, group.minSelected - (choice.options[ref.square]?.length ?? 0)),
+    0,
+  );
 }
 
 /** Square modifier ids for a choice, in rail order. Unknown names are dropped. */
@@ -205,7 +228,7 @@ export function toCartLine(
   imageUrl: string | null,
 ): CartLine | null {
   const variation = variationFor(drink, item, choice);
-  if (!variation || variation.soldOut) return null;
+  if (!variation || variation.soldOut || stillToChoose(drink, item, choice) > 0) return null;
 
   const modifiers = modifierIdsFor(drink, item, choice);
   const note = serveNote(drink, choice, lang);
@@ -224,7 +247,7 @@ export function toCartLine(
     variationName: note ? `${inLang(variation.name, lang)} · ${note}` : inLang(variation.name, lang),
     modifierIds: modifiers.map((m) => m.id),
     // Square writes "Banana / Plátano"; the cart shows the customer's half.
-    modifierNames: modifiers.map((m) => inLang(m.name, lang)),
+    modifierNames: modifiers.map((m) => optionName(m.name)[lang]),
     quantity: choice.quantity,
     unitPriceCents: variation.cents + modifiers.reduce((sum, m) => sum + m.cents, 0),
     kind: 'drink',

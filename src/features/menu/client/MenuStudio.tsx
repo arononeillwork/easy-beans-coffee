@@ -32,10 +32,12 @@ import {
   composePrice,
   initialChoice,
   resolveOptions,
+  stillToChoose,
   serveIsPriced,
   serveNote,
   tempIsChoice,
   toCartLine,
+  withDefaults,
 } from "../compose";
 import { displayNameFor, framesToPreload } from "../drinkArt";
 import { livePhotosToPreload, photoFor, THUMB_WIDTH } from "../livePhoto";
@@ -123,14 +125,15 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
     (drinkId: string) => {
       const found = board.find((entry) => entry.id === drinkId);
       if (!found) return null;
-      return choices[drinkId] ?? initialChoice(found, itemFor(found.square));
+      const saved = choices[drinkId];
+      return saved
+        ? withDefaults(found, itemFor(found.square), saved)
+        : initialChoice(found, itemFor(found.square));
     },
     [board, choices, itemFor],
   );
 
-  const choice = drink
-    ? (choices[drink.id] ?? initialChoice(drink, item))
-    : null;
+  const choice = drink ? choiceFor(drink.id) : null;
 
   const update = useCallback((next: DrinkChoice) => {
     setChoices((previous) => ({ ...previous, [next.drinkId]: next }));
@@ -270,7 +273,8 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
 
   if (!drink || !choice) return null;
 
-  const canAdd = price?.variationId !== undefined && !price.soldOut;
+  const toChoose = stillToChoose(drink, item, choice);
+  const canAdd = price?.variationId !== undefined && !price.soldOut && toChoose === 0;
   const totalCents =
     price?.unitCents !== undefined
       ? price.unitCents * choice.quantity
@@ -794,7 +798,9 @@ export function MenuStudio({ priceBook }: { priceBook: PriceBook }) {
               >
                 {price?.soldOut
                   ? labels.soldOut
-                  : justAdded
+                  : toChoose > 0
+                    ? labels.chooseMore.replace("{n}", String(toChoose))
+                    : justAdded
                     ? labels.added
                     : totalCents !== undefined
                       ? `${labels.add} · ${formatEuros(totalCents, lang)}`

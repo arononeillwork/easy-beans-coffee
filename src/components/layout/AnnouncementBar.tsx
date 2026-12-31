@@ -1,14 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { FirstVisitDialog } from '@/components/marketing/FirstVisitDialog';
-import { markOfferSeen } from '@/components/marketing/offerSeen';
+import { isMenuPage, markOfferSeen } from '@/components/marketing/offerSeen';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { brand } from '@/theme/brand';
-import { BANNER_HEIGHT_VAR } from '@/theme/layout';
 
 /**
  * Slim launch bar above the header, on every page: subscribe to the newsletter
@@ -20,31 +20,18 @@ import { BANNER_HEIGHT_VAR } from '@/theme/layout';
  * stops the popup interrupting the same visitor a moment later.
  *
  * Pinned with the header (see the site layout), so the offer stays at the top
- * of every page however far down the visitor scrolls.
+ * of every page however far down the visitor scrolls. Not on the menu page,
+ * which the table QR code opens (see offerSeen).
  */
 export function AnnouncementBar() {
   const { t } = useLanguage();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const barRef = useRef<HTMLDivElement>(null);
-
-  // What sticks under the header (the menu's jump links) needs the bar's real
-  // height: on a phone the text wraps to a second line.
-  useEffect(() => {
-    const bar = barRef.current;
-    if (!bar) return;
-    const root = document.documentElement;
-    const observer = new ResizeObserver(() => root.style.setProperty(BANNER_HEIGHT_VAR, `${bar.offsetHeight}px`));
-    observer.observe(bar);
-    return () => {
-      observer.disconnect();
-      root.style.removeProperty(BANNER_HEIGHT_VAR);
-    };
-  }, []);
+  const pathname = usePathname();
+  if (isMenuPage(pathname)) return null;
 
   return (
     <>
       <Box
-        ref={barRef}
         sx={{
           backgroundColor: brand.rosePink,
           color: brand.ink,
