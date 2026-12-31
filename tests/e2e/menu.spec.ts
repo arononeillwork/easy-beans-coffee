@@ -223,6 +223,17 @@ test.describe('drink studio', () => {
     );
   });
 
+  test('puts a speciality in a can, which means iced', async ({ page }) => {
+    const order = await openStudio(page);
+    await order.section('Especialidades').click();
+    await expect(order.toggle('Con hielo')).not.toBeChecked();
+
+    await order.toggle('En lata').click();
+
+    await expect(order.toggle('Con hielo')).toBeChecked();
+    await expect(order.photo('matcha-latte')).toHaveAttribute('src', '/media/drinks/vanilla-matcha/iced-can.webp');
+  });
+
   test('prices smoothies by the vessel, because Square does', async ({ page }) => {
     const order = await openStudio(page);
     await order.section('Batidos').click();

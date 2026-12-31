@@ -74,7 +74,7 @@ test('the agent’s topics become the popup’s chips, worded for the page', () 
 
 test('with nothing read from the agent, the site’s own topics stand in', () => {
   assert.deepEqual(topicsFor(null, 'en', en.popup.interests), builtInTopics(en.popup.interests));
-  assert.deepEqual(builtInTopics(es.popup.interests)[0], { key: 'coffee', label: 'Trucos de café' });
+  assert.deepEqual(builtInTopics(es.popup.interests)[0], { key: 'coffee', label: 'Café' });
   assert.deepEqual(topicKeys(null), INTEREST_KEYS);
 });
 

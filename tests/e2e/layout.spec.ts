@@ -129,6 +129,19 @@ test.describe('home page sections', () => {
     await expect(page).toHaveURL(/\/es\/menu$/);
   });
 
+  test('"More on Instagram" is under the Instagram posts, not on the café film', async ({ page }) => {
+    const home = new HomePage(page);
+    await home.withPopupDismissed();
+    await home.open();
+
+    await expect(page.locator('section[aria-labelledby="film-title"]').getByRole('link')).toHaveCount(0);
+    const social = page.locator('section[aria-labelledby="social-title"]');
+    const more = social.getByRole('link', { name: /Más en Instagram|More on Instagram/ });
+    await expect(more).toHaveAttribute('href', /instagram\.com/);
+    const lastPost = (await social.getByTestId('social-post').last().boundingBox())!;
+    expect((await more.boundingBox())!.y).toBeGreaterThanOrEqual(lastPost.y + lastPost.height);
+  });
+
   test('no TikTok link beside the Instagram section', async ({ page }) => {
     const home = new HomePage(page);
     await home.withPopupDismissed();

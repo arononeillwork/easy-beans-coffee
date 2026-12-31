@@ -33,7 +33,6 @@ export const en = {
   video: {
     headline: 'From first grind to last sip.',
     body: 'Come for the coffee, stay for the terrace.',
-    cta: 'More on Instagram',
     label: 'A normal day at Easy Beans: counter, grinder and terrace',
   },
   hero: {
@@ -91,6 +90,7 @@ export const en = {
   },
   social: {
     handle: '@easy.beans.coffee',
+    more: 'More on Instagram',
     tiktokHandle: '@easybeanscoffee',
     instagram: 'Instagram',
     tiktok: 'TikTok',
@@ -206,10 +206,7 @@ export const en = {
     interestsLabel: 'I want to hear about',
     /** Pill labels — two words max so they sit on one line. Keys mirror `INTEREST_KEYS`; only shown while the Business Agent's topics can't be read. */
     interests: {
-      coffee: 'Coffee tips',
-      spanish: 'Learning Spanish',
-      english: 'Learning English',
-      menu: 'Menu updates',
+      coffee: 'Coffee',
       events: 'Events',
       offers: 'Offers',
       dropshipping: 'Dropshipping',

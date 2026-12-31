@@ -12,9 +12,9 @@ docked at the bottom of the screen. It is sticky, not fixed, so it comes to rest
 
 | Part | What's on it |
 | --- | --- |
-| Drinks | Daily grind, and Specialties with Tea under it, as price tables (hot / iced), the milk and syrup boxes with Can it!, cold drinks, alcohol |
+| Drinks | Daily grind, and Specialties with Tea under it, as price tables (hot / iced; the teas hot only), the two columns ending level on a computer, the milk and syrup boxes with Can it!, cold drinks, alcohol |
 | Smoothies & Bakes | Fresh bakes (and cakes) as photo cards, the smoothies (no boosts) |
-| Food | Breakfast (its photo, the two to choose from and the extras, from Square), crêpes & pancakes, the açaí bowl with its granola, toppings and sauces, from the kitchen (the chia deal straight under the chia), toasties (a list, like the smoothies) |
+| Food | Breakfast (no photo; the two to choose from and the extras, from Square), crêpes & pancakes, the açaí bowl with its granola, toppings and sauces, from the kitchen (the chia deal straight under the chia), toasties (a list, like the smoothies) |
 | Tostadas | The tostadas (on fresh sourdough) with their extra toppings, deals |
 
 A part with nothing on it today is left out.
@@ -44,6 +44,9 @@ regenerates every five minutes (`revalidate = 300`).
 The website sells one espresso: the till's Double Espresso, at its price, called "Espresso"
 (`forWebsite()` and `forWebsiteBook()` in `agentMenu.ts`), here and on `/order`. The till's
 single shot stays off the website. The in-café screens keep both.
+
+Barry's Tea is "Irish Tea (Barry's)" on the website, in the same two functions. Square, the agent
+and the screens keep the till's name.
 
 ## Where each section goes
 

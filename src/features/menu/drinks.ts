@@ -291,7 +291,8 @@ const SPECIALITY: Drink[] = [
       es: 'Matcha ceremonial batido a mano y vertido sobre leche. Con hielo, se separa en dos verdes antes de removerlo.',
     },
     variations: { by: 'temp', hot: 'Hot', iced: 'Iced' },
-    serves: ['takeaway'],
+    serves: ['takeaway', 'can'],
+    canArt: 'vanilla-matcha',
     options: FULL,
     // The purée and vanilla versions are each shot as their own drink, because
     // that is what they look like in the cup.

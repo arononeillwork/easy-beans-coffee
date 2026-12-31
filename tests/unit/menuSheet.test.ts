@@ -128,7 +128,11 @@ test('the teas come straight after the specialties, drawn the same way', () => {
   assert.equal(drinks.indexOf('tea'), drinks.indexOf('speciality') + 1);
   assert.equal(tea.items[0].hot, 250);
   assert.deepEqual(tea.title, { en: 'Tea', es: 'Té' });
-  assert.deepEqual(tea.items.map((item) => item.name.es), ["Barry's Tea", 'Manzanilla']);
+  assert.deepEqual(tea.items.map((item) => item.name.es), ["Té irlandés (Barry's)", 'Manzanilla']);
+  assert.equal(tea.items[0].name.en, "Irish Tea (Barry's)");
+  // Teas are only served hot, so their table has no iced column.
+  assert.equal(tea.hotOnly, true);
+  assert.equal(block(sheets, 'speciality')!.hotOnly, undefined);
 });
 
 test('the cheesecake and the granola pot stay off this page only', () => {
@@ -166,6 +170,7 @@ test('breakfast: Square’s two to choose, then the extras at Square’s prices'
   };
   const breakfast = block(menuSheets({ menu: forWebsite(parseAgentMenu(feed)), book }), 'breakfast')!;
   assert.equal(breakfast.layout, 'rows');
+  assert.equal(breakfast.noPhotos, true);
   assert.equal(breakfast.items[0].name.en, 'Build your own Irish breakfast');
   assert.match(breakfast.items[0].description!.es, /^Elige lo que más te guste/);
   assert.equal(breakfast.items[0].prices[0].cents, 500);

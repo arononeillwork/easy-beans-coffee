@@ -176,6 +176,7 @@ export function forWebsite(menu: AgentMenu | null): AgentMenu | null {
   const hasDouble = menu.sections.some((section) => !section.extras && section.items.some((item) => isDouble(item.name)));
   const named = (item: AgentMenuItem): AgentMenuItem => {
     if (isDouble(item.name)) return { ...item, name: ESPRESSO };
+    if (isBarrys(item.name)) return { ...item, name: IRISH_TEA };
     if (itemKey(item.name) === 'breakfast') return { ...item, name: BREAKFAST.name, description: item.description?.trim() || BREAKFAST.description };
     return item;
   };
@@ -212,14 +213,27 @@ const DOUBLES = new Set(['double espresso', 'espresso doble']);
 const isDouble = (name: string) => name.split(' / ').some((half) => DOUBLES.has(itemKey(half)));
 const isSingle = (name: string) => itemKey(name) === ESPRESSO_KEY;
 
-/** Square's items as the website sells them: the double as "Espresso", so an order for one is charged as the double. */
+/**
+ * The till's "Barry's Tea" says what it is on the website, brand in brackets
+ * (the owner's choice). Square, the agent and the in-café screens keep the
+ * till's name.
+ */
+const IRISH_TEA = "Irish Tea (Barry's) / Té irlandés (Barry's)";
+const isBarrys = (name: string) => name.split(' / ').some((half) => /^barry['’]?s( tea)?$/.test(itemKey(half)));
+
+/** Square's items as the website sells them: the double as "Espresso", so an order for one is charged as the double; Barry's as Irish Tea. */
 export function forWebsiteBook(book: PriceBook): PriceBook {
-  if (!book.items.some((item) => isDouble(item.name))) return book;
+  const hasDouble = book.items.some((item) => isDouble(item.name));
+  if (!hasDouble && !book.items.some((item) => isBarrys(item.name))) return book;
   return {
     ...book,
     items: book.items
-      .filter((item) => !isSingle(item.name))
-      .map((item) => (isDouble(item.name) ? { ...item, name: ESPRESSO, key: ESPRESSO_KEY } : item)),
+      .filter((item) => !(hasDouble && isSingle(item.name)))
+      .map((item) => {
+        if (isDouble(item.name)) return { ...item, name: ESPRESSO, key: ESPRESSO_KEY };
+        if (isBarrys(item.name)) return { ...item, name: IRISH_TEA, key: itemKey(IRISH_TEA) };
+        return item;
+      }),
   };
 }
 

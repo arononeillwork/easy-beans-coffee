@@ -332,7 +332,8 @@ function SheetView({ sheet, ctx }: { sheet: Sheet; ctx: Ctx }) {
   );
 
   // Price tables sit two across, as on the printed menu: the first on the left,
-  // the others stacked on the right (Specialties with Tea under it).
+  // the others stacked on the right (Specialties with Tea under it). Both columns
+  // end level: the last card of the shorter one grows to meet the other.
   const rows: SheetBlock[][] = [];
   for (const block of sheet.blocks) {
     const last = rows.at(-1);
@@ -380,10 +381,10 @@ function SheetView({ sheet, ctx }: { sheet: Sheet; ctx: Ctx }) {
           row.length > 1 ? (
             <Box
               key={row.map((block) => block.id).join('+')}
-              sx={{ display: 'grid', gap: { xs: 3, md: 4 }, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, alignItems: 'start' }}
+              sx={{ display: 'grid', gap: { xs: 3, md: 4 }, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}
             >
               <BlockView block={row[0]} ctx={ctx} />
-              <Box sx={{ display: 'grid', gap: { xs: 3, md: 4 } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, md: 4 }, '& > :last-child': { flexGrow: 1 } }}>
                 {row.slice(1).map((block) => (
                   <BlockView key={block.id} block={block} ctx={ctx} />
                 ))}
@@ -405,7 +406,7 @@ function SheetView({ sheet, ctx }: { sheet: Sheet; ctx: Ctx }) {
 
 function BlockHeading({ block, lang }: { block: SheetBlock; lang: Lang }) {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 1.25, mb: 1.25 }}>
+    <Box sx={{ mb: 1.25 }}>
       <Box
         component="h3"
         sx={{
@@ -421,7 +422,7 @@ function BlockHeading({ block, lang }: { block: SheetBlock; lang: Lang }) {
         {say(block.title, lang)}
       </Box>
       {block.note && (
-        <Box component="span" sx={{ fontSize: '0.875rem', color: brand.ink70 }}>
+        <Box component="p" sx={{ m: 0, mt: 0.25, fontSize: '0.875rem', color: brand.ink70 }}>
           {say(block.note, lang)}
         </Box>
       )}
@@ -450,7 +451,7 @@ function BlockView({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
     }
   })();
   return (
-    <Box data-block={block.id}>
+    <Box data-block={block.id} sx={block.layout === 'table' ? { display: 'flex', flexDirection: 'column' } : undefined}>
       {block.layout !== 'boxes' && block.layout !== 'band' && <BlockHeading block={block} lang={lang} />}
       {body}
     </Box>
@@ -626,16 +627,17 @@ function mainPrice(prices: SheetPrice[]): number | null {
 
 function PriceTable({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
   const { lang, t } = ctx;
-  const cols = '1fr 4.25rem 4.25rem';
+  const cols = block.hotOnly ? '1fr 4.25rem' : '1fr 4.25rem 4.25rem';
   const head = { fontSize: '0.75rem', color: brand.ink45, textAlign: 'right' } as const;
   return (
-    <Box sx={{ ...card, px: { xs: 2, md: 2.5 }, py: { xs: 1.5, md: 2 } }}>
+    <Box sx={{ ...card, px: { xs: 2, md: 2.5 }, py: { xs: 1.5, md: 2 }, flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
       <Box sx={{ display: 'grid', gridTemplateColumns: cols, pb: 0.5 }} aria-hidden>
         <span />
         <Box sx={head}>{t.hot}</Box>
-        <Box sx={head}>{t.iced}</Box>
+        {!block.hotOnly && <Box sx={head}>{t.iced}</Box>}
       </Box>
-      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+      {/* A card grown to line up shares the extra height out between its rows. */}
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, flexGrow: 1, display: 'grid' }}>
         {block.items.map((item) => (
           <Box
             component="li"
@@ -644,6 +646,7 @@ function PriceTable({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
               display: 'grid',
               gridTemplateColumns: cols,
               alignItems: 'baseline',
+              alignContent: 'center',
               py: 1,
               '& + &': { borderTop: `1px solid ${brand.ink12}` },
             }}
@@ -652,7 +655,7 @@ function PriceTable({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
               <ItemTitle item={item} ctx={ctx} />
             </Box>
             <Cell cents={item.hot} lang={lang} label={t.hot} />
-            <Cell cents={item.iced} lang={lang} label={t.iced} />
+            {!block.hotOnly && <Cell cents={item.iced} lang={lang} label={t.iced} />}
           </Box>
         ))}
       </Box>
@@ -910,7 +913,7 @@ function Cards({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
   );
 }
 
-/** A photo on the left, then the name, what's in it and the price: pancakes, tostadas. */
+/** A photo on the left, then the name, what's in it and the price: pancakes, tostadas. Breakfast has no photo. */
 function Rows({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
   const { lang } = ctx;
   return (
@@ -924,19 +927,21 @@ function Rows({ block, ctx }: { block: SheetBlock; ctx: Ctx }) {
               key={item.id}
               sx={{
                 display: 'grid',
-                gridTemplateColumns: { xs: '88px 1fr auto', md: '168px 1fr auto' },
+                gridTemplateColumns: block.noPhotos ? '1fr auto' : { xs: '88px 1fr auto', md: '168px 1fr auto' },
                 alignItems: 'center',
                 columnGap: { xs: 1.5, md: 2.5 },
                 py: 1,
                 '& + &': { borderTop: `1px solid ${brand.ink12}` },
               }}
             >
-              <Photo
-                src={item.photo}
-                alt={say(item.name, lang)}
-                width={384}
-                sx={{ width: '100%', aspectRatio: { xs: '1 / 1', md: '16 / 9' }, borderRadius: `${radius.md}px` }}
-              />
+              {!block.noPhotos && (
+                <Photo
+                  src={item.photo}
+                  alt={say(item.name, lang)}
+                  width={384}
+                  sx={{ width: '100%', aspectRatio: { xs: '1 / 1', md: '16 / 9' }, borderRadius: `${radius.md}px` }}
+                />
+              )}
               <Box sx={{ minWidth: 0 }}>
                 <ItemTitle item={item} ctx={ctx} />
                 {item.description && <Box sx={small}>{say(item.description, lang)}</Box>}
