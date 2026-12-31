@@ -84,7 +84,7 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
   return (
     <Container maxWidth="lg" sx={{ pt: { xs: 4, md: 7 }, pb: { xs: 9, md: 14 } }}>
       <ViewItem item={clubItem(club)} currency={club.currency} />
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' }, gap: { xs: 5, md: 8 }, alignItems: 'center' }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' }, gap: { xs: 2, md: 8 }, alignItems: 'center' }}>
         <Stack spacing={{ xs: 2.5, md: 3 }} alignItems="flex-start" data-testid="club-offer">
           <Typography variant="h6" component="p" sx={{ color: brand.rosePinkDeep }}>
             {club.unlimited || club.period === 'week' ? copy.eyebrow : club.period === 'day' ? copy.eyebrowDaily : copy.eyebrowMonthly}
@@ -118,14 +118,16 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
           </Box>
         </Stack>
 
-        <Box sx={{ position: 'relative', aspectRatio: '3 / 4', width: '100%', maxWidth: 420, mx: 'auto', borderRadius: `${radius.xl}px`, overflow: 'hidden', backgroundColor: brand.white }}>
+        {/* The cup alone, cut out so it stands on the page. Its height is what the screen has left:
+            under the offer on a phone, beside it on a laptop, so the whole cup shows without scrolling. */}
+        <Box data-testid="club-cup" sx={{ position: 'relative', width: '100%', height: { xs: 'clamp(220px, calc(100svh - 456px), 440px)', md: 'clamp(320px, calc(100svh - 220px), 600px)' } }}>
           <Image
-            src="/media/drinks/cappuccino/hot-takeaway.webp"
+            src="/media/club-cup.webp"
             alt={copy.photoAlt}
             fill
             priority
-            sizes="(max-width: 900px) 90vw, 420px"
-            style={{ objectFit: 'cover' }}
+            sizes="(max-width: 899px) 360px, 490px"
+            style={{ objectFit: 'contain' }}
           />
         </Box>
       </Box>
