@@ -240,7 +240,7 @@ export function serveNote(drink: Drink, choice: DrinkChoice, lang: Lang): string
   return SERVE_NOTE[choice.serve][lang];
 }
 
-const SERVE_NOTE: Record<Serve, Record<Lang, string>> = {
+export const SERVE_NOTE: Record<Serve, Record<Lang, string>> = {
   sitIn: { en: 'sit in', es: 'para tomar aquí' },
   takeaway: { en: 'takeaway cup', es: 'para llevar' },
   can: { en: 'in a can', es: 'en lata' },

@@ -9,7 +9,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { ViewItem } from '@/features/analytics/client/ViewItem';
 import { clubItem } from '@/features/analytics/events';
-import { clubHoursLines, clubHoursText, clubOfferLine, clubSmallPrint } from '@/features/club/agentClub';
+import { clubHoursText, clubOfferLine, clubSmallPrint, clubWeekLines } from '@/features/club/agentClub';
 import { JoinClubButton } from '@/features/club/client/JoinClubButton';
 import { LANGS, isLang, localePath } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionary';
@@ -89,7 +89,7 @@ export default async function ClubPage({ params }: { params: Promise<{ lang: str
           ? copy.freeMany.replace('{n}', String(n))
           : null;
   // Other times at weekends: a line each, here and in the small print, easier to read than one long sentence.
-  const timeLines = club.hours && clubHoursLines(club.hours, lang);
+  const timeLines = club.hours && clubWeekLines(club.hours, lang);
   const hours = club.hours && !timeLines ? `${copy.freeFrom}\n${clubHoursText(club.hours, lang)}` : '';
   const steps = copy.steps.map((step, i) =>
     i === copy.steps.length - 1 ? { ...step, body: (last ?? step.body).replace('{hours}', hours) } : step,

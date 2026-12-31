@@ -89,10 +89,10 @@ const BOTH_WEEKEND_DAYS = { en: 'Sat & Sun', es: 'sáb y dom' } as const;
 const clock = (hhmm: string) => hhmm.replace(/^0(\d)/, '$1');
 
 /**
- * The times of a club with other ones at weekends, a line for each: "Mon–Fri" 9:00–10:30, then "Sat–Sun" 10:00–11:30
+ * As the club page shows the times of a club with other ones at weekends, a line for each: "Mon–Fri" 9:00–10:30, then "Sat–Sun" 10:00–11:30
  * ("lun–vie", "sáb–dom" in Spanish). Null when one set of times says it all ({@link clubHoursText}).
  */
-export function clubHoursLines(h: ClubHours, lang: 'en' | 'es'): { days: string; times: string }[] | null {
+export function clubWeekLines(h: ClubHours, lang: 'en' | 'es'): { days: string; times: string }[] | null {
   const weekdays = h.days.filter((d) => d < 6);
   const weekend = h.days.filter((d) => d >= 6);
   if (!h.weekend || !weekdays.length || !weekend.length) return null;
@@ -109,7 +109,7 @@ export function clubHoursLines(h: ClubHours, lang: 'en' | 'es'): { days: string;
  * says them; with other times at weekends, both: "Mon–Fri 9:00–10:30 and Sat–Sun 10:00–11:30".
  */
 export function clubHoursText(h: ClubHours, lang: 'en' | 'es'): string {
-  const lines = clubHoursLines(h, lang);
+  const lines = clubWeekLines(h, lang);
   if (lines) return lines.map((l) => `${l.days} ${l.times}`).join(lang === 'es' ? ' y ' : ' and ');
   if (h.weekend) {
     const { weekend, ...rest } = h;
@@ -127,6 +127,23 @@ export function clubHoursText(h: ClubHours, lang: 'en' | 'es'): string {
     dayText = `, ${runs.map((r) => (r.length > 2 ? `${names[r[0] - 1]}–${names[r[r.length - 1] - 1]}` : r.join() === '6,7' ? BOTH_WEEKEND_DAYS[lang] : r.map((d) => names[d - 1]).join(', '))).join(', ')}`;
   }
   return `${clock(h.from)}–${clock(h.to)}${dayText}`;
+}
+
+/**
+ * The times a line each, as the pass shows them: "Weekdays 9:00–10:30" and "Weekends 10:00–11:30". The same
+ * times every day the club runs are one line, as {@link clubHoursText} says them.
+ */
+export function clubHoursLines(h: ClubHours, lang: 'en' | 'es'): string[] {
+  if (!h.weekend) return [clubHoursText(h, lang)];
+  const weekdays = h.days.filter((d) => d < 6);
+  const weekend = h.days.filter((d) => d >= 6);
+  const words = lang === 'es' ? ['Entre semana', 'Fines de semana'] : ['Weekdays', 'Weekends'];
+  const line = (from: string, to: string, days: number[], whole: number, word: string) =>
+    days.length === whole ? `${word} ${clock(from)}–${clock(to)}` : clubHoursText({ from, to, days }, lang);
+  return [
+    ...(weekdays.length ? [line(h.from, h.to, weekdays, 5, words[0])] : []),
+    ...(weekend.length ? [line(h.weekend.from, h.weekend.to, weekend, 2, words[1])] : []),
+  ];
 }
 
 /**

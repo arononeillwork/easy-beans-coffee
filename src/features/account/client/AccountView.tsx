@@ -18,6 +18,7 @@ import GoogleIcon from '@mui/icons-material/Google';
 import Link from 'next/link';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { localePath } from '@/i18n/config';
+import { useCartContext } from '@/features/order/client/CartProvider';
 import { formatEuros } from '@/features/order/lib/price';
 import { getSupabaseAuth } from '@/shared/lib/supabaseAuthClient';
 import { brand, radius, shadow } from '@/theme/brand';
@@ -726,12 +727,15 @@ function ResetCard({ onDone }: { onDone: () => void }) {
 function OrdersCard() {
   const { t, lang } = useLanguage();
   const labels = t.account;
-  const [orders, setOrders] = useState<AccountOrder[] | null | 'error'>(null);
+  const cart = useCartContext();
+  const [orders, setOrders] = useState<AccountOrder[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ token: string; text: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     accountApi.fetchOrders().then((result) => {
-      if (!cancelled) setOrders(result.ok ? result.orders : 'error');
+      if (!cancelled && result.ok) setOrders(result.orders);
     });
     return () => {
       cancelled = true;
@@ -747,25 +751,35 @@ function OrdersCard() {
       timeZone: 'Europe/Madrid',
     }).format(new Date(iso));
 
+  // Puts what they had in the cart, next to anything already there, and opens it.
+  const reorder = async (token: string) => {
+    setBusy(token);
+    setNotice(null);
+    const result = await accountApi.reorder(token, lang);
+    setBusy(null);
+    if (!result.ok) {
+      setNotice({ token, text: labels.reorderFailed });
+      return;
+    }
+    if (result.missing.length > 0) {
+      setNotice({ token, text: labels.reorderMissing.replace('{items}', result.missing.join(', ')) });
+    }
+    if (result.lines.length > 0) {
+      cart.addLines(result.lines.map((line) => ({ ...line, lineId: crypto.randomUUID() })));
+      cart.openCart();
+    }
+  };
+
+  // Only for people who have ordered on the site.
+  if (orders.length === 0) return null;
+
   return (
     <Card>
       <Typography variant="h4" component="h2" sx={{ mb: 2 }}>
         {labels.ordersHeadline}
       </Typography>
 
-      {orders === null && <Typography color="text.secondary">…</Typography>}
-      {orders === 'error' && <Typography color="text.secondary">{labels.ordersFailed}</Typography>}
-      {Array.isArray(orders) && orders.length === 0 && (
-        <Stack spacing={2} alignItems="flex-start">
-          <Typography color="text.secondary">{labels.ordersNone}</Typography>
-          <Button component={Link} href={localePath(lang, '/order')} variant="outlined" size="small">
-            {t.nav.orderCta}
-          </Button>
-        </Stack>
-      )}
-
-      {Array.isArray(orders) &&
-        orders.map((order) => (
+      {orders.map((order) => (
           <Box
             key={order.token}
             data-testid="account-order"
@@ -800,9 +814,17 @@ function OrdersCard() {
               <Typography sx={{ fontSize: '0.8125rem', color: brand.ink45 }}>
                 {t.order.status[order.status]}
               </Typography>
+              {notice?.token === order.token && (
+                <Typography role="status" sx={{ fontSize: '0.8125rem', color: brand.rosePinkDeep, mt: 0.5 }}>
+                  {notice.text}
+                </Typography>
+              )}
             </Box>
-            <Stack alignItems="flex-end" spacing={0.25} sx={{ flexShrink: 0 }}>
+            <Stack alignItems="flex-end" spacing={0.5} sx={{ flexShrink: 0 }}>
               <Typography sx={{ fontWeight: 500 }}>{formatEuros(order.totalCents, lang)}</Typography>
+              <Button variant="outlined" size="small" disabled={busy !== null} onClick={() => reorder(order.token)}>
+                {labels.reorder}
+              </Button>
               <Button
                 component={Link}
                 href={localePath(lang, `/order/status/${order.token}`)}

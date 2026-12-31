@@ -11,7 +11,7 @@ import WalletIcon from '@mui/icons-material/Wallet';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { trackPurchase } from '@/features/analytics/client/analytics';
 import { JoinClubButton } from '@/features/club/client/JoinClubButton';
-import { clubAllowance, clubHoursText, parseClubHours } from '@/features/club/agentClub';
+import { clubAllowance, clubHoursLines, clubHoursText, parseClubHours } from '@/features/club/agentClub';
 import { formatEuros } from '@/features/order/lib/price';
 import { code128Bars, code128Encodable, code128Modules } from '@/shared/lib/code128';
 import { brand, radius, shadow } from '@/theme/brand';
@@ -219,6 +219,15 @@ export function ClubPass({
   const at = hours ? ` (${clubHoursText(hours, lang === 'es' ? 'es' : 'en')})` : '';
 
   if (pass) {
+    // What's left this period; a line with a place for the times has them underneath it, a line each.
+    const leftLine =
+      club.unlimited && left > 0
+        ? labels.clubUnlimitedReady
+        : left > 0
+          ? (n === 1 ? PERIOD_LINES.ready : PERIOD_LINES.left)
+          : (n === 1 ? PERIOD_LINES.hadOne : PERIOD_LINES.hadAll);
+    const running = pass.standing === 'active' || pass.standing === 'ending';
+    const times = running && hours && leftLine.includes('{hours}') ? clubHoursLines(hours, lang === 'es' ? 'es' : 'en') : [];
     return (
       <Box
         component="section"
@@ -284,18 +293,16 @@ export function ClubPass({
                   ? labels.clubPaused
                   : pass.standing === 'pending'
                     ? labels.clubStarts.replace('{date}', pass.started_on ? day(pass.started_on) : '–')
-                    : club.unlimited && left > 0
-                      ? labels.clubUnlimitedReady.replace('{hours}', at)
-                    : (left > 0
-                      ? n === 1
-                        ? PERIOD_LINES.ready
-                        : PERIOD_LINES.left.replace('{left}', String(left)).replace('{n}', String(n))
-                      : n === 1
-                        ? PERIOD_LINES.hadOne
-                        : PERIOD_LINES.hadAll.replace('{n}', String(n))
-                    ).replace('{hours}', left > 0 ? at : '')
+                    : leftLine.replace('{left}', String(left)).replace('{n}', String(n)).replace('{hours}', '')
             }
           />
+          )}
+          {!kept && times.length > 0 && (
+            <Box data-testid="club-pass-times" sx={{ mt: 0.5, color: brand.ink70, fontSize: '0.9375rem' }}>
+              {times.map((line) => (
+                <Box key={line}>{line}</Box>
+              ))}
+            </Box>
           )}
           {!kept && pass.standing === 'ending' && pass.ends_on && (
             <Typography sx={{ fontSize: '0.875rem', color: brand.ink70, mt: 0.5 }}>

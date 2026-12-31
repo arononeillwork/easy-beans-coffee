@@ -1,6 +1,6 @@
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { clubAllowance, clubHoursLines, clubHoursText, clubMoney, clubOfferLine, clubSmallPrint, parseAgentClub, parseClubHours } from '@/features/club/agentClub';
+import { clubAllowance, clubHoursLines, clubHoursText, clubMoney, clubOfferLine, clubSmallPrint, clubWeekLines, parseAgentClub, parseClubHours } from '@/features/club/agentClub';
 import { joinClub } from '@/server/businessAgent/accounts';
 import { getAgentClub } from '@/server/businessAgent/clubFeed';
 import { en } from '@/i18n/content/en';
@@ -227,8 +227,8 @@ test('other times at weekends: both are said, on the page and in the small print
   const hours = { from: '09:00', to: '10:30', days: [1, 2, 3, 4, 5, 6, 7], weekend: { from: '10:00', to: '11:30' } };
   assert.deepEqual(parseClubHours(hours), hours);
   assert.equal(clubHoursText(hours, 'en'), 'Mon–Fri 9:00–10:30 and Sat–Sun 10:00–11:30');
-  assert.deepEqual(clubHoursLines(hours, 'es'), [{ days: 'lun–vie', times: '9:00–10:30' }, { days: 'sáb–dom', times: '10:00–11:30' }]);
-  assert.equal(clubHoursLines({ from: '09:00', to: '10:30', days: hours.days }, 'en'), null);
+  assert.deepEqual(clubWeekLines(hours, 'es'), [{ days: 'lun–vie', times: '9:00–10:30' }, { days: 'sáb–dom', times: '10:00–11:30' }]);
+  assert.equal(clubWeekLines({ from: '09:00', to: '10:30', days: hours.days }, 'en'), null);
   assert.equal(clubHoursText({ ...hours, days: [6, 7] }, 'en'), '10:00–11:30, Sat & Sun');
   assert.equal(clubHoursText({ ...hours, days: [1, 3, 5] }, 'en'), '9:00–10:30, Mon, Wed, Fri');
   assert.equal(clubHoursText({ ...hours, days: [1, 2, 3, 4, 5, 6] }, 'es'), 'lun–vie 9:00–10:30 y sáb 10:00–11:30');
@@ -236,4 +236,12 @@ test('other times at weekends: both are said, on the page and in the small print
   assert.equal(parseClubHours({ ...hours, weekend: { from: '12:00', to: '11:30' } }), null);
   // None: as before, with nothing added.
   assert.deepEqual(parseClubHours({ ...hours, weekend: undefined }), { from: '09:00', to: '10:30', days: hours.days });
+});
+
+test('the pass has the times a line each: weekdays, then weekends', () => {
+  const hours = { from: '09:00', to: '10:30', days: [1, 2, 3, 4, 5, 6, 7], weekend: { from: '10:00', to: '11:30' } };
+  assert.deepEqual(clubHoursLines(hours, 'en'), ['Weekdays 9:00–10:30', 'Weekends 10:00–11:30']);
+  assert.deepEqual(clubHoursLines(hours, 'es'), ['Entre semana 9:00–10:30', 'Fines de semana 10:00–11:30']);
+  assert.deepEqual(clubHoursLines({ ...hours, days: [1, 2, 3, 4, 5, 6] }, 'en'), ['Weekdays 9:00–10:30', '10:00–11:30, Sat']);
+  assert.deepEqual(clubHoursLines({ from: '09:00', to: '11:00', days: [1, 2, 3, 4, 5, 6, 7] }, 'en'), ['9:00–11:00']);
 });

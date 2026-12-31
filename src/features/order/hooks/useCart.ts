@@ -11,6 +11,7 @@ export interface CartApi {
   count: number;
   subtotalCents: number;
   addLine: (line: CartLine) => void;
+  addLines: (lines: CartLine[]) => void;
   updateQuantity: (lineId: string, quantity: number) => void;
   removeLine: (lineId: string) => void;
   clear: () => void;
@@ -34,13 +35,15 @@ export function useCart(): CartApi {
     saveCart(next);
   }, []);
 
-  const addLine = useCallback(
-    (line: CartLine) => {
-      persist([...lines, line]);
-      countChange(line, line.quantity);
+  const addLines = useCallback(
+    (added: CartLine[]) => {
+      persist([...lines, ...added]);
+      added.forEach((line) => countChange(line, line.quantity));
     },
     [lines, persist],
   );
+
+  const addLine = useCallback((line: CartLine) => addLines([line]), [addLines]);
 
   const updateQuantity = useCallback(
     (lineId: string, quantity: number) => {
@@ -77,5 +80,5 @@ export function useCart(): CartApi {
     [lines],
   );
 
-  return { lines, count, subtotalCents, addLine, updateQuantity, removeLine, clear };
+  return { lines, count, subtotalCents, addLine, addLines, updateQuantity, removeLine, clear };
 }
