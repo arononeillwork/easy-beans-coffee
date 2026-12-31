@@ -22,6 +22,9 @@ export interface CoffeeFact {
 /** "250g bag", "1 kg bag", "Bolsa de 250g" → the size alone. */
 const SIZE_SENTENCE = /^(?:(\d+(?:[.,]\d+)?\s?(?:g|kg)) bag|bolsa de (\d+(?:[.,]\d+)?\s?(?:g|kg)))$/i;
 
+/** Not shown as a roast: the owner's choice for Puchero, the one bag that says it. */
+const ESPRESSO_ROAST = /^(espresso roast|tueste para espresso)$/i;
+
 /** Sentences end at a full stop followed by a space and a capital or digit. */
 function sentences(text: string): string[] {
   return text
@@ -43,7 +46,8 @@ export function coffeeFacts(description: string): CoffeeFact[] | null {
   const [roast, origin, notes, ...rest] = parts;
   if (!roast || !origin || !notes) return null;
 
-  facts.push({ kind: 'roast', text: roast }, { kind: 'origin', text: origin }, { kind: 'notes', text: notes });
+  if (!ESPRESSO_ROAST.test(roast)) facts.push({ kind: 'roast', text: roast });
+  facts.push({ kind: 'origin', text: origin }, { kind: 'notes', text: notes });
   if (rest.length > 0) facts.push({ kind: 'tip', text: rest.join('. ') });
   return facts;
 }

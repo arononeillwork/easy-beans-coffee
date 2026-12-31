@@ -333,11 +333,14 @@ function SheetView({ sheet, ctx }: { sheet: Sheet; ctx: Ctx }) {
 
   // Price tables sit two across, as on the printed menu: the first on the left,
   // the others stacked on the right (Specialties with Tea under it). Both columns
-  // end level: the last card of the shorter one grows to meet the other.
+  // end level: the last card of the shorter one grows to meet the other. The milk
+  // and syrup boxes go with them: across both columns under the tables on a laptop,
+  // between Specialties and Tea on a phone (the owner's choice).
   const rows: SheetBlock[][] = [];
   for (const block of sheet.blocks) {
     const last = rows.at(-1);
-    if (block.layout === 'table' && last?.[0].layout === 'table') last.push(block);
+    const joins = block.layout === 'table' || (block.layout === 'boxes' && last && last.length > 1);
+    if (joins && last?.[0].layout === 'table') last.push(block);
     else rows.push([block]);
   }
 
@@ -381,14 +384,24 @@ function SheetView({ sheet, ctx }: { sheet: Sheet; ctx: Ctx }) {
           row.length > 1 ? (
             <Box
               key={row.map((block) => block.id).join('+')}
-              sx={{ display: 'grid', gap: { xs: 3, md: 4 }, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}
+              sx={{
+                display: 'grid',
+                gap: { xs: 3, md: 4 },
+                gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' },
+                '& [data-block="drink-extras"]': { order: { xs: 1, md: 0 }, gridColumn: { md: '1 / -1' } },
+                '& [data-block="tea"]': { order: { xs: 2, md: 0 } },
+              }}
             >
               <BlockView block={row[0]} ctx={ctx} />
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, md: 4 }, '& > :last-child': { flexGrow: 1 } }}>
-                {row.slice(1).map((block) => (
+              {/* No box of its own on a phone, so the extras can sit between its tables. */}
+              <Box sx={{ display: { xs: 'contents', md: 'flex' }, flexDirection: 'column', gap: 4, '& > :last-child': { flexGrow: 1 } }}>
+                {row.slice(1).filter((block) => block.layout === 'table').map((block) => (
                   <BlockView key={block.id} block={block} ctx={ctx} />
                 ))}
               </Box>
+              {row.filter((block) => block.layout === 'boxes').map((block) => (
+                <BlockView key={block.id} block={block} ctx={ctx} />
+              ))}
             </Box>
           ) : (
             <BlockView key={row[0].id} block={row[0]} ctx={ctx} />
@@ -720,7 +733,7 @@ function AddOns({ groups, ctx }: { groups: OptionGroup[]; ctx: Ctx }) {
                 {say(group.title, lang)}
               </Box>
               {group.options.length > 1 && (
-                <Box sx={small}>{group.options.map(optionText).join(' · ')}</Box>
+                <Box sx={small}>{group.options.map(optionText).join(' · ')}{group.after ? ` ${say(group.after, lang)}` : ''}</Box>
               )}
             </Box>
             {each ? <Box sx={priceText}>+{price(each, lang)}</Box> : null}

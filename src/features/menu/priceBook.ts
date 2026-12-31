@@ -57,6 +57,8 @@ export interface Listing {
   featured: boolean;
   /** The agent's photo for it (Square's, as the agent reads it); null when it has none. */
   photo: string | null;
+  /** The ways the agent sells it, as it names them ("Strawberry", "Mango"); absent when there is only one. */
+  ways?: string[];
 }
 
 export interface PricedItem {

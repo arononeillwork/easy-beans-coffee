@@ -3,7 +3,7 @@ import type { CartLine } from '@/features/order/types';
 import { inLang, optionName } from './bilingual';
 import { displayNameFor } from './drinkArt';
 import { findGroup, findVariation, type PricedGroup, type PricedItem } from './priceBook';
-import type { Drink, DrinkChoice, Lang, OptionRef, Serve, Temp } from './types';
+import type { Drink, DrinkChoice, Lang, Mix, OptionRef, Serve, Temp } from './types';
 
 /**
  * Turning "a large iced latte with oat milk and caramel" into the three things
@@ -97,9 +97,41 @@ export function resolveOptions(drink: Drink, item: PricedItem | undefined): Reso
     // still carries the list, nothing from it may be selected, priced or sent.
     if (ref.comingSoon) return [];
     const group = findGroup(item, ref.square);
-    if (!group || group.modifiers.length === 0) return [];
-    return [{ ref, group }];
+    if (!group) return [];
+    const modifiers = ref.leaveOutIncluded
+      ? group.modifiers.filter((modifier) => !comesWith(drink, modifier.name))
+      : group.modifiers;
+    if (modifiers.length === 0) return [];
+    return [{ ref, group: modifiers.length === group.modifiers.length ? group : { ...group, modifiers } }];
   });
+}
+
+/**
+ * Whether the item already has this topping, going by its own name and
+ * description in either language: "Ham / Jamón" is in "Tomato, olive oil &
+ * jamón serrano", "Egg / Huevo" in "Avocado & Eggs".
+ */
+function comesWith(drink: Drink, topping: string): boolean {
+  const says = normalizeName([drink.name.en, drink.name.es, drink.description.en, drink.description.es].join(' . '));
+  const words = new Set(says.split(/[^a-z0-9]+/));
+  const { en, es } = optionName(topping);
+  return [en, es].some((name) => {
+    const word = normalizeName(name);
+    return words.has(word) || words.has(`${word}s`) || words.has(`${word}es`);
+  });
+}
+
+/** What was chosen for a deal, in the menu's order; types no longer offered are dropped. */
+export function chosenMix(mix: Mix, choice: DrinkChoice): Array<{ type: Mix['types'][number]; count: number }> {
+  return mix.types.flatMap((type) => {
+    const count = choice.mix?.[type.id] ?? 0;
+    return count > 0 ? [{ type, count }] : [];
+  });
+}
+
+/** How many of a deal's are still to be chosen. */
+export function mixLeft(mix: Mix, choice: DrinkChoice): number {
+  return Math.max(0, mix.count - chosenMix(mix, choice).reduce((sum, { count }) => sum + count, 0));
 }
 
 /**
@@ -144,12 +176,13 @@ export function withDefaults(drink: Drink, item: PricedItem | undefined, saved: 
 
 /**
  * How many more options have to be chosen before this can be ordered: Square
- * refuses a breakfast with one of its two, so the button waits for both.
+ * refuses a breakfast with one of its two, so the button waits for both. A deal
+ * waits for all of its own (any 3 chia puddings).
  */
 export function stillToChoose(drink: Drink, item: PricedItem | undefined, choice: DrinkChoice): number {
   return resolveOptions(drink, item).reduce(
     (sum, { ref, group }) => sum + Math.max(0, group.minSelected - (choice.options[ref.square]?.length ?? 0)),
-    0,
+    drink.mix ? mixLeft(drink.mix, choice) : 0,
   );
 }
 
@@ -234,7 +267,9 @@ export function toCartLine(
   const note = serveNote(drink, choice, lang);
   // The ticket is read at the counter, so it goes to Square in the café's own
   // working language regardless of which one the customer ordered in.
-  const ticketNote = serveNote(drink, choice, 'es');
+  const mix = drink.mix ? chosenMix(drink.mix, choice) : [];
+  const mixIn = (language: Lang) => mix.map(({ type, count }) => `${count} × ${type.name[language]}`);
+  const ticketNote = [serveNote(drink, choice, 'es'), ...mixIn('es')].filter(Boolean).join(', ');
   const name = displayNameFor(drink, choice)[lang];
 
   return {
@@ -247,11 +282,11 @@ export function toCartLine(
     variationName: note ? `${inLang(variation.name, lang)} · ${note}` : inLang(variation.name, lang),
     modifierIds: modifiers.map((m) => m.id),
     // Square writes "Banana / Plátano"; the cart shows the customer's half.
-    modifierNames: modifiers.map((m) => optionName(m.name)[lang]),
+    modifierNames: [...mixIn(lang), ...modifiers.map((m) => optionName(m.name)[lang])],
     quantity: choice.quantity,
     unitPriceCents: variation.cents + modifiers.reduce((sum, m) => sum + m.cents, 0),
     kind: 'drink',
     imageUrl: imageUrl ?? undefined,
-    note: ticketNote ?? undefined,
+    note: ticketNote || undefined,
   };
 }

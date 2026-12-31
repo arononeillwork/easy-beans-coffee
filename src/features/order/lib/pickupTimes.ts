@@ -8,7 +8,8 @@ import type { DayHours } from '@/shared/lib/openingHours';
  * the server call is authoritative.
  */
 
-export const PREP_TIME_MIN = 10;
+/** What /order says for everything on it, coffee bags and bottles included. */
+export const PREP_TIME_MIN = 15;
 /** Packaged goods are already made — nothing to prepare, so no buffer. */
 export const RETAIL_PREP_TIME_MIN = 0;
 export const MAX_ADVANCE_DAYS = 7;

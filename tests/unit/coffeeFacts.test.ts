@@ -39,3 +39,9 @@ test('copy that is not a list of facts stays a paragraph', () => {
   assert.equal(coffeeFacts('250g bag. Our house blend.'), null);
   assert.equal(coffeeFacts(''), null);
 });
+
+test('Puchero shows no roast row, in either language', () => {
+  for (const roast of ['Espresso roast', 'Tueste para espresso']) {
+    assert.deepEqual(coffeeFacts(`${roast}. Brazil. Chocolate.`)?.map((fact) => fact.kind), ['origin', 'notes']);
+  }
+});
