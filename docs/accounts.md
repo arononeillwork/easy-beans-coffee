@@ -33,8 +33,13 @@ Collection orders can only be placed signed in:
   `/account?next=<this page>?cart=open`; after sign-in (password, Google, or
   the confirmation email link) the visitor lands back with the cart open.
   The cart itself lives in the browser, so nothing is lost on the way.
-- `/api/account/orders` lists the customer's orders (newest 20) on the account
-  page, each linking to its live status page.
+- `/api/account/orders` lists the customer's paid orders (from the newest 20
+  checkouts) on the account page under "Previous orders", each linking to its
+  live status page. With none, the section isn't shown.
+- **Reorder** (`/api/account/orders/[token]/reorder`) reads the order from
+  Square, which keeps the ids and the ticket note, and puts it in the cart at
+  today's prices. What's sold out or off the menu is named, not swapped
+  (`src/server/orders/reorder.ts`).
 
 Needs migration `0013_orders_account.sql` (adds the two columns + index).
 Orders placed before it have no owner and don't appear on any account.

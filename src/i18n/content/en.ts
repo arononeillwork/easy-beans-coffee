@@ -324,9 +324,10 @@ export const en = {
     /** The order list, and the line above sign-in when the cart sent them here. */
     forOrderHint: 'Sign in or create an account to place your collection order — your cart is waiting.',
     forClubHint: 'Sign in or create an account to join the coffee club. Then it’s on to checkout.',
-    ordersHeadline: 'Your orders',
-    ordersNone: 'No orders yet. Collection orders you place online appear here.',
-    ordersFailed: 'Could not load your orders just now.',
+    ordersHeadline: 'Previous orders',
+    reorder: 'Reorder',
+    reorderFailed: 'Could not reorder just now. Please try again.',
+    reorderMissing: 'Not available right now: {items}.',
     ordersView: 'View',
     /** Cancelling the club, just above deleting the account. */
     clubCancelHeadline: 'Coffee club membership',

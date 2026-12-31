@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toAccountOrder } from '@/server/orders/accountOrders';
+import { isPlacedOrder, toAccountOrder } from '@/server/orders/accountOrders';
 import type { OrderRow } from '@/server/orders/orderRepo';
 
 /** An order row as checkout stores it; override what a test is about. */
@@ -66,4 +66,10 @@ test('nothing private leaves the row: no email, note or payment ids', () => {
 test('a damaged snapshot lists no lines instead of failing', () => {
   assert.deepEqual(toAccountOrder(orderRow({ order_snapshot: null })).items, []);
   assert.deepEqual(toAccountOrder(orderRow({ order_snapshot: { lines: [{ itemName: 7 }] } })).items, []);
+});
+
+test('a checkout nobody paid for is not a previous order', () => {
+  assert.equal(isPlacedOrder(toAccountOrder(orderRow({ payment_status: 'PENDING' }))), false);
+  assert.equal(isPlacedOrder(toAccountOrder(orderRow({ payment_status: 'FAILED' }))), false);
+  assert.equal(isPlacedOrder(toAccountOrder(orderRow({ fulfillment_status: 'COMPLETED' }))), true);
 });

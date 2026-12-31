@@ -115,6 +115,23 @@ export function clubHoursText(h: ClubHours, lang: 'en' | 'es'): string {
 }
 
 /**
+ * The times a line each, as the pass shows them: "Weekdays 9:00–10:30" and "Weekends 10:00–11:30". The same
+ * times every day the club runs are one line, as {@link clubHoursText} says them.
+ */
+export function clubHoursLines(h: ClubHours, lang: 'en' | 'es'): string[] {
+  if (!h.weekend) return [clubHoursText(h, lang)];
+  const weekdays = h.days.filter((d) => d < 6);
+  const weekend = h.days.filter((d) => d >= 6);
+  const words = lang === 'es' ? ['Entre semana', 'Fines de semana'] : ['Weekdays', 'Weekends'];
+  const line = (from: string, to: string, days: number[], whole: number, word: string) =>
+    days.length === whole ? `${word} ${clock(from)}–${clock(to)}` : clubHoursText({ from, to, days }, lang);
+  return [
+    ...(weekdays.length ? [line(h.from, h.to, weekdays, 5, words[0])] : []),
+    ...(weekend.length ? [line(h.weekend.from, h.weekend.to, weekend, 2, words[1])] : []),
+  ];
+}
+
+/**
  * The feed, checked: version 1 with a club that has a name, a price and its
  * coffees a day, a week or a month. Anything else is null, so the page never shows half an offer.
  * Joining stays shut unless the agent says it's open.

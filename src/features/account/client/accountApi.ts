@@ -1,5 +1,6 @@
 'use client';
 
+import type { CartLine } from '@/features/order/types';
 import type { AccountOrder, AccountProfile, AccountUpdate } from '../types';
 
 /**
@@ -43,4 +44,8 @@ export const accountApi = {
   cancelClub: () => call<{ cancelled: true; ends_on: string | null }>('/api/account/club/cancel', { method: 'POST' }),
 
   fetchOrders: () => call<{ orders: AccountOrder[] }>('/api/account/orders'),
+
+  /** A past order as cart lines, at today's prices; `missing`: what can't be had again. */
+  reorder: (token: string, lang: string) =>
+    call<{ lines: Array<Omit<CartLine, 'lineId'>>; missing: string[] }>(`/api/account/orders/${token}/reorder?lang=${lang}`),
 };

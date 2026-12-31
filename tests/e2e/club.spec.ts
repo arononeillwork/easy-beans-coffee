@@ -319,7 +319,7 @@ test.describe('the account page', () => {
     await signedIn(page, [notYet]);
     await open(page, '/en/account');
 
-    await expect(page.getByRole('heading', { name: 'Your orders' })).toBeVisible();
+    await expect(page.getByLabel('First name')).toBeVisible();
     await expect(page.getByRole('heading', { name: /rewards/i })).toHaveCount(0);
     await expect(page.locator('main')).not.toContainText(/rewards|redeem/i);
   });
@@ -575,7 +575,8 @@ test.describe('the account page', () => {
     await signedIn(page, [{ ...member, unlimited: true, hours }]);
     await open(page, '/en/account');
 
-    await expect(page.getByText('Your free coffee is ready (9:00–11:00), one per order.')).toBeVisible();
+    await expect(page.getByText('Your free coffee is ready, one per order.')).toBeVisible();
+    await expect(page.getByTestId('club-pass-times')).toHaveText('9:00–11:00');
     await expect(page.getByRole('img', { name: 'Barcode for member code 7Q2K 9XMB' })).toBeVisible();
   });
 
@@ -591,7 +592,8 @@ test.describe('the account page', () => {
     await signedIn(page, [{ ...member, daily: true, coffees_per_week: 7, hours }]);
     await open(page, '/en/account');
 
-    await expect(page.getByText('Today’s coffee is ready (9:00–10:30, Mon–Fri; 10:00–11:30, Sat & Sun).')).toBeVisible();
+    await expect(page.getByText('Today’s coffee is ready.', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('club-pass-times').locator('> *')).toHaveText(['Weekdays 9:00–10:30', 'Weekends 10:00–11:30']);
   });
 
   test('a member of a club of one a day: today’s coffee ready, then had until tomorrow', async ({ page }) => {
@@ -760,7 +762,7 @@ test.describe('the account page', () => {
       await page.route('**/api/account/club', (route) => route.fulfill(UNAVAILABLE));
       await page.reload();
 
-      await expect(page.getByRole('heading', { name: 'Your orders' })).toBeVisible();
+      await expect(page.getByLabel('First name')).toBeVisible();
       await expect(page.getByTestId('club-pass')).toHaveCount(0);
     });
 
@@ -779,7 +781,7 @@ test.describe('the account page', () => {
       await page.unrouteAll({ behavior: 'ignoreErrors' });
       const reads = await signedInWith(page, [UNAVAILABLE]);
       await page.reload();
-      await expect(page.getByRole('heading', { name: 'Your orders' })).toBeVisible();
+      await expect(page.getByLabel('First name')).toBeVisible();
       await expect.poll(() => reads.count).toBeGreaterThanOrEqual(1);
       await expect(page.getByTestId('club-pass')).toHaveCount(0);
     });
@@ -787,9 +789,46 @@ test.describe('the account page', () => {
     test('with no pass ever read, the rest of the account page is unharmed', async ({ page }) => {
       await signedInWith(page, [UNAVAILABLE]);
       await open(page, '/en/account');
-      await expect(page.getByRole('heading', { name: 'Your orders' })).toBeVisible();
+      await expect(page.getByLabel('First name')).toBeVisible();
       await expect(page.getByTestId('club-pass')).toHaveCount(0);
     });
+  });
+
+  test('previous orders: nothing for someone who never ordered', async ({ page }) => {
+    await signedIn(page, [notYet]);
+    const read = page.waitForResponse('**/api/account/orders');
+    await open(page, '/en/account');
+    await read;
+    await expect(page.getByLabel('First name')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Previous orders' })).toHaveCount(0);
+  });
+
+  test('previous orders: Reorder fills the cart and says what can’t be had', async ({ page }) => {
+    await signedIn(page, [notYet]);
+    const order = {
+      token: 'a'.repeat(32), orderNumber: '9ZX81K', createdAt: '2026-12-20T10:00:00.000Z', status: 'collected',
+      totalCents: 940, currency: 'EUR', items: ['2 × Flat white', 'Croissant'],
+    };
+    await page.route('**/api/account/orders', (route) => route.fulfill({ json: { orders: [order] } }));
+    await page.route('**/api/account/orders/*/reorder*', (route) =>
+      route.fulfill({
+        json: {
+          lines: [{
+            itemId: 'I', itemName: 'Flat white', variationId: 'V', variationName: 'Hot', modifierIds: [], modifierNames: ['Oat'],
+            quantity: 2, unitPriceCents: 320, kind: 'drink',
+          }],
+          missing: ['Croissant'],
+        },
+      }),
+    );
+    await open(page, '/en/account');
+
+    await expect(page.getByRole('heading', { name: 'Previous orders' })).toBeVisible();
+    await page.getByRole('button', { name: 'Reorder' }).click();
+    const cart = page.getByRole('dialog');
+    await expect(cart).toContainText('Flat white');
+    await expect(cart).toContainText('€6.40');
+    await expect(page.getByText('Not available right now: Croissant.')).toBeAttached();
   });
 
   test('the profile asks for a name and a phone, never a birthday or an address', async ({ page }) => {

@@ -2,6 +2,11 @@ import type { AccountOrder } from '@/features/account/types';
 import type { OrderRow } from './orderRepo';
 import { derivePublicStatus } from './statusMapping';
 
+/** Checkouts that were never paid aren't orders, so the account page leaves them out. */
+export function isPlacedOrder(order: AccountOrder): boolean {
+  return order.status !== 'awaiting_payment' && order.status !== 'failed';
+}
+
 interface SnapshotLine {
   itemName?: unknown;
   quantity?: unknown;
